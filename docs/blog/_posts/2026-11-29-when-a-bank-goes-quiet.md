@@ -6,7 +6,7 @@ date: 2026-11-29 10:00:00 -0600
 published: false
 ---
 
-<!-- EDIT: publish after p0.10-sync-health merges to main. -->
+<!-- EDIT: publish after both p0.10-sync-health and p0.10-last-synced merge to main ("last synced" from the engine and the same-day check are in the second). -->
 <!-- EDIT: the screenshots are the demo household with one account (Bills Savings at Juniper Credit Union) marked as not updated since four days earlier, in a throwaway database. Nothing here is a real bank outage. The demo shows no such line as it ships (test_demo_shows_no_sync_line), which the post says. -->
 
 A calm app that says calm things about stale data is breaking its own promise. BlitZave is meant to show you the one thing that matters and to make sure nothing important is hidden. A bank that quietly stopped updating is important. A reassuring sentence on top of it is worse than silence.
