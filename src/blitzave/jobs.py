@@ -1,3 +1,4 @@
+import logging
 import os
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -6,11 +7,13 @@ from pathlib import Path
 from types import ModuleType
 
 from blitzave import demo
+from blitzave.refine import sync_health
 from blitzave.refine import transfers as match
 from blitzave.refine.categorize import is_match, match_key
 from blitzave.sources import github, simplefin
 from blitzave.sources.base import Fetched
 from blitzave.store import (
+    accounts,
     categories,
     db,
     ingest,
@@ -19,6 +22,8 @@ from blitzave.store import (
     transfers,
     users,
 )
+
+logger = logging.getLogger(__name__)
 
 SYNC_JOB = "ingest"
 MATCH_JOB = "match_transfers"  # its watermark only records that the one full pass ran
@@ -283,6 +288,22 @@ def _ingest(conn, user_id: int, fetched: Fetched) -> dict:
     }
 
 
+def _record_sync_health(conn, user_id: int, fetched: Fetched, today: date) -> None:
+    """Which accounts came back from this sync, and what SimpleFIN said
+    (TODOS.md P0.10). Messages that name no account are kept on the user."""
+    for message in fetched.errors:
+        logger.warning("SimpleFIN said: %s", message)  # cleaned in sources/
+    states, notes = sync_health.after_sync(
+        accounts.list_accounts(conn),
+        accounts.sync_states(conn),
+        {row.external_id for row in fetched.accounts},
+        fetched.errors,
+        today,
+    )
+    accounts.set_sync_states(conn, states)
+    users.update_meta(conn, user_id, {"sync_notes": notes or None})  # None removes the key
+
+
 def sync() -> dict:
     """Run the pipeline steps that exist so far: ingest, match_transfers,
     categorize. detect joins when the detectors are built (see AGENTS.md
@@ -294,6 +315,7 @@ def sync() -> dict:
         since = _sync_since(conn, today)
         fetched = _fetch(since)
         result = _ingest(conn, user_id, fetched)
+        _record_sync_health(conn, user_id, fetched, today)
         ingest.set_watermark(conn, SYNC_JOB, today.isoformat())
         return {**result, "since": since.isoformat()}
     finally:

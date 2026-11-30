@@ -94,3 +94,34 @@ def test_balances_parsed_for_real_and_synthetic_accounts():
     by_id = {b.account_external_id: b for b in fetched.balances}
     assert by_id[CHASE_CHECKING].balance_cents == 254310
     assert by_id[CAPITAL_ONE_VENTURE_X].balance_cents == -838788
+
+
+def test_errors_come_through_cleaned():
+    payload = {
+        "accounts": [],
+        "errors": [
+            "Connection to Chase may need attention",
+            "Sign in at https://u:secret@bridge.simplefin.org/connect now",
+            "Write to u:secret@bridge.example for help",
+            "Line one\nline\ttwo\u202e",
+            "x" * 500,
+            42,
+            "   ",
+            "Connection to Chase may need attention",
+        ],
+    }
+    assert simplefin.parse_fetched(payload).errors == [
+        "Connection to Chase may need attention",
+        "Sign in at (link removed) now",
+        "Write to (link removed) for help",
+        "Line one line two",
+        "x" * 199 + "…",
+    ]
+
+
+def test_the_fixture_has_no_errors():
+    assert simplefin.parse_fetched(FIXTURE).errors == []
+
+
+def test_no_errors_key_reads_as_none():
+    assert simplefin.parse_fetched({"accounts": []}).errors == []

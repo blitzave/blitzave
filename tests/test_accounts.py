@@ -135,3 +135,20 @@ def test_update_account_type_raises_conflict_on_display_name_collision(conn, use
         "SELECT account_type FROM accounts WHERE id = ?", (checking_id,)
     ).fetchone()[0]
     assert account_type == "asset"
+
+
+def test_sync_states_are_empty_until_a_sync_records_one(conn, user_id):
+    _make_checking_account(conn, user_id)
+    assert accounts.sync_states(conn) == {"ACT-1": {}}
+
+
+def test_set_sync_states_replaces_only_the_sync_state(conn, user_id):
+    _make_checking_account(conn, user_id)
+    broken = {"ok_on": "2026-11-24", "problem": "bank_error", "bank_message": "Chase needs you"}
+    accounts.set_sync_states(conn, {"ACT-1": broken})
+    assert accounts.sync_states(conn) == {"ACT-1": broken}
+
+    clean = {"ok_on": "2026-11-26", "problem": None, "bank_message": None}
+    accounts.set_sync_states(conn, {"ACT-1": clean})
+    assert accounts.sync_states(conn) == {"ACT-1": clean}
+    assert accounts.list_accounts(conn)[0]["name"] == "Checking ...1234"

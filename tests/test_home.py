@@ -54,7 +54,7 @@ NOTHING_YET = {"in_cents": 0, "first_in_on": None, "single_day": False,
 def _pick(**overrides):
     facts = {"today": TODAY, "first_posted_on": "2026-05-01", "reached": [],
              "spending": QUIET_SPENDING, "homes": [], "trajectories": {},
-             "pay_first": NOTHING_YET | {"usual_in_cents": 0}}
+             "pay_first": NOTHING_YET | {"usual_in_cents": 0}, "synced": True}
     return pick(**(facts | overrides))
 
 
@@ -136,6 +136,13 @@ def test_steady_always_matches_and_stays_true():
         "Spending is in line with usual, and your goals are moving.")
     fresh = _pick(spending=QUIET_SPENDING | {"usual_to_date_cents": 0})
     assert home_words(fresh, TODAY)[1] == "Everything's synced and up to date."
+
+
+def test_steady_never_claims_a_sync_it_does_not_know_about():
+    card = _pick(spending=QUIET_SPENDING | {"usual_to_date_cents": 0}, synced=False)
+    headline, support = home_words(card, TODAY)
+    assert support == "Nothing stands out so far this month."
+    _assert_ally(headline, support)
 
 
 def test_a_goal_is_news_for_a_week_after_its_balance_covered_it():
