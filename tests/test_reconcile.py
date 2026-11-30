@@ -405,3 +405,43 @@ def test_every_demo_account_adds_up(tmp_path, monkeypatch):
     for row in rows:
         assert row["reconciliation"]["status"] == "matches"
         assert not assistant.NOT_ALLY.search(row["reconciliation"]["sentence"])
+
+
+def test_a_month_filled_in_on_a_new_install_starts_no_check(bank):
+    bank.answer = _answer(1_000_00, "2026-11-20", T1)
+    jobs.sync_month(2026, 11)
+
+    conn = db.connect()
+    assert conn.execute("SELECT COUNT(*) FROM balances").fetchone()[0] == 0
+    conn.close()
+    assert _check() is None
+
+
+def test_a_month_fill_in_counts_exactly_a_week_before_the_start_and_not_before(bank):
+    _sync(bank, SYNC_A)  # starts 2026-11-20
+    bank.answer = _answer(
+        1_000_00,
+        "2026-11-29",
+        _tx("old", -10_00, "2026-11-12", "MADE-UP OLD"),  # 8 days before: already in
+        _tx("edge", -5_00, "2026-11-13", "MADE-UP EDGE"),  # exactly 7 days: counts
+    )
+    jobs.sync_month(2026, 11)
+
+    check = _check()
+    assert check["status"] == "off"
+    assert check["gap_cents"] == 5_00
+
+
+def test_starting_keeps_other_meta_keys_a_sync_wrote(bank):
+    _sync(bank, SYNC_A)
+    conn = db.connect()
+    conn.execute(
+        "UPDATE accounts SET meta = json_set(meta, '$.sync', json('{\"ok\": true}'))"
+    )
+    conn.commit()
+    _sync(bank, _answer(1_000_00, "2026-11-21", T1))
+    meta = json.loads(conn.execute("SELECT meta FROM accounts").fetchone()[0])
+    conn.close()
+    assert meta["name"] == "Savings"
+    assert meta["sync"] == {"ok": True}
+    assert meta["reconciliation_start"]["as_of"] == "2026-11-20"
