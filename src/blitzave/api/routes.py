@@ -24,6 +24,7 @@ from blitzave.refine.goals import (
     savings_by_account,
 )
 from blitzave.refine.home import newly_reached, pick
+from blitzave.refine.reconcile import reconcile
 from blitzave.refine.rounds import category_rounds
 from blitzave.refine.savings import (
     account_pace,
@@ -47,6 +48,7 @@ from blitzave.store import (
 )
 from blitzave.words import MONTHS
 from blitzave.words.home import home_words
+from blitzave.words.reconcile import reconciliation_line
 from blitzave.words.savings import pace_line
 
 router = APIRouter(prefix="/api")
@@ -440,11 +442,28 @@ def set_update_check(body: UpdateCheckSetting) -> dict:
 # --- accounts ----------------------------------------------------------------
 
 
+def _reconciliation(account: dict, facts: dict | None) -> dict | None:
+    """Does the account's balance add up (refine/reconcile.py), with display
+    strings and its sentence. None until a sync has started the check."""
+    if facts is None or account["balance_cents"] is None:
+        return None
+    latest = {"as_of": account["balance_as_of"], "balance_cents": account["balance_cents"]}
+    result = reconcile(facts["start"], latest, facts["arrived"])
+    return {
+        **result,
+        "reported_display": format_cents(result["reported_cents"]),
+        "expected_display": format_cents(result["expected_cents"]),
+        "gap_display": format_cents(result["gap_cents"]),
+        "sentence": reconciliation_line(account["name"], result),
+    }
+
+
 @router.get("/accounts")
 def list_accounts() -> list[dict]:
     conn = db.connect()
     try:
         rows = accounts.list_accounts(conn)
+        checks = accounts.reconciliation_facts(conn)
     finally:
         conn.close()
     for row in rows:
@@ -453,6 +472,7 @@ def list_accounts() -> list[dict]:
             if row["balance_cents"] is not None
             else None
         )
+        row["reconciliation"] = _reconciliation(row, checks.get(row["id"]))
     return rows
 
 
@@ -475,11 +495,13 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
         # Return the full updated row, same shape as GET /api/accounts,
         # so the UI can refresh the card from the response alone.
         row = next(r for r in accounts.list_accounts(conn) if r["id"] == account_id)
+        checks = accounts.reconciliation_facts(conn)
     finally:
         conn.close()
     row["balance_display"] = (
         format_cents(row["balance_cents"]) if row["balance_cents"] is not None else None
     )
+    row["reconciliation"] = _reconciliation(row, checks.get(row["id"]))
     return row
 
 

@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from importlib import metadata
 from pathlib import Path
@@ -264,11 +264,16 @@ def _ingest(conn, user_id: int, fetched: Fetched) -> dict:
             continue  # the account itself didn't parse into a row; skip its transactions too
         ingest.upsert_transaction(conn, user_id, account_id, tx_row)
 
+    balanced = set()
     for balance_row in fetched.balances:
         account_id = account_ids_by_external_id.get(balance_row.account_external_id)
         if account_id is None:
             continue
         ingest.upsert_balance(conn, account_id, balance_row)
+        balanced.add(account_id)
+    # An account that just got a balance starts its balance check here, if it
+    # hasn't (TODOS.md P0.11). After the transactions, so the start holds them.
+    ingest.start_reconciling(conn, balanced)
 
     # Before categorize, so linked legs never get a category.
     matched = _match_pairs(conn, user_id, fetched)
@@ -309,6 +314,10 @@ def sync_month(year: int, month: int) -> dict:
     next_first_day = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
 
     fetched = _fetch(first_day, next_first_day)
+    # One month's answer carries today's balance, but not every row since the
+    # last sync, so the balance check (TODOS.md P0.11) would see a gap that
+    # isn't there. The next sync records today's balance.
+    fetched = replace(fetched, balances=[])
     conn = db.connect()
     try:
         user_id = users.get_or_create_user(conn)

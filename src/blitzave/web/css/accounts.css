@@ -468,6 +468,16 @@
   color: var(--text-secondary);
 }
 
+.account-detail-reconciliation {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.account-detail-reconciliation:empty {
+  display: none;
+}
+
 .account-detail-transactions {
   margin-top: var(--space-7);
 }

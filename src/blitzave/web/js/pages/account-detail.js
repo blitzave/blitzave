@@ -115,6 +115,7 @@ function renderDetail(root, account) {
       </header>
       <p class="account-detail-balance figure-hero u-tabular"></p>
       <p class="account-detail-asof"></p>
+      <p class="account-detail-reconciliation"></p>
       <div class="account-detail-transactions" id="account-detail-transactions"></div>
     </div>
   `;
@@ -127,6 +128,10 @@ function renderDetail(root, account) {
   root.querySelector(".account-detail-asof").textContent = account.balance_as_of
     ? `as of ${formatAsOf(account.balance_as_of)}`
     : "";
+  // The engine's own sentence: does the balance add up? Plain text, no color
+  // or icon: a gap is never a failure state (TODOS.md P0.11).
+  root.querySelector(".account-detail-reconciliation").textContent =
+    account.reconciliation ? account.reconciliation.sentence : "";
 
   renderTransactionsTable(root.querySelector("#account-detail-transactions"), {
     accountId: account.id,
