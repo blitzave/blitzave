@@ -4,6 +4,22 @@ What changed in each BlitZave version, in plain words. Newest first.
 
 To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
+## Unreleased
+
+### New
+
+- **When a bank goes quiet, BlitZave says so.** If SimpleFIN couldn't refresh one
+  of your banks, or stopped sending one of your accounts, Home and that
+  account's card and page say it in one line: "Chase hasn't updated since
+  Tuesday. Reconnecting it at SimpleFIN usually fixes this." The next sync that
+  brings it in clears the line. A note from SimpleFIN that names no bank shows
+  on Home in SimpleFIN's own words, with web addresses taken out. Demo never
+  shows one.
+- **"Synced 2h ago" is BlitZave's own count now**, not your browser's, so it
+  includes the sync BlitZave runs as it starts. Home says "Everything's synced
+  and up to date" only when the last sync finished today and every account
+  came back.
+
 ## 0.2.1 (2026-11-26)
 
 ### New
