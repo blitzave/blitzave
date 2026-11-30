@@ -113,8 +113,8 @@ def test_link_leaves_categories_alone_and_unlinking_restores_the_totals(conn):
     user_id = users.get_or_create_user(conn)
     travel = categories.create_category(conn, user_id, "Travel", "expense")
     shopping = categories.create_category(conn, user_id, "Shopping", "expense")
-    transactions.update_metadata(conn, "charge", categories={travel["id"]: 1.0})
-    transactions.update_metadata(conn, "full-credit", categories={shopping["id"]: 1.0})
+    transactions.update_metadata(conn, "charge", categories={travel["id"]: -10000})
+    transactions.update_metadata(conn, "full-credit", categories={shopping["id"]: 10000})
 
     def totals():
         summary, _ = categories.summary(conn, "2026-10-01", "2026-10-31")
@@ -124,7 +124,7 @@ def test_link_leaves_categories_alone_and_unlinking_restores_the_totals(conn):
     assert before == {"Travel": -10000, "Shopping": 10000}
     pair = transfers.create_transfer(conn, user_id, "charge", "full-credit")
     credit = transactions.get_transaction(conn, "full-credit")
-    assert credit["categories"] == {str(shopping["id"]): 1.0}
+    assert credit["categories"] == {str(shopping["id"]): 10000}
     assert credit["categories_set_by"] == "user"
     # Both legs left activity, so neither category counts them.
     assert totals() == {"Travel": 0, "Shopping": 0}
@@ -320,7 +320,9 @@ def test_api_unlink_removes_label_without_changing_categories(client):
     by_id = {row["id"]: row for row in rows}
     assert by_id["charge"]["transfer_id"] is None
     assert by_id["full-credit"]["transfer_id"] is None
-    assert by_id["charge"]["categories"] == {str(category["id"]): 1.0}
+    assert by_id["charge"]["categories"] == {
+        str(category["id"]): by_id["charge"]["amount_cents"]
+    }
 
 
 def test_api_missing_invalid_and_conflicting_pairs(client):

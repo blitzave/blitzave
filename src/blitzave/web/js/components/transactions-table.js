@@ -649,16 +649,15 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
     if (tx.transfer_id != null) {
       return KIND_CHIPS[tx.transfer_kind] || KIND_CHIPS.transfer;
     }
-    const entries = Object.entries(tx.categories || {});
-    if (entries.length === 0) {
+    const parts = tx.splits || [];
+    if (parts.length === 0) {
       return '<span class="txn-uncategorized">Uncategorized</span>';
     }
-    return entries
-      .map(([catId, fraction]) => {
-        const cat = categories.find((c) => String(c.id) === String(catId));
+    return parts
+      .map((part) => {
+        const cat = categories.find((c) => String(c.id) === String(part.category_id));
         const name = cat ? cat.name : "Unknown category";
-        const pct = Math.round(fraction * 100);
-        const label = entries.length > 1 ? `${esc(name)} ${pct}%` : esc(name);
+        const label = parts.length > 1 ? `${esc(name)} ${part.percent}%` : esc(name);
         return `<span class="chip">${label}</span>`;
       })
       .join("");
@@ -825,10 +824,9 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
   // ----------------------------- editor: shared -----------------------------
 
   function buildInitialEditorState(tx) {
-    const entries = Object.entries(tx.categories || {});
-    const catRows = entries.map(([categoryId, fraction]) => ({
-      categoryId,
-      percent: Math.round(fraction * 100),
+    const catRows = (tx.splits || []).map((part) => ({
+      categoryId: String(part.category_id),
+      percent: part.percent,
     }));
     return {
       txId: tx.id,

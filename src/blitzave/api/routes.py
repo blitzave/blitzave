@@ -34,6 +34,7 @@ from blitzave.refine.savings import (
     pay_yourself_first,
     spending_pace,
 )
+from blitzave.refine.splits import percents, split_cents, whole_shares
 from blitzave.refine.transfers import kind_of
 from blitzave.store import (
     accounts,
@@ -304,32 +305,53 @@ class TransferCreate(BaseModel):
     counterpart_id: str
 
 
+# A share of a split (refine/splits.py): a JSON number above zero. A
+# percentage is a share out of 100; the UI sends whole percentages over 100
+# (0.33 for 33%), and 1 and 2 split a third and two thirds.
+Share = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False)]
+
+
 class TransactionMetadataPatch(BaseModel):
     """Only metadata is editable. Amount, date, description, account and the
     rest of the bank's record are deliberately absent from this model, so a
     request touching them is rejected at the wall."""
 
-    categories: dict[int, float] | None = None  # {category_id: split_fraction}
+    # {category_id: share}, stored as cents split by refine/splits.py.
+    categories: dict[int, Share] | None = None
+    # {category_id: "5.01"}: exact amounts, typed without a sign. They take
+    # the transaction's sign and must add up to it.
+    category_amounts: dict[int, str] | None = None
     tags: list[int] | None = None
     # True = "all transactions from this merchant (see refine/categorize.py
     # is_match), now and in future syncs". Only for a single category; a split
     # is too specific to generalize.
     apply_to_all: bool = False
 
+    @field_validator("category_amounts")
+    @classmethod
+    def _amounts_are_whole_cents(cls, value: dict[int, str] | None) -> dict[int, str] | None:
+        for category_id, amount in (value or {}).items():
+            try:
+                cents = parse_amount(amount)
+            except ValueError as e:
+                raise ValueError(
+                    f"the amount for category {category_id} must be a decimal amount in whole cents"
+                ) from e
+            if cents <= 0:
+                raise ValueError(
+                    f"the amount for category {category_id} must be above zero, typed without a sign"
+                )
+        return value
+
     @model_validator(mode="after")
     def _validate(self) -> "TransactionMetadataPatch":
-        if self.categories is None and self.tags is None:
-            raise ValueError("provide categories and/or tags")
-        if self.apply_to_all and (self.categories is None or len(self.categories) != 1):
+        if self.categories is None and self.category_amounts is None and self.tags is None:
+            raise ValueError("provide categories, category_amounts and/or tags")
+        if self.categories is not None and self.category_amounts is not None:
+            raise ValueError("send categories (shares) or category_amounts, not both")
+        chosen = self.categories if self.categories is not None else self.category_amounts
+        if self.apply_to_all and (chosen is None or len(chosen) != 1):
             raise ValueError("apply_to_all needs exactly one category")
-        if self.categories:
-            for category_id, fraction in self.categories.items():
-                if not 0 < fraction <= 1:
-                    raise ValueError(
-                        f"split fraction for category {category_id} must be in (0, 1]"
-                    )
-            if abs(sum(self.categories.values()) - 1.0) > 1e-6:
-                raise ValueError("split fractions must sum to exactly 1.0")
         return self
 
 
@@ -906,6 +928,47 @@ def delete_tag(tag_id: int) -> None:
 # --- transactions -------------------------------------------------------------
 
 
+def _filed_parts(amount_cents: int, patch: TransactionMetadataPatch) -> dict[int, int] | None:
+    """What a PATCH files, in cents: shares split by the rule
+    (refine/splits.py), or exact amounts as typed, signed like the
+    transaction. None when the PATCH doesn't touch categories."""
+    if patch.category_amounts is not None:
+        typed = {c: parse_amount(text) for c, text in patch.category_amounts.items()}
+        total = sum(typed.values())
+        if typed and total != abs(amount_cents):
+            raise HTTPException(
+                status_code=422,
+                detail=f"those amounts add up to {format_cents(total)}, "
+                f"and this transaction is {format_cents(abs(amount_cents))}",
+            )
+        sign = -1 if amount_cents < 0 else 1
+        return {c: sign * cents for c, cents in typed.items()}
+    if patch.categories is None:
+        return None
+    if not patch.categories:
+        return {}
+    return split_cents(amount_cents, whole_shares(patch.categories))
+
+
+def _transaction_out(row: dict) -> dict:
+    """A transaction row with its display strings: the amount, and its split
+    as parts, largest first, each in cents, for display, and as the whole
+    percentage the editor starts from (refine/splits.percents)."""
+    row["amount_display"] = format_cents(row["amount_cents"])
+    parts = {int(c): cents for c, cents in row["categories"].items()}
+    whole = percents(parts)
+    row["splits"] = [
+        {
+            "category_id": c,
+            "amount_cents": cents,
+            "amount_display": format_cents(cents),
+            "percent": whole[c],
+        }
+        for c, cents in sorted(parts.items(), key=lambda part: (-abs(part[1]), part[0]))
+    ]
+    return row
+
+
 @router.get("/transactions")
 def list_transactions(
     account_id: str | None = None,
@@ -941,9 +1004,12 @@ def list_transactions(
     finally:
         conn.close()
     for row in rows:
-        row["amount_display"] = format_cents(row["amount_cents"])
-        for leg in row.get("legs", []):
-            leg["amount_display"] = format_cents(leg["amount_cents"])
+        if "legs" in row:  # a grouped pair: its legs are the transactions
+            row["amount_display"] = format_cents(row["amount_cents"])
+            for leg in row["legs"]:
+                _transaction_out(leg)
+        else:
+            _transaction_out(row)
     return {"total": total, "limit": limit, "offset": offset, "transactions": rows}
 
 
@@ -957,12 +1023,15 @@ def update_transaction_metadata(
             current = transactions.get_transaction(conn, transaction_id)
             # A paired leg (transfer, refund or credit) never gets a category
             # (AGENTS.md) — it isn't spending or income. Tags are still fine.
-            if patch.categories is not None and current["transfer_id"] is not None:
+            if (
+                patch.categories is not None or patch.category_amounts is not None
+            ) and current["transfer_id"] is not None:
                 raise HTTPException(
                     status_code=409,
                     detail=f"this is part of a {current['transfer_kind']}, "
                     "so it doesn't take a category",
                 )
+            parts = _filed_parts(current["amount_cents"], patch)
             rule_key = None
             matching_ids = None
             if patch.apply_to_all:
@@ -980,7 +1049,7 @@ def update_transaction_metadata(
             applied_to_count = transactions.update_metadata(
                 conn,
                 transaction_id,
-                categories=patch.categories,
+                categories=parts,
                 tags=patch.tags,
                 rule_key=rule_key,
                 matching_ids=matching_ids,
@@ -994,7 +1063,7 @@ def update_transaction_metadata(
             raise HTTPException(status_code=422, detail=str(e)) from e
     finally:
         conn.close()
-    row["amount_display"] = format_cents(row["amount_cents"])
+    _transaction_out(row)
     if patch.apply_to_all:
         row["applied_to_count"] = applied_to_count
     return row

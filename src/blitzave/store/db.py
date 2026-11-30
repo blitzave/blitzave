@@ -1,8 +1,10 @@
+import json
 import os
 import sqlite3
 from pathlib import Path
 
 from blitzave import backup
+from blitzave.refine import splits
 
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
@@ -76,12 +78,28 @@ def deny_schema_changes(action, arg1, arg2, db_name, trigger):
     return sqlite3.SQLITE_OK
 
 
+def _old_split_in_cents(amount_cents: int, categories: str) -> str:
+    """Migration 012, for each transaction: an old split ({category_id:
+    fraction}, as JSON text) in cents, by refine/splits.py's rule with the
+    old fractions as shares. Anything that isn't a split raises, and the
+    migration stops with nothing changed."""
+    fractions = json.loads(categories)
+    if not fractions:
+        return "{}"
+    shares = splits.whole_shares({int(k): v for k, v in fractions.items()})
+    cents = splits.split_cents(amount_cents, shares)
+    return json.dumps({str(k): v for k, v in cents.items()})
+
+
 def migrate(conn: sqlite3.Connection, backups_dir: Path | None = None) -> None:
     """Apply pending migrations. Up to date (every normal start) runs no DDL.
 
     With backups_dir, a database that already holds data is snapshotted
     before the first pending migration. If the snapshot fails, nothing is
-    migrated: an update never touches the only copy."""
+    migrated: an update never touches the only copy.
+
+    Each file runs in one transaction with its version bump, so one that
+    fails part way changes nothing and runs again, whole, next time."""
     current_version = conn.execute("PRAGMA user_version").fetchone()[0]
     pending = [
         (int(m.name.split("_", 1)[0]), m) for m in sorted(MIGRATIONS_DIR.glob("*.sql"))
@@ -89,7 +107,14 @@ def migrate(conn: sqlite3.Connection, backups_dir: Path | None = None) -> None:
     pending = [(v, m) for v, m in pending if v > current_version]
     if pending and current_version > 0 and backups_dir is not None:
         backup.snapshot_before_migration(conn, current_version, backups_dir)
+    # Migration 012 turns each old split into cents with the engine's own
+    # rule, which SQL can't do exactly on floats.
+    conn.create_function("old_split_in_cents", 2, _old_split_in_cents, deterministic=True)
     for version, migration in pending:
-        conn.executescript(migration.read_text())
-        conn.execute(f"PRAGMA user_version = {version}")
-        conn.commit()
+        try:
+            conn.executescript(
+                f"BEGIN;\n{migration.read_text()}\nPRAGMA user_version = {version};\nCOMMIT;"
+            )
+        except sqlite3.Error:
+            conn.rollback()
+            raise

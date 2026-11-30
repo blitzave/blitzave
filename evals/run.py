@@ -636,7 +636,7 @@ def seed(household: dict, today: date) -> None:
         for n, t in enumerate(rows, start=1):
             transactions.update_metadata(
                 conn, f"CANARY-TX-{n}",
-                categories={category_ids[t["category"]]: 1.0}, tags=[tag_ids[name] for name in t.get("tags", [])],
+                categories={category_ids[t["category"]]: t["cents"]}, tags=[tag_ids[name] for name in t.get("tags", [])],
             )
     finally:
         conn.close()

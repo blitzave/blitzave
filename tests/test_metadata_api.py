@@ -156,7 +156,8 @@ def test_patch_transaction_sets_split_categories_and_tags(client):
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["categories"] == {str(food): 0.6, str(fun): 0.4}
+    assert body["categories"] == {str(food): -7261, str(fun): -4840}
+    assert [part["percent"] for part in body["splits"]] == [60, 40]
     assert body["categories_set_by"] == "user"
     assert body["tags"] == [{"id": tag, "name": "family"}]
     assert body["amount_display"] == "-$121.01"  # the bank's record, untouched
@@ -165,10 +166,10 @@ def test_patch_transaction_sets_split_categories_and_tags(client):
 def test_patch_transaction_rejects_bad_splits_and_unknown_ids(client):
     assert (
         client.patch(
-            f"/api/transactions/{HEB_TXN}", json={"categories": {"1": 0.5}}
+            f"/api/transactions/{HEB_TXN}", json={"categories": {"1": 0}}
         ).status_code
         == 422
-    )  # doesn't sum to 1.0
+    )  # a share must be above zero
 
     assert (
         client.patch(
@@ -234,7 +235,7 @@ def test_category_summary_math_with_splits(client):
         "/api/categories/summary", params={"start": "2020-01-01", "end": "2030-01-01"}
     ).json()
     totals = {c["name"]: c["total_cents"] for c in body["categories"]}
-    # -12101 split 60/40: -7260.6 -> -7261 and -4840.4 -> -4840; no cent invented or lost
+    # -12101 split 60/40: Food, the larger share: 7260.6 rounds half up to 7261; Fun gets the rest, 4840
     assert totals["Food"] == -7261
     assert totals["Fun"] == -4840
     assert totals["Food"] + totals["Fun"] == -12101
