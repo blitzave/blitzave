@@ -4,6 +4,19 @@ What changed in each BlitZave version, in plain words. Newest first.
 
 To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
+## Unreleased
+
+### Fixed
+
+- **A split adds up to the cent.** Splitting $10.01 in half used to count $5.01
+  in each category, $10.02 in all. Each part is now kept in whole cents and the
+  parts always add up to the purchase: the bigger shares are rounded first and
+  the smallest takes what's left, so $10.01 in half is $5.01 and $5.00, and $100
+  split one to two is $33.33 and $66.67. This update changes how your database
+  is laid out, so BlitZave saves a safety copy in `~/BlitZave/backups/` first;
+  the splits you already have are worked out the same way. An export from an
+  older version won't load into this one.
+
 ## 0.2.1 (2026-11-26)
 
 ### New

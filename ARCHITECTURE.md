@@ -4,7 +4,7 @@ BlitZave is one Python process on your laptop. It keeps one SQLite file and serv
 web page. This document maps the pieces and follows the data through them. The tables
 themselves are in [SCHEMA.md](SCHEMA.md).
 
-Current as of 2026-11-15, schema version 11.
+Current as of 2026-11-29, schema version 12.
 
 - [The whole system](#the-whole-system)
 - [Layers and their rules](#layers-and-their-rules)
@@ -122,7 +122,7 @@ flowchart TB
 | `sources/simplefin.py` | Claims a setup token, keeps the access URL in the keychain, and fetches accounts, balances and transactions. Guesses each account's type from its name. |
 | `sources/github.py` | One bare GET for the latest release, when the update check is on. |
 | `sources/models.py` | Goose's model adapters: `Ollama` and `Claude`, each one `chat(system, messages, schema)` returning a `Reply`: the text, and the usage the response already carries (tokens in and out; Ollama's load, prompt and output seconds; the model that answered). `make_model()` picks one from `ADAPTERS`. `is_remote()` decides by host. The Claude API key lives in the keychain. An Ollama model that can think (Ollama's `/api/show` lists the capability; asked once per model) is sent `think: false`: qwen3 thinks by default, which only costs time on a short JSON plan, and takes no level in between. |
-| `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations, and then denies schema changes for the rest of the connection. |
+| `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations (each file in one transaction with its version bump), and then denies schema changes for the rest of the connection. |
 | `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. |
 | `store/accounts.py` | Lists accounts with their job and latest balance; corrects an account's type or job. |
 | `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line), goal reordering, and "apply to all" rules. |
@@ -131,7 +131,8 @@ flowchart TB
 | `store/export.py` | Export every table to one JSON document; import one into an empty database, all or nothing. Leaves out the connection hash and generated columns. |
 | `store/settings.py` | `settings.json` in Live's folder (0600): what Live and Demo share, today Goose's model. Never a secret, and not in exports. A file, not a table, since every table lives in one profile's database (maintainer call, 2026-11-20). |
 | `store/tags.py`, `store/users.py` | Tags (with Goose's additive `tag_transactions`, its undo, and a tag's monthly totals), and the single local user (with its `meta` settings). |
-| `store/migrations/` | `001` … `009`, numbered SQL files. The only way the schema changes. |
+| `store/migrations/` | `001` … `012`, numbered SQL files. The only way the schema changes. |
+| `refine/splits.py` | Splits one transaction across categories in whole cents: shares in, parts out, signed like the amount and adding up to it. `whole_shares` turns the API's numbers into whole shares; `percents` gives the editor's percentages back. |
 | `refine/categorize.py` | `match_key()` normalizes a description; `is_match()` compares keys. |
 | `refine/transfers.py` | Finds exactly opposite debit/credit legs and decides what a pair is called (transfer, refund, credit) when it's shown. |
 | `refine/budgets.py` | Monthly budget facts: spent, remaining, pace. |
@@ -238,6 +239,12 @@ flowchart LR
 
 The UI is built so you rarely reach either: it disables what it knows the engine would
 refuse, and says why.
+
+**Splits.** A split is kept in cents (`{category_id: cents}`) and adds up to the
+transaction exactly. The UI sends shares; `refine/splits.py` turns them into cents.
+It goes from the largest share to the smallest: each part is rounded to the cent, half
+up, and the smallest takes what's left. $10.01 in half is $5.01 and $5.00. Totals are
+plain sums of those parts.
 
 ## Goals: from a balance to the Savings page
 
@@ -450,8 +457,8 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/export` | Every table as one JSON file (a download). No credential, no connection hash. |
 | POST | `/import` | Loads an export into a fresh install, all or nothing. 409 if the install has data; 422 for another schema version or a row the database refuses. |
 | GET / POST / DELETE | `/tags`, `/tags/{id}` | Tags. |
-| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. |
-| PATCH | `/transactions/{id}` | Sets split categories and tags; `apply_to_all` saves a rule. |
+| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. Each row's `splits` (category, cents, percent). |
+| PATCH | `/transactions/{id}` | Sets split categories as shares (`categories`, what the UI sends) or exact `category_amounts`, stored as cents; sets tags; `apply_to_all` saves a rule. |
 | GET | `/transactions/{id}/transfer-candidates` | Exactly opposite legs that could pair with it. |
 | GET | `/transfers` | Matched pairs; `?kind=transfer\|refund\|credit`. |
 | GET | `/transfers/{id}` | One pair. |
@@ -499,6 +506,8 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
   - CI refuses edits to a migration that has shipped.
 - **A copy before every migration** of a database that already holds data. If the copy
   fails, nothing changes.
+- **A split that doesn't add up to its transaction is refused.** A trigger checks every
+  write, so the parts of a split are whole cents that sum to the amount.
 - **The database guards its own rules.** CHECK constraints and triggers back up what
   the API already validates.
 
