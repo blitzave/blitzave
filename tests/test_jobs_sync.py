@@ -1,6 +1,6 @@
 import json
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -294,3 +294,153 @@ def test_first_match_looks_at_all_history_then_only_the_fetched_range(monkeypatc
 
     assert seen == [None, "2026-10-05"]  # 2026-10-09 minus two 2-day windows
 
+
+
+# --- Accounts SimpleFIN no longer returns (maintainer call, 2026-11-30) ---
+
+
+def _payload(*, drop=(), rename=None, errors=()):
+    """FIXTURE with some accounts left out, one account's id changed (a
+    reconnect), and SimpleFIN's errors list set."""
+    payload = json.loads(json.dumps(FIXTURE))
+    payload["accounts"] = [a for a in payload["accounts"] if a["id"] not in drop]
+    for account in payload["accounts"]:
+        if rename and account["id"] == rename[0]:
+            account["id"] = rename[1]
+    payload["errors"] = list(errors)
+    return payload
+
+
+def _serve_payload(monkeypatch, payload, captured=None):
+    def get(*a, params=None, **k):
+        if captured is not None:
+            captured.append(params)
+        return httpx.Response(200, json=payload)
+
+    monkeypatch.setattr(httpx, "get", get)
+
+
+def _external_ids():
+    conn = db.connect()
+    try:
+        return {row[0] for row in conn.execute("SELECT external_id FROM accounts")}
+    finally:
+        conn.close()
+
+
+def test_a_reconnected_account_replaces_its_old_row(monkeypatch, isolated_home):
+    # Same name, same last four, new SimpleFIN id: the same display_name
+    # ("asset-1234") must not collide with the old row.
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+
+    _serve_payload(monkeypatch, _payload(rename=("ACT-chase-0001", "ACT-chase-0002")))
+    result = jobs.sync()
+
+    assert result["accounts_removed"] == 1
+    ids = _external_ids()
+    assert "ACT-chase-0002" in ids and "ACT-chase-0001" not in ids
+    conn = db.connect()
+    chase_txns = conn.execute(
+        "SELECT COUNT(*) FROM transactions t JOIN accounts a ON a.id = t.account_id "
+        "WHERE a.external_id = 'ACT-chase-0002'"
+    ).fetchone()[0]
+    conn.close()
+    assert chase_txns == 2  # 3 in the fixture, 1 of them pending
+    assert list((isolated_home / "backups").glob("blitzave-removal-*.db"))
+
+
+def test_a_missing_account_and_all_its_data_are_removed(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+    conn = db.connect()
+    gone = conn.execute("SELECT id FROM accounts WHERE external_id = 'ACT-chase-0001'").fetchone()[0]
+    conn.close()
+
+    _serve_payload(monkeypatch, _payload(drop={"ACT-chase-0001"}))
+    jobs.sync()
+
+    conn = db.connect()
+    left = [
+        conn.execute(f"SELECT COUNT(*) FROM {table} WHERE account_id = ?", (gone,)).fetchone()[0]
+        for table in ("transactions", "balances", "assets", "liabilities")
+    ]
+    conn.close()
+    assert left == [0, 0, 0, 0]
+    assert "ACT-chase-0001" not in _external_ids()
+
+
+def test_nothing_is_removed_when_simplefin_reports_an_error(monkeypatch):
+    # A broken connection hides its accounts; that's not a removal.
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+
+    _serve_payload(monkeypatch, _payload(drop={"ACT-chase-0001"}, errors=["Chase needs you to sign in again"]))
+    result = jobs.sync()
+
+    assert result["accounts_removed"] == 0
+    assert "ACT-chase-0001" in _external_ids()
+
+
+def test_nothing_is_removed_when_simplefin_returns_no_accounts(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+
+    _serve_payload(monkeypatch, {"errors": [], "accounts": []})
+    result = jobs.sync()
+
+    assert result["accounts_removed"] == 0
+    assert len(_external_ids()) == 4
+
+
+def test_an_account_holding_a_goal_is_kept(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+    conn = db.connect()
+    accounts.update_account_type(conn, "ACT-chase-0001", "asset", "targeted", None)
+    user_id = conn.execute("SELECT id FROM users").fetchone()[0]
+    plan = {"budget_cents": 50000, "schedule": "once", "period_months": None,
+            "target_on": "2027-05-06", "ends_on": None}
+    categories.create_category(
+        conn, user_id, "Emergency fund", "savings", plan,
+        {"goal_level": "critical", "account_id": "ACT-chase-0001"},
+    )
+    conn.close()
+
+    _serve_payload(monkeypatch, _payload(drop={"ACT-chase-0001"}))
+    result = jobs.sync()
+
+    assert result["accounts_removed"] == 0
+    assert "ACT-chase-0001" in _external_ids()
+
+
+def test_a_new_account_gets_the_first_sync_window(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, _payload(drop={"ACT-chase-0001"}))
+    jobs.sync()
+
+    captured = []
+    _serve_payload(monkeypatch, FIXTURE, captured)  # Chase appears for the first time
+    result = jobs.sync()
+
+    first_window = date.today() - timedelta(days=jobs.INITIAL_LOOKBACK_DAYS)
+    assert len(captured) == 2  # the usual fetch, then the wider one
+    assert captured[1]["start-date"] == int(datetime.combine(first_window, datetime.min.time()).timestamp())
+    assert result["since"] == first_window.isoformat()
+
+
+def test_no_new_account_means_one_fetch(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+
+    captured = []
+    _serve_payload(monkeypatch, FIXTURE, captured)
+    jobs.sync()
+
+    assert len(captured) == 1

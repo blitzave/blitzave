@@ -1,3 +1,4 @@
+import logging
 import os
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -5,7 +6,7 @@ from importlib import metadata
 from pathlib import Path
 from types import ModuleType
 
-from blitzave import demo
+from blitzave import backup, demo
 from blitzave.refine import transfers as match
 from blitzave.refine.categorize import is_match, match_key
 from blitzave.sources import github, simplefin
@@ -19,6 +20,8 @@ from blitzave.store import (
     transfers,
     users,
 )
+
+logger = logging.getLogger(__name__)
 
 SYNC_JOB = "ingest"
 MATCH_JOB = "match_transfers"  # its watermark only records that the one full pass ran
@@ -293,11 +296,57 @@ def sync() -> dict:
         today = date.today()
         since = _sync_since(conn, today)
         fetched = _fetch(since)
+        stored = ingest.simplefin_accounts(conn)
+        returned = {row.external_id for row in fetched.accounts}
+
+        # Before ingest, so a reconnected account's old row is gone before its
+        # new one (same type and last four, so the same display_name) arrives.
+        # Decided on this usual fetch: the wider one below always gets
+        # SimpleFIN's "date range was capped" notice, which says nothing
+        # about a connection.
+        removed = _remove_missing_accounts(conn, stored, returned, fetched.errors)
+
+        # A new account (a bank added, or reconnected under new ids) gets the
+        # same history a first-ever sync would, not just the days since the
+        # last sync. Ingest is idempotent, so the wider fetch is used for all.
+        first_window = today - timedelta(days=INITIAL_LOOKBACK_DAYS)
+        if returned - stored.keys() and since > first_window:
+            since = first_window
+            fetched = _fetch(since)
+
         result = _ingest(conn, user_id, fetched)
         ingest.set_watermark(conn, SYNC_JOB, today.isoformat())
-        return {**result, "since": since.isoformat()}
+        return {**result, "accounts_removed": removed, "since": since.isoformat()}
     finally:
         conn.close()
+
+
+def _remove_missing_accounts(
+    conn, stored: dict[str, int], returned: set[str], errors: list[str]
+) -> int:
+    """Delete stored accounts SimpleFIN no longer returns (maintainer call,
+    2026-11-30: a connection removed or redone in SimpleFIN means that
+    account's data goes too). Only on a clean sync: when SimpleFIN reports
+    an error, a broken connection may be what's hiding the account, so
+    nothing is removed that run. Nor when it returns no accounts at all:
+    that's a glitch far more often than a choice. An account that is home to
+    a goal is kept; the user moves its goals first. A snapshot is taken
+    before anything goes."""
+    if errors or not returned:
+        if stored.keys() - returned:
+            logger.info("SimpleFIN reported errors or no accounts; nothing removed this sync")
+        return 0
+    missing = [stored[eid] for eid in stored.keys() - returned]
+    to_remove = [aid for aid in missing if not ingest.holds_goals(conn, aid)]
+    for aid in set(missing) - set(to_remove):
+        logger.info("account id=%s is missing from SimpleFIN but holds goals; kept", aid)
+    if not to_remove:
+        return 0
+    backup.snapshot_before_removal(conn, db.home_dir() / "backups")
+    for aid in to_remove:
+        ingest.remove_account(conn, aid)
+    logger.info("removed %s account(s) SimpleFIN no longer returns", len(to_remove))
+    return len(to_remove)
 
 
 def sync_month(year: int, month: int) -> dict:
