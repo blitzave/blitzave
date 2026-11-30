@@ -197,8 +197,8 @@ function renderEmpty(root) {
     btn.disabled = true;
     btn.textContent = "Syncing…";
     try {
-      const result = await api.sync();
-      window.__bz.lastSyncedAt = result.last_synced_at;
+      await api.sync();
+      localStorage.setItem("bz.lastSyncedAt", new Date().toISOString());
       await render(root);
     } catch (err) {
       showToast(

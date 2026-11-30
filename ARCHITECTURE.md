@@ -148,7 +148,7 @@ flowchart TB
 | File | Job |
 |---|---|
 | `index.html`, `css/*.css` | The shell and the "Clarity blue" design system (`tokens.css`, `base.css`, one stylesheet per page). Rules in `DESIGN.md`. |
-| `js/main.js` | The sidebar (with "Export your data"), top bar, Sync button (its "Synced 2h ago" hint comes from `/profile`, not the browser), update note, and the onboarding gate. |
+| `js/main.js` | The sidebar (with "Export your data"), top bar, Sync button, update note, and the onboarding gate. |
 | `js/router.js` | Hash routes → page modules. |
 | `js/api.js` | The only file that knows API URLs. Passes `*_display` strings through untouched. Pages that use calls added after a release import it as `api.js?v=…`, so a tab left open across an update loads the new one (LESSONS.md 13). |
 | `js/pages/*.js` | One module per page: `onboarding`, `home`, `savings`, `goal-form`, `accounts`, `account-detail`, `transactions`, `categories`. |
@@ -434,9 +434,9 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/health` | Liveness. |
 | GET | `/connect` | Whether a SimpleFIN access URL is in the keychain, whether Demo is showing, and whether this run can connect (not `--demo`). |
 | POST | `/connect` | Exchanges a setup token for an access URL and stores it in the keychain. |
-| GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, whether it has a bank to sync, and `last_synced_at` (unix seconds of the last full sync, or null). |
+| GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, and whether it has a bank to sync. |
 | PUT | `/profile` | Opens Live or Demo. Demo starts over; Live is 409 until there's a token or a database, and always in `--demo`. |
-| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. |
+| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. |
 | POST | `/sync/month` | Re-fetches one calendar month. |
 | GET | `/updates` | What the update check last stored. Never goes online. |
 | PUT | `/updates` | Turns the daily update check on or off. |

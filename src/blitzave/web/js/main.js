@@ -222,10 +222,13 @@ function refreshTopbar() {
 }
 
 function relativeSyncLabel() {
-  const seconds = window.__bz.lastSyncedAt;
-  if (!seconds) return "Not synced yet";
+  const iso = localStorage.getItem("bz.lastSyncedAt");
+  if (!iso) return "Not synced yet";
 
-  const minutes = Math.round((Date.now() - seconds * 1000) / 60000);
+  const then = new Date(iso);
+  if (Number.isNaN(then.getTime())) return "Not synced yet";
+
+  const minutes = Math.round((Date.now() - then.getTime()) / 60000);
   if (minutes < 1) return "Synced just now";
   if (minutes < 60) return `Synced ${minutes}m ago`;
 
@@ -263,9 +266,9 @@ async function handleSync() {
   syncBtn.disabled = true;
   syncBtn.classList.add("is-syncing");
   try {
-    const result = await api.sync();
-    window.__bz.lastSyncedAt = result.last_synced_at;
-    showToast("Synced.");
+    await api.sync();
+    localStorage.setItem("bz.lastSyncedAt", new Date().toISOString());
+    showToast("Synced — everything's up to date.");
   } catch (err) {
     showToast(err.detail || "Couldn't sync right now. Try again in a moment.", "danger");
   } finally {
@@ -418,7 +421,6 @@ function showProfile(profile, connect) {
   const demo = profile.name === "demo";
   window.__bz.demo = demo;
   window.__bz.syncs = profile.syncs;
-  window.__bz.lastSyncedAt = profile.last_synced_at ?? null;
   document.getElementById("sidebar-profile-sub").innerHTML = demo
     ? `<i class="sidebar-profile-dot"></i>Demo`
     : `<i class="sidebar-profile-dot is-live"></i>Live`;
@@ -451,7 +453,6 @@ function refreshShell() {
 }
 
 async function boot() {
-  localStorage.removeItem("bz.lastSyncedAt"); // the engine keeps "last synced" now
   document.getElementById("app").innerHTML = shellMarkup();
   wireShell();
 
@@ -478,6 +479,6 @@ async function boot() {
   loadUpdates();
 }
 
-window.__bz = { refreshShell, leftDemo, startOnboarding, demo: false, syncs: true, lastSyncedAt: null };
+window.__bz = { refreshShell, leftDemo, startOnboarding, demo: false, syncs: true };
 
 boot();

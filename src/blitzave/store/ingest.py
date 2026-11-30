@@ -125,12 +125,6 @@ def get_watermark(conn: sqlite3.Connection, job: str) -> str | None:
     return row[0] if row else None
 
 
-def last_ok_at(conn: sqlite3.Connection, job: str) -> int | None:
-    """When the job last finished (unix seconds): for `ingest`, "last synced"."""
-    row = conn.execute("SELECT last_ok_at FROM job_runs WHERE job = ?", (job,)).fetchone()
-    return row[0] if row else None
-
-
 def set_watermark(conn: sqlite3.Connection, job: str, watermark: str) -> None:
     conn.execute(
         """

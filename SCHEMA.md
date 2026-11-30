@@ -319,7 +319,7 @@ Bookkeeping for the pipeline.
 | Column | Type | Notes |
 |---|---|---|
 | `job` | TEXT PK | `ingest` (the sync), `match_transfers` (records that the one full matching pass ran) |
-| `last_ok_at` | INTEGER | unix seconds. For `ingest` this is "last synced" (`GET /api/profile`'s `last_synced_at`). |
+| `last_ok_at` | INTEGER | unix seconds |
 | `watermark` | TEXT | Last date done. The next sync starts 7 days before it, because banks post late. |
 
 ## The view

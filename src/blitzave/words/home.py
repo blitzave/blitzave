@@ -113,8 +113,7 @@ def home_words(card: dict, today: date) -> tuple[str, str]:
     elif goals:
         support = f"{goals.capitalize()}."
     else:
-        # Only said when the engine knows it: the last sync finished today and
-        # every account came back (P0.10).
+        # Only said when the engine knows it: every account came back (P0.10).
         support = ("Everything's synced and up to date." if card["synced"]
                    else "Nothing stands out so far this month.")
     return "Nothing needs you today.", support
