@@ -25,8 +25,11 @@ _LAST_FOUR_DIGITS = re.compile(r"(\d{4})(?!.*\d)")
 # protocol asks for it): web addresses and anything shaped like
 # user:password@host are taken out, characters that hide, flip or break
 # text become spaces, and it's cut to a sentence's length.
-_LINK = re.compile(r"[a-z][a-z0-9+.-]*://\S+|\S+:\S+@\S+", re.IGNORECASE)
-_HIDDEN = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
+_LINK = re.compile(r"[a-z][a-z0-9+.-]*://\S+|\S+:\S+@\S+|www\.\S+", re.IGNORECASE)
+_HIDDEN = re.compile(
+    "[\x00-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e"
+    "\u2060-\u206f\ufeff\U000e0000-\U000e007f]"
+)
 MESSAGE_MAX = 200
 
 

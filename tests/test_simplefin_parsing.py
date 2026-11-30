@@ -125,3 +125,14 @@ def test_the_fixture_has_no_errors():
 
 def test_no_errors_key_reads_as_none():
     assert simplefin.parse_fetched({"accounts": []}).errors == []
+
+
+def test_more_hidden_characters_and_bare_www_links_are_taken_out():
+    payload = {
+        "accounts": [],
+        "errors": ["a\ufeffb\u2060c\u061cd\u00ade\U000e0041f", "Visit www.example.com/login now"],
+    }
+    assert simplefin.parse_fetched(payload).errors == [
+        "a b c d e f",
+        "Visit (link removed) now",
+    ]
