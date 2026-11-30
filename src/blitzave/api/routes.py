@@ -41,6 +41,7 @@ from blitzave.store import (
     categories,
     db,
     export,
+    ingest,
     tags,
     transactions,
     transfers,
@@ -381,10 +382,18 @@ def connect(request: ConnectRequest) -> dict[str, bool]:
 
 
 def _profile_status() -> dict:
+    # Reads the profile that's showing, so a fresh install's Demo never
+    # creates Live's database.
+    conn = db.connect()
+    try:
+        last_synced_at = ingest.last_ok_at(conn, jobs.SYNC_JOB)
+    finally:
+        conn.close()
     return {
         "name": jobs.PROFILE.name,  # what's showing: "live" or "demo"
         "live_available": jobs.live_has_data(),  # can the switch open Live
         "syncs": jobs.PROFILE.source is not None,  # Demo has no bank: no Sync button
+        "last_synced_at": last_synced_at,  # unix seconds of the last full sync, or None
     }
 
 
@@ -410,9 +419,14 @@ def choose_profile(choice: ProfileChoice) -> dict:
 @router.post("/sync")
 def sync() -> dict:
     try:
-        return jobs.sync()
+        result = jobs.sync()
     except jobs.SyncError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    conn = db.connect()
+    try:
+        return {**result, "last_synced_at": ingest.last_ok_at(conn, jobs.SYNC_JOB)}
+    finally:
+        conn.close()
 
 
 @router.post("/sync/month")
@@ -782,10 +796,15 @@ def home() -> dict:
     try:
         view, arc, trajectories = _savings_with_arc(conn, today)
         sync_note = _sync_note(conn, today)
+        last_synced_at = ingest.last_ok_at(conn, jobs.SYNC_JOB)
     finally:
         conn.close()
-    # Says "Everything's synced" only when every account came back.
-    synced = sync_note is None
+    # Says "Everything's synced" only when it's so.
+    synced = (
+        sync_note is None
+        and last_synced_at is not None
+        and date.fromtimestamp(last_synced_at) == today
+    )
     pay_first = pay_yourself_first(arc["flows"], arc["spending"], today, arc["first_day"])
     spending = spending_pace(arc["spending"], today, arc["first_day"])
     card = pick(

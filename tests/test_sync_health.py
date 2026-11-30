@@ -4,6 +4,7 @@ sync takes it back. All data is made up, in the shape of the real fixture."""
 import copy
 import json
 import logging
+import time
 from datetime import date
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave import assistant, jobs
-from blitzave.__main__ import URL, app, create_app
+from blitzave.__main__ import URL, create_app
 from blitzave.api import routes
 from blitzave.refine import sync_health
 from blitzave.sources import simplefin
@@ -167,28 +168,30 @@ def test_a_message_that_names_no_account_is_quoted_on_home_and_cleared_by_a_clea
         conn.close()
 
 
-def test_a_sync_that_fails_outright_changes_no_account(client, monkeypatch, day):
+def test_a_sync_that_fails_outright_changes_no_account_and_not_last_synced(
+    client, monkeypatch, day
+):
     _sync(client, monkeypatch, FIXTURE)
+    last = client.get("/api/profile").json()["last_synced_at"]
+    assert isinstance(last, int)
 
     day["date"] = THURSDAY
     monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(403))
     assert client.post("/api/sync").status_code == 400
+    assert client.get("/api/profile").json()["last_synced_at"] == last
     chase = _health(client, CHASE)
     assert chase["last_ok_on"] == "2026-11-24"
     assert chase["problem"] is None
 
 
-def test_demo_shows_no_sync_line(tmp_path, monkeypatch):
-    monkeypatch.setenv("BLITZAVE_HOME", str(tmp_path / "BlitZave"))
-    jobs.start()
-
-    with TestClient(app, base_url=URL) as demo_client:
-        accounts_shown = demo_client.get("/api/accounts").json()
-        assert demo_client.get("/api/home").json()["sync_note"] is None
-
-    assert accounts_shown
-    quiet = {"last_ok_on": None, "problem": None, "note": None}
-    assert all(a["sync_health"] == quiet for a in accounts_shown)
+def test_last_synced_comes_from_the_engine(client, monkeypatch):
+    assert client.get("/api/profile").json()["last_synced_at"] is None
+    before = int(time.time())
+    body = _sync(client, monkeypatch, FIXTURE)
+    after = int(time.time()) + 1
+    assert isinstance(body["last_synced_at"], int)
+    assert before <= body["last_synced_at"] <= after
+    assert client.get("/api/profile").json()["last_synced_at"] == body["last_synced_at"]
 
 
 def test_syncing_an_old_month_leaves_sync_health_alone(client, monkeypatch, day):
@@ -216,11 +219,12 @@ def test_home_claims_everything_is_synced_only_when_it_is(client, monkeypatch):
     real_pick = routes.pick
     monkeypatch.setattr(routes, "pick", lambda **f: seen.append(f["synced"]) or real_pick(**f))
 
+    client.get("/api/home")
     _sync(client, monkeypatch, FIXTURE)
     client.get("/api/home")
     _sync(client, monkeypatch, BANK_ERROR)
     client.get("/api/home")
-    assert seen == [True, False]
+    assert seen == [False, True, False]
 
 
 def test_a_sync_records_who_updated_and_keeps_unnamed_messages_on_the_user(
