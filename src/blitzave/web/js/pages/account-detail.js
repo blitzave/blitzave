@@ -116,6 +116,7 @@ function renderDetail(root, account) {
       <p class="account-detail-balance figure-hero u-tabular"></p>
       <p class="account-detail-asof"></p>
       <div class="account-detail-transactions" id="account-detail-transactions"></div>
+      <div class="account-detail-remove" id="account-detail-remove"></div>
     </div>
   `;
 
@@ -131,4 +132,63 @@ function renderDetail(root, account) {
   renderTransactionsTable(root.querySelector("#account-detail-transactions"), {
     accountId: account.id,
   });
+  // Only an account SimpleFIN no longer returns can be removed here; one it
+  // still tracks is removed in SimpleFIN, and the next sync clears it.
+  if (account.tracked === false) {
+    renderRemove(root.querySelector("#account-detail-remove"), account);
+  }
+}
+
+// Power underneath: removing is a quiet text button at the very bottom, and
+// it asks once, inline, before anything goes.
+function renderRemove(el, account, state = "idle", message = "") {
+  if (state === "confirm" || state === "removing") {
+    el.innerHTML = `
+      <p class="account-detail-remove-text">
+        Remove this account and all its transactions? A backup copy is saved first.
+      </p>
+      <span class="account-detail-remove-actions">
+        <button type="button" class="btn btn-danger" data-action="remove">Remove account</button>
+        <button type="button" class="btn btn-quiet" data-action="cancel">Cancel</button>
+      </span>
+    `;
+    const removeBtn = el.querySelector('[data-action="remove"]');
+    removeBtn.disabled = state === "removing";
+    removeBtn.addEventListener("click", () => handleRemove(el, account));
+    el.querySelector('[data-action="cancel"]').addEventListener("click", () =>
+      renderRemove(el, account)
+    );
+    return;
+  }
+  el.innerHTML = `
+    <p class="account-detail-remove-text">SimpleFIN no longer returns this account.</p>
+    <button type="button" class="btn btn-quiet" data-action="ask">Remove account</button>
+    <p class="account-detail-remove-note" hidden></p>
+  `;
+  if (message) {
+    const note = el.querySelector(".account-detail-remove-note");
+    note.textContent = message;
+    note.hidden = false;
+  }
+  el.querySelector('[data-action="ask"]').addEventListener("click", () =>
+    renderRemove(el, account, "confirm")
+  );
+}
+
+async function handleRemove(el, account) {
+  renderRemove(el, account, "removing");
+  try {
+    await api.removeAccount(account.id);
+  } catch (err) {
+    const detail = (err && err.detail) || "";
+    const message =
+      err && err.status === 409
+        ? detail.includes("goals")
+          ? "This account is home to a goal. Move or delete its goals first, then remove it."
+          : "SimpleFIN is returning this account again, so it stays."
+        : detail || "Couldn't remove it. Try again.";
+    renderRemove(el, account, "idle", message);
+    return;
+  }
+  window.location.hash = "#/accounts";
 }
