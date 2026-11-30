@@ -333,8 +333,8 @@ failure state.
 | The bank counts a $40.00 row that hasn't come yet | Off by $40.00 until it arrives, then matches. |
 
 `GET /accounts` and `PATCH /accounts/{id}` give each account a `reconciliation` object
-(`status` `matches` or `off`, `since`, `as_of`, the reported, expected and gap amounts as
-`*_cents` and `*_display`, and the engine's `sentence`). It is null until a sync starts
+(`status` `matches` or `off`, the gap as `gap_cents` and `gap_display`, and the engine's
+`sentence`). It is null until a sync starts
 the check. The page shows only the sentence: "Savings matches what the bank reports." or
 "Savings is $42.10 off from what the bank reports; some transactions may not have come
 through yet." Pending transactions aren't asked for, so one a bank counts early closes

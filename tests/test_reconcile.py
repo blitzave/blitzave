@@ -243,18 +243,12 @@ def test_a_sync_that_adds_up_matches(bank):
     _sync(bank, SYNC_A)
     first = _check()
     assert first["status"] == "matches"
-    assert first["since"] == first["as_of"] == "2026-11-20"
+    assert first["gap_cents"] == 0
 
     _sync(bank, _answer(2_455_00, "2026-11-22", T1, T2, T3))
 
     assert _check() == {
         "status": "matches",
-        "since": "2026-11-20",
-        "as_of": "2026-11-22",
-        "reported_cents": 245500,
-        "reported_display": "$2,455.00",
-        "expected_cents": 245500,
-        "expected_display": "$2,455.00",
         "gap_cents": 0,
         "gap_display": "$0.00",
         "sentence": "Savings matches what the bank reports.",
@@ -283,7 +277,6 @@ def test_a_row_sent_twice_shows_as_off(bank):
 
     check = _check()
     assert check["status"] == "off"
-    assert check["expected_cents"] == 241000
     assert check["gap_cents"] == 4500
 
 
@@ -309,8 +302,7 @@ def test_two_syncs_on_one_day_still_add_up(bank):
 
     check = _check()
     assert check["status"] == "matches"
-    assert check["reported_cents"] == 99550
-    assert check["as_of"] == "2026-11-20"
+    assert check["gap_cents"] == 0
 
 
 def test_a_row_the_bank_dates_before_the_last_balance_still_adds_up(bank):
@@ -332,8 +324,7 @@ def test_syncing_a_month_again_records_no_balance_and_keeps_the_check(bank, tmp_
     conn.close()
     check = _check()
     assert check["status"] == "matches"
-    assert check["as_of"] == "2026-11-20"
-    assert check["reported_cents"] == 100000
+    assert check["gap_cents"] == 0
 
 
 def test_an_account_missing_from_this_answer_keeps_its_check(bank):
@@ -355,8 +346,7 @@ def test_an_account_missing_from_this_answer_keeps_its_check(bank):
 
     chk = _check("chk")
     assert chk["status"] == "matches"
-    assert chk["as_of"] == "2026-11-20"
-    assert chk["reported_cents"] == 50000
+    assert chk["gap_cents"] == 0
     assert _check("sav")["status"] == "matches"
 
 

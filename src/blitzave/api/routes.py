@@ -443,16 +443,15 @@ def set_update_check(body: UpdateCheckSetting) -> dict:
 
 
 def _reconciliation(account: dict, facts: dict | None) -> dict | None:
-    """Does the account's balance add up (refine/reconcile.py), with display
-    strings and its sentence. None until a sync has started the check."""
+    """Does the account's balance add up (refine/reconcile.py)? Only what the
+    page uses: status, the gap, and the sentence. None until a sync has started the check."""
     if facts is None or account["balance_cents"] is None:
         return None
     latest = {"as_of": account["balance_as_of"], "balance_cents": account["balance_cents"]}
     result = reconcile(facts["start"], latest, facts["arrived"])
     return {
-        **result,
-        "reported_display": format_cents(result["reported_cents"]),
-        "expected_display": format_cents(result["expected_cents"]),
+        "status": result["status"],
+        "gap_cents": result["gap_cents"],
         "gap_display": format_cents(result["gap_cents"]),
         "sentence": reconciliation_line(account["name"], result),
     }
