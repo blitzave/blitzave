@@ -4,6 +4,24 @@ What changed in each BlitZave version, in plain words. Newest first.
 
 To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
+## Unreleased
+
+### New
+
+- **Does it add up?** Each account's page now says, under its balance, whether
+  the transactions BlitZave has add up to what your bank reports ("Savings
+  matches what the bank reports."). When they don't, one calm line says by how
+  much: "Savings is $42.10 off from what the bank reports; some transactions
+  may not have come through yet." A transaction that comes through late closes
+  the gap at the next sync. The check starts with your first sync on this
+  version, counts every cent, and never shows on Home.
+
+### Good to know
+
+- Syncing a single month again no longer records your balance. That answer has
+  today's balance but only that month's transactions, so the check would see a
+  gap that isn't there. The next sync records it.
+
 ## 0.2.1 (2026-11-26)
 
 ### New
