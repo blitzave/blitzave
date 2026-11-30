@@ -483,6 +483,17 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
     return row
 
 
+@router.delete("/accounts/{account_id}", status_code=204)
+def remove_account(account_id: str) -> None:
+    """Remove an account and everything on it; later syncs skip it."""
+    try:
+        jobs.remove_account(account_id)
+    except accounts.AccountNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except accounts.AccountHoldsGoalsError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+
+
 # --- categories ---------------------------------------------------------------
 
 

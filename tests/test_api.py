@@ -194,3 +194,19 @@ def test_patch_account_missing_subtype_returns_422(client, monkeypatch):
 
     response = client.patch(f"/api/accounts/{any_account['id']}", json={"account_type": "asset"})
     assert response.status_code == 422
+
+
+def test_delete_account_removes_it_and_404s_after(client, monkeypatch):
+    from blitzave.sources.base import AccountRow
+    from blitzave.store import db, ingest, users
+
+    conn = db.connect()
+    user_id = users.get_or_create_user(conn)
+    ingest.upsert_account(conn, user_id, AccountRow(
+        external_id="ACT-x", account_type="asset", account_number="9999",
+        bank_name="Bank", asset_type="checking"))
+    conn.close()
+
+    assert client.delete("/api/accounts/ACT-x").status_code == 204
+    assert all(a["id"] != "ACT-x" for a in client.get("/api/accounts").json())
+    assert client.delete("/api/accounts/ACT-x").status_code == 404

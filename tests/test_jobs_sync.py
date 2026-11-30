@@ -444,3 +444,49 @@ def test_no_new_account_means_one_fetch(monkeypatch):
     jobs.sync()
 
     assert len(captured) == 1
+
+
+# --- The Remove button (maintainer call, 2026-11-30) ---
+
+
+def test_a_removed_account_never_comes_back(monkeypatch, isolated_home):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    captured = []
+    _serve_payload(monkeypatch, FIXTURE, captured)
+    jobs.sync()
+
+    jobs.remove_account("ACT-chase-0001")
+    assert "ACT-chase-0001" not in _external_ids()
+    assert list((isolated_home / "backups").glob("blitzave-removal-*.db"))
+
+    captured.clear()
+    jobs.sync()  # SimpleFIN still returns it
+    jobs.sync_month(2025, 12)
+
+    assert "ACT-chase-0001" not in _external_ids()
+    assert len(captured) == 2  # not mistaken for a new account: no wide fetch
+
+
+def test_removing_an_account_that_holds_a_goal_is_refused(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+    conn = db.connect()
+    accounts.update_account_type(conn, "ACT-chase-0001", "asset", "targeted", None)
+    user_id = conn.execute("SELECT id FROM users").fetchone()[0]
+    plan = {"budget_cents": 50000, "schedule": "once", "period_months": None,
+            "target_on": "2027-05-06", "ends_on": None}
+    categories.create_category(
+        conn, user_id, "Emergency fund", "savings", plan,
+        {"goal_level": "critical", "account_id": "ACT-chase-0001"},
+    )
+    conn.close()
+
+    with pytest.raises(accounts.AccountHoldsGoalsError):
+        jobs.remove_account("ACT-chase-0001")
+    assert "ACT-chase-0001" in _external_ids()
+
+
+def test_removing_an_unknown_account_is_not_found():
+    with pytest.raises(accounts.AccountNotFoundError):
+        jobs.remove_account("ACT-nope")
