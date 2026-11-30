@@ -409,7 +409,7 @@ function runSync(body, ctx) {
     .sync()
     .then((result) => {
       if (!body.isConnected) return;
-      localStorage.setItem("bz.lastSyncedAt", new Date().toISOString());
+      window.__bz.lastSyncedAt = result.last_synced_at;
       const accountCount = Number.isFinite(result?.accounts) ? result.accounts : 0;
       const txCount = Number.isFinite(result?.transactions) ? result.transactions : 0;
       body.innerHTML = `

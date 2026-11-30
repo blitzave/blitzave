@@ -265,7 +265,7 @@ def test_a_fresh_install_shows_demo_and_cant_open_live_yet(home):
 
     with _client() as client:
         assert client.get("/api/profile").json() == {
-            "name": "demo", "live_available": False, "syncs": False
+            "name": "demo", "live_available": False, "syncs": False, "last_synced_at": None
         }
         refused = client.put("/api/profile", json={"name": "live"})
 
@@ -282,17 +282,30 @@ def test_with_a_token_the_switch_goes_both_ways(home):
 
     with _client() as client:
         assert client.get("/api/profile").json() == {
-            "name": "live", "live_available": True, "syncs": True
+            "name": "live", "live_available": True, "syncs": True, "last_synced_at": None
         }
         in_demo = client.put("/api/profile", json={"name": "demo"}).json()
         demo_names = _category_names(client)
         back = client.put("/api/profile", json={"name": "live"}).json()
         live_names = _category_names(client)
 
-    assert in_demo == {"name": "demo", "live_available": True, "syncs": False}
+    assert in_demo == {"name": "demo", "live_available": True, "syncs": False, "last_synced_at": None}
     assert "Mine, not made up" not in demo_names
-    assert back == {"name": "live", "live_available": True, "syncs": True}
+    assert back == {"name": "live", "live_available": True, "syncs": True, "last_synced_at": None}
     assert "Mine, not made up" in live_names
+
+
+def test_demo_shows_no_sync_line(home):
+    jobs.start()
+
+    with _client() as client:
+        accounts = client.get("/api/accounts").json()
+        assert client.get("/api/home").json()["sync_note"] is None
+        assert client.get("/api/profile").json()["last_synced_at"] is None
+
+    assert accounts
+    quiet = {"last_ok_on": None, "problem": None, "note": None}
+    assert all(a["sync_health"] == quiet for a in accounts)
 
 
 def test_choosing_demo_again_starts_it_over(home):
@@ -443,7 +456,7 @@ def test_the_demo_flag_has_no_live_to_switch_to(throwaway):
         status = client.get("/api/profile").json()
         refused = client.put("/api/profile", json={"name": "live"})
 
-    assert status == {"name": "demo", "live_available": False, "syncs": False}
+    assert status == {"name": "demo", "live_available": False, "syncs": False, "last_synced_at": None}
     assert refused.status_code == 409
     assert "run `blitzave`" in refused.json()["detail"]
 
