@@ -318,39 +318,17 @@ class TransactionMetadataPatch(BaseModel):
 
     # {category_id: share}, stored as cents split by refine/splits.py.
     categories: dict[int, Share] | None = None
-    # {category_id: "5.01"}: exact amounts, typed without a sign. They take
-    # the transaction's sign and must add up to it.
-    category_amounts: dict[int, str] | None = None
     tags: list[int] | None = None
     # True = "all transactions from this merchant (see refine/categorize.py
     # is_match), now and in future syncs". Only for a single category; a split
     # is too specific to generalize.
     apply_to_all: bool = False
 
-    @field_validator("category_amounts")
-    @classmethod
-    def _amounts_are_whole_cents(cls, value: dict[int, str] | None) -> dict[int, str] | None:
-        for category_id, amount in (value or {}).items():
-            try:
-                cents = parse_amount(amount)
-            except ValueError as e:
-                raise ValueError(
-                    f"the amount for category {category_id} must be a decimal amount in whole cents"
-                ) from e
-            if cents <= 0:
-                raise ValueError(
-                    f"the amount for category {category_id} must be above zero, typed without a sign"
-                )
-        return value
-
     @model_validator(mode="after")
     def _validate(self) -> "TransactionMetadataPatch":
-        if self.categories is None and self.category_amounts is None and self.tags is None:
-            raise ValueError("provide categories, category_amounts and/or tags")
-        if self.categories is not None and self.category_amounts is not None:
-            raise ValueError("send categories (shares) or category_amounts, not both")
-        chosen = self.categories if self.categories is not None else self.category_amounts
-        if self.apply_to_all and (chosen is None or len(chosen) != 1):
+        if self.categories is None and self.tags is None:
+            raise ValueError("provide categories and/or tags")
+        if self.apply_to_all and (self.categories is None or len(self.categories) != 1):
             raise ValueError("apply_to_all needs exactly one category")
         return self
 
@@ -929,20 +907,8 @@ def delete_tag(tag_id: int) -> None:
 
 
 def _filed_parts(amount_cents: int, patch: TransactionMetadataPatch) -> dict[int, int] | None:
-    """What a PATCH files, in cents: shares split by the rule
-    (refine/splits.py), or exact amounts as typed, signed like the
-    transaction. None when the PATCH doesn't touch categories."""
-    if patch.category_amounts is not None:
-        typed = {c: parse_amount(text) for c, text in patch.category_amounts.items()}
-        total = sum(typed.values())
-        if typed and total != abs(amount_cents):
-            raise HTTPException(
-                status_code=422,
-                detail=f"those amounts add up to {format_cents(total)}, "
-                f"and this transaction is {format_cents(abs(amount_cents))}",
-            )
-        sign = -1 if amount_cents < 0 else 1
-        return {c: sign * cents for c, cents in typed.items()}
+    """What a PATCH files, in cents: its shares split by the rule
+    (refine/splits.py). None when the PATCH doesn't touch categories."""
     if patch.categories is None:
         return None
     if not patch.categories:
@@ -1023,9 +989,7 @@ def update_transaction_metadata(
             current = transactions.get_transaction(conn, transaction_id)
             # A paired leg (transfer, refund or credit) never gets a category
             # (AGENTS.md) — it isn't spending or income. Tags are still fine.
-            if (
-                patch.categories is not None or patch.category_amounts is not None
-            ) and current["transfer_id"] is not None:
+            if patch.categories is not None and current["transfer_id"] is not None:
                 raise HTTPException(
                     status_code=409,
                     detail=f"this is part of a {current['transfer_kind']}, "

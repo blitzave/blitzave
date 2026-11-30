@@ -391,27 +391,11 @@ def test_shares_percentages_and_fractions_are_the_same_split(client):
     assert fractions.json()["categories"] == percents.json()["categories"]
 
 
-def test_exact_amounts_are_filed_as_typed(client):
+def test_a_zero_share_is_refused_and_the_row_is_unchanged(client):
     _seed([("dinner", -1001, "Dinner")])
-    s, d = _category(client, "Splitwise"), _category(client, "Dining")
-    body = _patch(client, "dinner", {"category_amounts": {str(s): "6.01", str(d): "$4.00"}}).json()
-    assert body["categories"] == {str(s): -601, str(d): -400}
+    s = _category(client, "Splitwise")
 
-
-def test_exact_amounts_that_dont_add_up_are_refused(client):
-    _seed([("dinner", -1001, "Dinner")])
-    s, d = _category(client, "Splitwise"), _category(client, "Dining")
-
-    response = _patch(client, "dinner", {"category_amounts": {str(s): "5.00", str(d): "5.00"}})
-    assert response.status_code == 422
-    assert response.json()["detail"] == "those amounts add up to $10.00, and this transaction is $10.01"
-    for body in (
-        {"category_amounts": {str(s): "-10.01"}},
-        {"category_amounts": {str(s): "10.005"}},
-        {"categories": {str(s): 1}, "category_amounts": {str(s): "10.01"}},
-        {"categories": {str(s): 0}},
-    ):
-        assert _patch(client, "dinner", body).status_code == 422
+    assert _patch(client, "dinner", {"categories": {str(s): 0}}).status_code == 422
     row = client.get("/api/transactions").json()["transactions"][0]
     assert row["categories"] == {}
 

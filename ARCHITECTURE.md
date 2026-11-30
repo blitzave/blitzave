@@ -458,7 +458,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | POST | `/import` | Loads an export into a fresh install, all or nothing. 409 if the install has data; 422 for another schema version or a row the database refuses. |
 | GET / POST / DELETE | `/tags`, `/tags/{id}` | Tags. |
 | GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. Each row's `splits` (category, cents, percent). |
-| PATCH | `/transactions/{id}` | Sets split categories as shares (`categories`, what the UI sends) or exact `category_amounts`, stored as cents; sets tags; `apply_to_all` saves a rule. |
+| PATCH | `/transactions/{id}` | Sets split categories as shares (`categories`), stored as cents; sets tags; `apply_to_all` saves a rule. |
 | GET | `/transactions/{id}/transfer-candidates` | Exactly opposite legs that could pair with it. |
 | GET | `/transfers` | Matched pairs; `?kind=transfer\|refund\|credit`. |
 | GET | `/transfers/{id}` | One pair. |
