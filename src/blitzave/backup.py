@@ -29,7 +29,7 @@ def snapshot_before_migration(
 def snapshot_before_removal(
     conn: sqlite3.Connection, backups_dir: Path, today: date | None = None
 ) -> Path:
-    """Copy the database into backups_dir before a sync removes accounts.
+    """Copy the database into backups_dir before accounts are removed.
 
     One a day: if a removal already ran today, its snapshot is older than
     this one would be, so it already holds everything. Uses SQLite's backup
