@@ -53,7 +53,6 @@ def after_sync(
             "ok_on": today.isoformat() if problem is None
             else previous.get(account["id"], {}).get("ok_on"),
             "problem": problem,
-            "bank_message": message,
         }
     return states, [m for m in messages if m not in named]
 

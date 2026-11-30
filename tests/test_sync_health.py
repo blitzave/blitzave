@@ -30,7 +30,6 @@ AMEX_GOLD = "ACT-e8ae7e1e-05a2-4955-b472-74381d28f9b2"
 
 TUESDAY, THURSDAY, FRIDAY = date(2026, 11, 24), date(2026, 11, 26), date(2026, 11, 27)
 LINE = "Chase hasn't updated since Tuesday. Reconnecting it at SimpleFIN usually fixes this."
-CHASE_NOTE = "SimpleFIN left a note on the last sync: “Connection to Chase may need attention”"
 
 
 def _with(**changes):
@@ -90,26 +89,24 @@ def _sync(client, monkeypatch, payload):
 def test_a_bank_error_puts_the_line_on_home_and_the_card_and_a_clean_sync_clears_it(
     client, monkeypatch, day
 ):
-    assert _sync(client, monkeypatch, FIXTURE)["sync_note"] is None
+    _sync(client, monkeypatch, FIXTURE)
+    assert client.get("/api/home").json()["sync_note"] is None
 
     day["date"] = THURSDAY
-    body = _sync(client, monkeypatch, BANK_ERROR)
-    assert body["sync_note"] == LINE
+    _sync(client, monkeypatch, BANK_ERROR)
     assert client.get("/api/home").json()["sync_note"] == LINE
     assert _health(client, CHASE) == {
-        "last_ok_on": "2026-11-24", "problem": "bank_error", "note": LINE,
-        "bank_note": CHASE_NOTE,
+        "last_ok_on": "2026-11-24", "problem": "bank_error", "note": LINE
     }
     venture = _health(client, VENTURE_X)
     assert venture["note"] is None
     assert venture["last_ok_on"] == "2026-11-26"
 
     day["date"] = FRIDAY
-    body = _sync(client, monkeypatch, FIXTURE)
-    assert body["sync_note"] is None
+    _sync(client, monkeypatch, FIXTURE)
     assert client.get("/api/home").json()["sync_note"] is None
     assert _health(client, CHASE) == {
-        "last_ok_on": "2026-11-27", "problem": None, "note": None, "bank_note": None
+        "last_ok_on": "2026-11-27", "problem": None, "note": None
     }
 
 
@@ -119,15 +116,15 @@ def test_an_account_missing_from_the_response_puts_the_same_line_up_and_a_clean_
     _sync(client, monkeypatch, FIXTURE)
 
     day["date"] = THURSDAY
-    assert _sync(client, monkeypatch, CHASE_MISSING)["sync_note"] == LINE
-    chase = _health(client, CHASE)
-    assert chase["problem"] == "missing"
-    assert chase["bank_note"] is None
+    _sync(client, monkeypatch, CHASE_MISSING)
+    assert client.get("/api/home").json()["sync_note"] == LINE
+    assert _health(client, CHASE)["problem"] == "missing"
     row = next(r for r in client.get("/api/accounts").json() if r["id"] == CHASE)
     assert row["balance_display"] == "$2,543.10"  # what came back before is kept
 
     day["date"] = FRIDAY
-    assert _sync(client, monkeypatch, FIXTURE)["sync_note"] is None
+    _sync(client, monkeypatch, FIXTURE)
+    assert client.get("/api/home").json()["sync_note"] is None
     assert _health(client, CHASE)["problem"] is None
 
 
@@ -206,19 +203,13 @@ def test_syncing_an_old_month_leaves_sync_health_alone(client, monkeypatch, day)
     assert _health(client, CHASE)["problem"] is None
 
 
-def test_a_bank_message_is_cleaned_before_it_is_kept(client, monkeypatch, day):
+def test_a_bank_message_never_reaches_the_api_with_a_password_in_it(client, monkeypatch, day):
     payload = _with(errors=[
         ("Connection to Chase may need attention. "
          "Sign in at https://user:secret@bridge.simplefin.org/connect\u0007 now")
     ])
     _sync(client, monkeypatch, payload)
 
-    conn = db.connect()
-    try:
-        message = accounts.sync_states(conn)[CHASE]["bank_message"]
-    finally:
-        conn.close()
-    assert message == "Connection to Chase may need attention. Sign in at (link removed) now"
     assert "secret" not in client.get("/api/accounts").text
     assert "secret" not in client.get("/api/export").text
 
@@ -251,20 +242,15 @@ def test_a_sync_records_who_updated_and_keeps_unnamed_messages_on_the_user(
     try:
         states = accounts.sync_states(conn)
         meta = users.get_meta(conn, users.get_or_create_user(conn))
-        assert states[CHASE] == {
-            "ok_on": None, "problem": "bank_error",
-            "bank_message": "Connection to Chase may need attention",
-        }
-        assert states[VENTURE_X] == {
-            "ok_on": date.today().isoformat(), "problem": None, "bank_message": None
-        }
+        assert states[CHASE] == {"ok_on": None, "problem": "bank_error"}
+        assert states[VENTURE_X] == {"ok_on": date.today().isoformat(), "problem": None}
         assert meta["sync_notes"] == ["You must reauthenticate."]
         assert "SimpleFIN said: You must reauthenticate." in caplog.text
 
         _bank_sends(monkeypatch, FIXTURE)
         jobs.sync()
         assert accounts.sync_states(conn)[CHASE] == {
-            "ok_on": date.today().isoformat(), "problem": None, "bank_message": None
+            "ok_on": date.today().isoformat(), "problem": None
         }
         assert "sync_notes" not in users.get_meta(conn, users.get_or_create_user(conn))
     finally:
@@ -283,8 +269,8 @@ def test_after_sync_keeps_the_last_good_day_for_an_account_that_did_not_update()
     previous = {"A": {"ok_on": "2026-11-20"}, "B": {"ok_on": "2026-11-20"}}
     message = "Connection to Chase may need attention"
     states, notes = sync_health.after_sync([a, b], previous, {"A", "B"}, [message], THURSDAY)
-    assert states["A"] == {"ok_on": "2026-11-20", "problem": "bank_error", "bank_message": message}
-    assert states["B"] == {"ok_on": "2026-11-26", "problem": None, "bank_message": None}
+    assert states["A"] == {"ok_on": "2026-11-20", "problem": "bank_error"}
+    assert states["B"] == {"ok_on": "2026-11-26", "problem": None}
     assert notes == []
 
 
@@ -292,7 +278,7 @@ def test_an_account_left_out_of_the_answer_is_missing():
     a, b = _account("A", bank="Chase"), _account("B", issuer="Harbor Bank")
     previous = {"A": {"ok_on": "2026-11-20"}, "B": {"ok_on": "2026-11-20"}}
     states, _ = sync_health.after_sync([a, b], previous, {"B"}, [], THURSDAY)
-    assert states["A"] == {"ok_on": "2026-11-20", "problem": "missing", "bank_message": None}
+    assert states["A"] == {"ok_on": "2026-11-20", "problem": "missing"}
 
 
 def test_an_account_seen_for_the_first_time_with_a_message_has_no_good_day_yet():

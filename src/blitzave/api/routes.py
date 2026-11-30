@@ -424,11 +424,7 @@ def sync() -> dict:
         raise HTTPException(status_code=400, detail=str(e)) from e
     conn = db.connect()
     try:
-        return {
-            **result,
-            "sync_note": _sync_note(conn, date.today()),
-            "last_synced_at": ingest.last_ok_at(conn, jobs.SYNC_JOB),
-        }
+        return {**result, "last_synced_at": ingest.last_ok_at(conn, jobs.SYNC_JOB)}
     finally:
         conn.close()
 
@@ -462,12 +458,11 @@ def set_update_check(body: UpdateCheckSetting) -> dict:
 
 def _with_sync_health(row: dict, state: dict, today: date) -> dict:
     """One account's sync health (P0.10), in the engine's words."""
-    problem, message = state.get("problem"), state.get("bank_message")
+    problem = state.get("problem")
     row["sync_health"] = {
         "last_ok_on": state.get("ok_on"),
         "problem": problem,
         "note": quiet_line([label(row)], state.get("ok_on"), today) if problem else None,
-        "bank_note": note_line(message) if message else None,
     }
     return row
 

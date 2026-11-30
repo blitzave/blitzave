@@ -265,7 +265,7 @@ async function handleSync() {
   try {
     const result = await api.sync();
     window.__bz.lastSyncedAt = result.last_synced_at;
-    showToast(result.sync_note || "Synced — everything's up to date.");
+    showToast("Synced.");
   } catch (err) {
     showToast(err.detail || "Couldn't sync right now. Try again in a moment.", "danger");
   } finally {

@@ -417,7 +417,7 @@ rewritten with made-up names: the repo is public.
 | `#/savings` | The total in goal accounts; "was that the goal?" questions; critical goals, shared lines, free goal accounts, completed this year; reorder | `GET /goals`, `PUT /accounts/{id}/goal-order`, `POST /goals/questions/{id}` |
 | `#/savings/new`, `#/savings/:id` | Goal form: name and amount, level, home, when; mark as bought; delete | `GET /goals`, `POST/PATCH/DELETE /categories` |
 | `#/accounts` | Accounts grouped by job; job picker; goal accounts locked while they hold goals. A card whose bank hasn't updated says so in one line | `GET /accounts`, `GET /goals`, `PATCH /accounts/{id}` |
-| `#/accounts/:id` | One account and its transactions. Says when its bank hasn't updated, and quotes SimpleFIN's note if it left one | `/accounts`, `/transactions` |
+| `#/accounts/:id` | One account and its transactions. Says when its bank hasn't updated | `/accounts`, `/transactions` |
 | `#/transactions` | The ledger: a month at a time, filters, categorize, tag, link pairs | `/transactions`, `/categories`, `/tags`, `/transfers`, `/sync/month` |
 | `#/categories` | Goals and savings first, then expenses: budgets every 1–12 months, pace for the month or round, and this year's closed rounds | `/categories`, `/categories/summary` |
 
@@ -436,11 +436,11 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | POST | `/connect` | Exchanges a setup token for an access URL and stores it in the keychain. |
 | GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, whether it has a bank to sync, and `last_synced_at` (unix seconds of the last full sync, or null). |
 | PUT | `/profile` | Opens Live or Demo. Demo starts over; Live is 409 until there's a token or a database, and always in `--demo`. |
-| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `sync_note` (the one line about banks that didn't update, or null) and `last_synced_at`. |
+| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. |
 | POST | `/sync/month` | Re-fetches one calendar month. |
 | GET | `/updates` | What the update check last stored. Never goes online. |
 | PUT | `/updates` | Turns the daily update check on or off. |
-| GET | `/accounts` | Accounts with type, job and latest balance, and `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null), `note` (the line, when there's a problem) and `bank_note` (SimpleFIN's message about it, quoted). |
+| GET | `/accounts` | Accounts with type, job and latest balance, and `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null) and `note` (the line, when there's a problem). |
 | PATCH | `/accounts/{id}` | Corrects type and job. 409 if the account holds goals. |
 | GET | `/categories` | Every category with its plan and goal fields. |
 | POST | `/categories` | Creates a category; with `goal_level` and `account_id`, a goal. |
@@ -490,7 +490,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 - **The credential lives in the OS keychain**, or, on a machine with none, in
   `credentials.json` (0600) in the data folder. It's never in the database, logs or
   exports. The database stores only a hash of it (`users.simplefin_hash`).
-- **SimpleFIN's messages are cleaned at the source.** `sources/simplefin.py` takes out web addresses, `user:pass@host` and hidden or direction-changing characters, and cuts each message short, before it's logged, stored or shown. Home and the account page show one only in quotes, as SimpleFIN's note; no model reads it.
+- **SimpleFIN's messages are cleaned at the source.** `sources/simplefin.py` takes out web addresses, `user:pass@host` and hidden or direction-changing characters, and cuts each message short, before it's logged, stored or shown. Home shows one only in quotes, as SimpleFIN's note, and only when it names none of your banks; no model reads it.
 - **Bank access is read-only.** SimpleFIN can't move money, and neither can BlitZave.
 - **Goose's model plans and never reads.** It sees the question and your labels, never a
   row or a result, and its only words you see are a summary sentence that passed

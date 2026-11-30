@@ -142,7 +142,7 @@ def goal_balance_history(conn: sqlite3.Connection, since: str) -> dict[str, list
 
 def sync_states(conn: sqlite3.Connection) -> dict[str, dict]:
     """What the last sync recorded for each account (TODOS.md P0.10), by
-    public id: {"ok_on", "problem", "bank_message"}. {} for an account no
+    public id: {"ok_on", "problem"}. {} for an account no
     sync has recorded yet (one from before this was kept, or Demo's)."""
     return {
         external_id: json.loads(state) if state else {}

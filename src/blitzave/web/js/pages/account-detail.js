@@ -114,7 +114,6 @@ function renderDetail(root, account) {
         <span class="badge account-detail-badge"></span>
       </header>
       <p class="account-detail-sync" id="account-detail-sync" hidden></p>
-      <p class="account-detail-sync" id="account-detail-bank-note" hidden></p>
       <p class="account-detail-balance figure-hero u-tabular"></p>
       <p class="account-detail-asof"></p>
       <div class="account-detail-transactions" id="account-detail-transactions"></div>
@@ -126,11 +125,9 @@ function renderDetail(root, account) {
   root.querySelector(".account-detail-institution").textContent = institution(account);
   root.querySelector(".account-detail-badge").textContent = subtypeLabel(account);
   const health = account.sync_health || {};
-  [["#account-detail-sync", health.note], ["#account-detail-bank-note", health.bank_note]].forEach(([sel, text]) => {
-    const el = root.querySelector(sel);
-    el.textContent = text || "";
-    el.hidden = !text;
-  });
+  const syncLine = root.querySelector("#account-detail-sync");
+  syncLine.textContent = health.note || "";
+  syncLine.hidden = !health.note;
   root.querySelector(".account-detail-balance").textContent = account.balance_display;
   root.querySelector(".account-detail-asof").textContent = account.balance_as_of
     ? `as of ${formatAsOf(account.balance_as_of)}`

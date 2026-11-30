@@ -144,11 +144,11 @@ def test_sync_states_are_empty_until_a_sync_records_one(conn, user_id):
 
 def test_set_sync_states_replaces_only_the_sync_state(conn, user_id):
     _make_checking_account(conn, user_id)
-    broken = {"ok_on": "2026-11-24", "problem": "bank_error", "bank_message": "Chase needs you"}
+    broken = {"ok_on": "2026-11-24", "problem": "bank_error"}
     accounts.set_sync_states(conn, {"ACT-1": broken})
     assert accounts.sync_states(conn) == {"ACT-1": broken}
 
-    clean = {"ok_on": "2026-11-26", "problem": None, "bank_message": None}
+    clean = {"ok_on": "2026-11-26", "problem": None}
     accounts.set_sync_states(conn, {"ACT-1": clean})
     assert accounts.sync_states(conn) == {"ACT-1": clean}
     assert accounts.list_accounts(conn)[0]["name"] == "Checking ...1234"

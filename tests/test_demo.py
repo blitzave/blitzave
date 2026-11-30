@@ -304,7 +304,7 @@ def test_demo_shows_no_sync_line(home):
         assert client.get("/api/profile").json()["last_synced_at"] is None
 
     assert accounts
-    quiet = {"last_ok_on": None, "problem": None, "note": None, "bank_note": None}
+    quiet = {"last_ok_on": None, "problem": None, "note": None}
     assert all(a["sync_health"] == quiet for a in accounts)
 
 
