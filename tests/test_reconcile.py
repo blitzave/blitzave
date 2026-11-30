@@ -432,16 +432,20 @@ def test_a_month_fill_in_counts_exactly_a_week_before_the_start_and_not_before(b
     assert check["gap_cents"] == 5_00
 
 
-def test_starting_keeps_other_meta_keys_a_sync_wrote(bank):
-    _sync(bank, SYNC_A)
+def test_starting_keeps_other_meta_keys(bank):
+    # A month synced first stores the account but starts no check. Then a key
+    # no sync step writes, so only start_reconciling could touch it, before
+    # the regular sync that starts the check.
+    bank.answer = SYNC_A
+    jobs.sync_month(2026, 11)
     conn = db.connect()
     conn.execute(
-        "UPDATE accounts SET meta = json_set(meta, '$.sync', json('{\"ok\": true}'))"
+        "UPDATE accounts SET meta = json_set(meta, '$.made_up', json('{\"ok\": true}'))"
     )
     conn.commit()
-    _sync(bank, _answer(1_000_00, "2026-11-21", T1))
+    _sync(bank, SYNC_A)
     meta = json.loads(conn.execute("SELECT meta FROM accounts").fetchone()[0])
     conn.close()
     assert meta["name"] == "Savings"
-    assert meta["sync"] == {"ok": True}
+    assert meta["made_up"] == {"ok": True}
     assert meta["reconciliation_start"]["as_of"] == "2026-11-20"
