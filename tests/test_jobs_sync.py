@@ -446,28 +446,51 @@ def test_no_new_account_means_one_fetch(monkeypatch):
     assert len(captured) == 1
 
 
-# --- The Remove button (maintainer call, 2026-11-30) ---
+# --- The Remove button (maintainer call, 2026-11-30): untracked accounts only ---
 
 
-def test_a_removed_account_never_comes_back(monkeypatch, isolated_home):
+def _sync_with_chase_left_out(monkeypatch):
+    """Chase synced once, then left out of a sync that reported an error, so
+    the sync kept it: it's stored but SimpleFIN no longer returns it."""
     simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
-    captured = []
-    _serve_payload(monkeypatch, FIXTURE, captured)
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+    _serve_payload(monkeypatch, _payload(drop={"ACT-chase-0001"}, errors=["Chase is down"]))
     jobs.sync()
 
+
+def test_an_account_simplefin_no_longer_returns_can_be_removed(monkeypatch, isolated_home):
+    _sync_with_chase_left_out(monkeypatch)
+
     jobs.remove_account("ACT-chase-0001")
+
     assert "ACT-chase-0001" not in _external_ids()
     assert list((isolated_home / "backups").glob("blitzave-removal-*.db"))
-
-    captured.clear()
-    jobs.sync()  # SimpleFIN still returns it
-    jobs.sync_month(2025, 12)
-
-    assert "ACT-chase-0001" not in _external_ids()
-    assert len(captured) == 2  # not mistaken for a new account: no wide fetch
+    conn = db.connect()
+    assert jobs.untracked_accounts(conn) == set()
+    conn.close()
 
 
-def test_removing_an_account_that_holds_a_goal_is_refused(monkeypatch):
+def test_an_account_simplefin_still_returns_cannot_be_removed(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+
+    with pytest.raises(accounts.AccountStillTrackedError):
+        jobs.remove_account("ACT-chase-0001")
+    assert "ACT-chase-0001" in _external_ids()
+
+
+def test_an_account_that_comes_back_is_tracked_again(monkeypatch):
+    _sync_with_chase_left_out(monkeypatch)
+    _serve_payload(monkeypatch, FIXTURE)
+    jobs.sync()
+
+    with pytest.raises(accounts.AccountStillTrackedError):
+        jobs.remove_account("ACT-chase-0001")
+
+
+def test_removing_an_untracked_account_that_holds_a_goal_is_refused(monkeypatch):
     simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
     _serve_payload(monkeypatch, FIXTURE)
     jobs.sync()
@@ -481,6 +504,8 @@ def test_removing_an_account_that_holds_a_goal_is_refused(monkeypatch):
         {"goal_level": "critical", "account_id": "ACT-chase-0001"},
     )
     conn.close()
+    _serve_payload(monkeypatch, _payload(drop={"ACT-chase-0001"}))
+    jobs.sync()  # clean, but the goal keeps it
 
     with pytest.raises(accounts.AccountHoldsGoalsError):
         jobs.remove_account("ACT-chase-0001")

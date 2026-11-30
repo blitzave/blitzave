@@ -1,6 +1,6 @@
 import logging
 import os
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date, timedelta
 from importlib import metadata
 from pathlib import Path
@@ -296,7 +296,7 @@ def sync() -> dict:
         user_id = users.get_or_create_user(conn)
         today = date.today()
         since = _sync_since(conn, today)
-        fetched = _without_removed(conn, user_id, _fetch(since))
+        fetched = _fetch(since)
         stored = ingest.simplefin_accounts(conn)
         returned = {row.external_id for row in fetched.accounts}
 
@@ -313,55 +313,52 @@ def sync() -> dict:
         first_window = today - timedelta(days=INITIAL_LOOKBACK_DAYS)
         if returned - stored.keys() and since > first_window:
             since = first_window
-            fetched = _without_removed(conn, user_id, _fetch(since))
+            fetched = _fetch(since)
 
         result = _ingest(conn, user_id, fetched)
+        if returned:  # an empty answer is a glitch, not every account leaving
+            untracked = sorted(ingest.simplefin_accounts(conn).keys() - returned)
+            users.update_meta(conn, user_id, {UNTRACKED_ACCOUNTS: untracked or None})
         ingest.set_watermark(conn, SYNC_JOB, today.isoformat())
         return {**result, "accounts_removed": removed, "since": since.isoformat()}
     finally:
         conn.close()
 
 
-REMOVED_ACCOUNTS = "removed_accounts"  # users.meta key: SimpleFIN ids the user removed
+# users.meta key: stored accounts SimpleFIN left out of the last sync's answer
+# (kept there by a sync that reported errors, or because they hold goals).
+UNTRACKED_ACCOUNTS = "untracked_accounts"
+
+
+def untracked_accounts(conn) -> set[str]:
+    user_id = users.get_or_create_user(conn)
+    return set(users.get_meta(conn, user_id).get(UNTRACKED_ACCOUNTS, []))
 
 
 def remove_account(external_id: str) -> None:
-    """The Remove button on an account: delete it and everything on it, and
-    remember its SimpleFIN id so a later sync never brings it back. For an
-    account still connected in SimpleFIN that the user doesn't want here.
-    Refused while the account is home to a goal. Snapshot first, as for a
-    sync's removals."""
+    """The Remove button: delete an account SimpleFIN no longer returns, and
+    everything on it. An account SimpleFIN still tracks is refused, as is one
+    that is home to a goal. Snapshot first, as for a sync's removals."""
     conn = db.connect()
     try:
         user_id = users.get_or_create_user(conn)
         account_id = ingest.simplefin_accounts(conn).get(external_id)
         if account_id is None:
             raise accounts.AccountNotFoundError(f"no account with id {external_id}")
+        untracked = untracked_accounts(conn)
+        if external_id not in untracked:
+            raise accounts.AccountStillTrackedError(
+                "SimpleFIN still returns this account; remove it there first"
+            )
         if ingest.holds_goals(conn, account_id):
             raise accounts.AccountHoldsGoalsError(
                 "this account is home to goals; move or delete them first"
             )
         backup.snapshot_before_removal(conn, db.home_dir() / "backups")
         ingest.remove_account(conn, account_id)
-        removed = users.get_meta(conn, user_id).get(REMOVED_ACCOUNTS, [])
-        if external_id not in removed:
-            users.update_meta(conn, user_id, {REMOVED_ACCOUNTS: [*removed, external_id]})
+        users.update_meta(conn, user_id, {UNTRACKED_ACCOUNTS: sorted(untracked - {external_id}) or None})
     finally:
         conn.close()
-
-
-def _without_removed(conn, user_id: int, fetched: Fetched) -> Fetched:
-    """What SimpleFIN returned, minus the accounts the user removed: their
-    rows, transactions and balances are dropped before anything else sees them."""
-    removed = set(users.get_meta(conn, user_id).get(REMOVED_ACCOUNTS, []))
-    if not removed:
-        return fetched
-    return replace(
-        fetched,
-        accounts=[a for a in fetched.accounts if a.external_id not in removed],
-        transactions=[t for t in fetched.transactions if t.account_external_id not in removed],
-        balances=[b for b in fetched.balances if b.account_external_id not in removed],
-    )
 
 
 def _remove_missing_accounts(
@@ -404,7 +401,7 @@ def sync_month(year: int, month: int) -> dict:
     conn = db.connect()
     try:
         user_id = users.get_or_create_user(conn)
-        result = _ingest(conn, user_id, _without_removed(conn, user_id, fetched))
+        result = _ingest(conn, user_id, fetched)
         return {**result, "month": f"{year:04d}-{month:02d}"}
     finally:
         conn.close()
