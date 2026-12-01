@@ -20,7 +20,7 @@ Two places claimed things the engine had never checked.
 - **Home's quiet-day sentence was hard-coded.** On a day with nothing to say, Home printed "Everything's synced and up to date." It was a string in the code. It didn't look at anything.
 - **"Synced 3d ago" came from the browser.** The top bar's timestamp lived in the browser's `localStorage`, and only a sync started from the page (the **Sync now** button, or setup's first sync) wrote to it. The sync that runs when BlitZave starts, which is the main one, never did. So the label told you about the last time you pressed a button, not the last time your data moved.
 
-And a third gap, behind both: SimpleFIN can tell BlitZave a connection needs attention, and the app never read what it said. If a bank dropped out of the answer altogether, its old balance just stayed on screen with nothing to say it was old.
+And a third gap, behind both: SimpleFIN can tell BlitZave a connection needs attention, and the app never read what it said. An account it left out of the answer on a day like that kept its old balance on screen, with nothing to say it was old.
 
 ## What it does now
 
@@ -53,10 +53,10 @@ A few small choices:
 
 A message from SimpleFIN is free text, and the account it's about isn't labelled. So BlitZave ties a message to an account only when the text names that account's bank, as whole words. "Ally needs you to sign in" counts. "Totally routine maintenance" doesn't (`test_a_bank_is_named_only_as_whole_words`). A message that names nothing is never guessed onto an account.
 
-And a bank's message is cleaned before it's kept. Web addresses, including anything shaped like `user:password@host`, are replaced with "(link removed)", and characters that hide, flip or break text become spaces. The test feeds it a link with a password in it and checks the password appears nowhere in the API and nowhere in an export (`test_a_bank_message_is_cleaned_before_it_is_kept`).
+And a bank's message is cleaned before it's kept. Web addresses, including anything shaped like `user:password@host`, are replaced with "(link removed)", and characters that hide, flip or break text become spaces. The test feeds it a link with a password in it and checks the password appears nowhere in the API and nowhere in an export (`test_a_bank_message_never_reaches_the_api_with_a_password_in_it`).
 
 ## What you won't see
 
 On the demo household, none of this shows. Every made-up account updates, so Home and Accounts look exactly as they always have (`test_demo_shows_no_sync_line`). The screenshots above come from a throwaway copy where I marked one account as not updated.
 
-I also chose not to guess from a balance's date. In the sample SimpleFIN response BlitZave's parser is built from, two accounts' balance dates are a year older than the rest, and there's no real data yet to set a cut-off from. A false "hasn't updated" would teach you to ignore the line. So the line appears for two cases only: a bank's message that names the bank, and an account that went missing from the answer. If a bank is stale in some third way, BlitZave won't know, and it won't say it does.
+I also chose not to guess from a balance's date. In the sample SimpleFIN response BlitZave's parser is built from, two accounts' balance dates are a year older than the rest, and there's no real data yet to set a cut-off from. A false "hasn't updated" would teach you to ignore the line. So the line appears for two cases only: a bank's message that names the bank, and an account missing from the answer that BlitZave keeps. (It removes an account SimpleFIN stops returning, but not on a sync where SimpleFIN reported a problem, and never one that holds a goal.) If a bank is stale in some third way, BlitZave won't know, and it won't say it does.
