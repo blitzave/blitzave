@@ -9,7 +9,7 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 ### New
 
 - **When a bank goes quiet, BlitZave says so.** If SimpleFIN couldn't refresh one
-  of your banks, or stopped sending one of your accounts, Home and that
+  of your banks, or left out an account BlitZave didn't remove, Home and that
   account's card and page say it in one line: "Chase hasn't updated since
   Tuesday. Reconnecting it at SimpleFIN usually fixes this." The next sync that
   brings it in clears the line. A note from SimpleFIN that names no bank shows

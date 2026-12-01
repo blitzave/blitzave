@@ -109,6 +109,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         jobs.sync()
     except jobs.SyncError as e:
         logger.info("startup sync skipped: %s", e)
+    except Exception:
+        # A bug in sync must not keep the app from opening on what it has.
+        logger.exception("startup sync failed")
 
     # Opt-in and at most once a day (see jobs.check_for_update). Offline or
     # no release yet just means there's nothing new to show. Never in Demo:
