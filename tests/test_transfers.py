@@ -261,7 +261,7 @@ def test_api_delete_restores_both_legs_with_categories_intact(client):
     pay = next(
         t for t in client.get("/api/transactions").json()["transactions"] if t["id"] == "TXN-pay"
     )
-    assert pay["categories"] == {str(bills["id"]): 1.0}
+    assert pay["categories"] == {str(bills["id"]): pay["amount_cents"]}
 
     conn = db.connect()
     try:

@@ -374,16 +374,19 @@ def apply_rules(conn: sqlite3.Connection, assignments: dict[int, int]) -> int:
     """Write {transaction_id: category_id} pairs the caller matched against
     the rules. Still only touches activity rows nobody has categorized yet,
     even if the caller asks for more, so re-running is safe and user
-    corrections always win. Returns how many rows it categorized."""
+    corrections always win. A rule files the row's whole amount: a
+    one-category split is the row's own amount_cents. Returns how many rows
+    it categorized."""
     categorized = 0
     for txn_id, category_id in assignments.items():
         cursor = conn.execute(
             """
-            UPDATE transactions SET categories = ?, categories_set_by = 'rule'
+            UPDATE transactions SET categories = json_object(?, amount_cents),
+                                    categories_set_by = 'rule'
             WHERE id = ? AND categories_set_by IS NULL
               AND id IN (SELECT id FROM activity)
             """,
-            (json.dumps({str(category_id): 1.0}), txn_id),
+            (str(category_id), txn_id),
         )
         categorized += cursor.rowcount
     conn.commit()
@@ -392,13 +395,13 @@ def apply_rules(conn: sqlite3.Connection, assignments: dict[int, int]) -> int:
 
 def monthly_totals(conn: sqlite3.Connection, start: str, end: str) -> dict[int, dict[str, int]]:
     """Each category's net amount_cents per calendar month ("YYYY-MM") over
-    activity rows in the date range, weighted by split fractions. What
-    rounds are added up from."""
+    activity rows in the date range: the sum of each row's part, in cents
+    (migration 012). What rounds are added up from."""
     totals: dict[int, dict[str, int]] = {}
     for category_id, month, total_cents in conn.execute(
         """
         SELECT CAST(je.key AS INTEGER), substr(a.posted_on, 1, 7),
-               CAST(ROUND(SUM(a.amount_cents * je.value)) AS INTEGER)
+               SUM(je.value)
         FROM activity a, json_each(a.categories) je
         WHERE a.posted_on >= ? AND a.posted_on <= ?
         GROUP BY 1, 2
@@ -411,14 +414,13 @@ def monthly_totals(conn: sqlite3.Connection, start: str, end: str) -> dict[int, 
 
 def summary(conn: sqlite3.Connection, start: str, end: str) -> tuple[list[dict], int]:
     """Per-category totals over activity rows (never transfer legs) in the
-    date range, weighted by each transaction's split fractions, plus the
+    date range, each row's part in cents added up, plus the
     total of rows with no category at all. Totals are signed cents — the
     engine reports what happened; it doesn't editorialize the sign."""
     totals: dict[int, int] = {}
     for category_id, total_cents in conn.execute(
         """
-        SELECT CAST(je.key AS INTEGER),
-               CAST(ROUND(SUM(a.amount_cents * je.value)) AS INTEGER)
+        SELECT CAST(je.key AS INTEGER), SUM(je.value)
         FROM activity a, json_each(a.categories) je
         WHERE a.posted_on >= ? AND a.posted_on <= ?
         GROUP BY 1

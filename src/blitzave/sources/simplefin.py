@@ -21,6 +21,30 @@ name = "simplefin"
 
 _LAST_FOUR_DIGITS = re.compile(r"(\d{4})(?!.*\d)")
 
+# A SimpleFIN message is shown to the user, so it's cleaned first (the
+# protocol asks for it): web addresses and anything shaped like
+# user:password@host are taken out, characters that hide, flip or break
+# text become spaces, and it's cut to a sentence's length.
+_LINK = re.compile(r"[a-z][a-z0-9+.-]*://\S+|\S+:\S+@\S+|www\.\S+", re.IGNORECASE)
+_HIDDEN = re.compile(
+    "[\x00-\x1f\x7f-\x9f\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e"
+    "\u2060-\u206f\ufeff\U000e0000-\U000e007f]"
+)
+MESSAGE_MAX = 200
+
+
+def clean_message(message) -> str | None:
+    """One SimpleFIN error string, safe to keep and show. None if it isn't
+    text or nothing is left."""
+    if not isinstance(message, str):
+        return None
+    text = _HIDDEN.sub(" ", message)
+    text = _LINK.sub("(link removed)", text)
+    text = " ".join(text.split())
+    if len(text) > MESSAGE_MAX:
+        text = text[: MESSAGE_MAX - 1].rstrip() + "…"
+    return text or None
+
 
 class SimpleFinError(Exception):
     """Base error for anything that goes wrong talking to SimpleFIN."""
@@ -230,7 +254,12 @@ def parse_fetched(payload: dict) -> Fetched:
                 )
             )
 
-    return Fetched(accounts=account_rows, transactions=tx_rows, balances=balance_rows)
+    raw = payload.get("errors")
+    cleaned = (clean_message(m) for m in (raw if isinstance(raw, list) else []))
+    errors = list(dict.fromkeys(m for m in cleaned if m))  # once each, in order
+    return Fetched(
+        accounts=account_rows, transactions=tx_rows, balances=balance_rows, errors=errors
+    )
 
 
 def _local_midnight(day: date) -> int:

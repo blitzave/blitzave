@@ -138,3 +138,7 @@
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
+
+/* one quiet line, never an alarm: no icon, no colour */
+.home-sync-note { max-width: 30em; font-size: var(--text-sm); color: var(--text-secondary); text-decoration: none; text-wrap: balance; }
+.home-sync-note:hover, .home-sync-note:focus-visible { text-decoration: underline; }

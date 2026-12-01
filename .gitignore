@@ -198,3 +198,4 @@ docs/Gemfile.lock
 
 # An eval run that hasn't finished (evals/run.py renames it when it does)
 evals/runs/*.partial
+/.idea

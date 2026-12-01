@@ -136,6 +136,10 @@ export function patchAccount(id, body) {
 
 // ----------------------------- Categories -----------------------------
 
+export function removeAccount(id) {
+  return request(`/api/accounts/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
 export function listCategories() {
   return request("/api/categories");
 }

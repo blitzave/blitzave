@@ -4,7 +4,7 @@ BlitZave is one Python process on your laptop. It keeps one SQLite file and serv
 web page. This document maps the pieces and follows the data through them. The tables
 themselves are in [SCHEMA.md](SCHEMA.md).
 
-Current as of 2026-11-15, schema version 11.
+Current as of 2026-11-29, schema version 12.
 
 - [The whole system](#the-whole-system)
 - [Layers and their rules](#layers-and-their-rules)
@@ -13,6 +13,7 @@ Current as of 2026-11-15, schema version 11.
 - [The sync pipeline](#the-sync-pipeline)
 - [A request, end to end](#a-request-end-to-end)
 - [Goals: from a balance to the Savings page](#goals-from-a-balance-to-the-savings-page)
+- [Does the balance add up?](#does-the-balance-add-up)
 - [Goose](#goose)
 - [The UI](#the-ui)
 - [API endpoints](#api-endpoints)
@@ -117,37 +118,40 @@ flowchart TB
 | `traces.py` | Goose's dev-mode trace: a `Turn` notes each model call in memory (prompt, raw reply, seconds, the server's usage, the engine's verdict), and `write()` appends it to `traces/` when `BLITZAVE_DEV=1`. Nothing is written otherwise. |
 | `api/routes.py` | Every `/api/*` endpoint and its Pydantic request models. Maps store errors to 404, 409 and 422. |
 | `api/money.py` | `parse_amount()` (text → integer cents) and `format_cents()` (cents → "$1,200.00"). The only money conversions. |
-| `sources/base.py` | Normalized row types: `AccountRow`, `TxRow`, `BalanceRow`, `Fetched`. |
+| `sources/base.py` | Normalized row types: `AccountRow`, `TxRow`, `BalanceRow`, `Fetched` (which also carries the cleaned `errors` SimpleFIN sent). |
 | `keychain.py` | Where secrets live. The OS keychain when it answers; when it doesn't (a Linux server, WSL), `FileKeyring` keeps them in `credentials.json` (0600) in the data folder. `main()` decides once, at startup; everything else calls `keyring` as usual. |
-| `sources/simplefin.py` | Claims a setup token, keeps the access URL in the keychain, and fetches accounts, balances and transactions. Guesses each account's type from its name. |
+| `sources/simplefin.py` | Claims a setup token, keeps the access URL in the keychain, and fetches accounts, balances and transactions. Guesses each account's type from its name. Cleans every message in SimpleFIN's `errors` before anything else sees it: web addresses, `user:pass@host` and hidden characters come out, and it's cut short. |
 | `sources/github.py` | One bare GET for the latest release, when the update check is on. |
 | `sources/models.py` | Goose's model adapters: `Ollama` and `Claude`, each one `chat(system, messages, schema)` returning a `Reply`: the text, and the usage the response already carries (tokens in and out; Ollama's load, prompt and output seconds; the model that answered). `make_model()` picks one from `ADAPTERS`. `is_remote()` decides by host. The Claude API key lives in the keychain. An Ollama model that can think (Ollama's `/api/show` lists the capability; asked once per model) is sent `think: false`: qwen3 thinks by default, which only costs time on a short JSON plan, and takes no level in between. |
-| `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations, and then denies schema changes for the rest of the connection. |
-| `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. |
-| `store/accounts.py` | Lists accounts with their job and latest balance; corrects an account's type or job. |
+| `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations (each file in one transaction with its version bump), and then denies schema changes for the rest of the connection. |
+| `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. `start_reconciling` starts an account's balance check at its first recorded balance. |
+| `store/accounts.py` | Lists accounts with their job and latest balance; corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). `reconciliation_facts` gathers what each balance check needs: its start, and every row that arrived since. |
 | `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line), goal reordering, and "apply to all" rules. |
 | `store/transactions.py` | The transaction list (filters, sort, paging), split categories, tags, and the category summary. Goose's category Apply and Undo (`set_category`, `restore_categories`). |
 | `store/transfers.py` | Matched pairs: list, link, unlink, and the unlinked legs the matcher looks at. |
 | `store/export.py` | Export every table to one JSON document; import one into an empty database, all or nothing. Leaves out the connection hash and generated columns. |
 | `store/settings.py` | `settings.json` in Live's folder (0600): what Live and Demo share, today Goose's model. Never a secret, and not in exports. A file, not a table, since every table lives in one profile's database (maintainer call, 2026-11-20). |
 | `store/tags.py`, `store/users.py` | Tags (with Goose's additive `tag_transactions`, its undo, and a tag's monthly totals), and the single local user (with its `meta` settings). |
-| `store/migrations/` | `001` … `009`, numbered SQL files. The only way the schema changes. |
+| `store/migrations/` | `001` … `012`, numbered SQL files. The only way the schema changes. |
+| `refine/splits.py` | Splits one transaction across categories in whole cents: shares in, parts out, signed like the amount and adding up to it. `whole_shares` turns the API's numbers into whole shares; `percents` gives the editor's percentages back. |
 | `refine/categorize.py` | `match_key()` normalizes a description; `is_match()` compares keys. |
 | `refine/transfers.py` | Finds exactly opposite debit/credit legs and decides what a pair is called (transfer, refund, credit) when it's shown. |
 | `refine/budgets.py` | Monthly budget facts: spent, remaining, pace. |
 | `refine/savings.py` | The Savings arc's facts: money set aside per month (into goal accounts, minus out, interest left out), pay-yourself-first (did it go before the spending, under one switchable rule), spending pace against the usual, and each goal's arrival as a range (3- vs 6-month pace; shared accounts fill in order). |
+| `refine/sync_health.py` | Which accounts didn't update on the last sync: left out of SimpleFIN's answer (and kept, not removed), or named by one of its messages. Keeps each one's last good day, and the messages that named no bank. Each account is called by its bank or issuer name, else its own name. |
 | `refine/home.py` | Which one thing Home says: the design's seven rules, plus milestones, top to bottom, first match wins (getting started, goal reached, milestone, heavier month, goal close, saved first, not yet, steady). A one-time goal's milestones are 25, 50, 75 and 100% of its amount; each is news for a week after a recorded balance first reached it, and only the highest it's at shows. 100% is "goal reached". A dip is never news. |
-| `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
+| `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line), `words/reconcile.py` (the balance check's one line), `words/sync.py` (the one calm line when a bank hasn't updated, and SimpleFIN's note) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
 | `refine/spending.py` | One scope's money by whole month, for Goose's summaries: total, average, highest and lowest month, and how the latest compares. A month the data starts partway through is left out. |
 | `refine/rounds.py` | Rounds for a recurring amount: the calendar-aligned stretch it covers (Oct–Dec for every 3 months), spending and pace in the current round, and what each closed round of the year came to. |
 | `refine/goals.py` | Splits a goal account's balance across its goals, top first, and gives each goal its state. |
+| `refine/reconcile.py` | Does an account's balance add up? Its starting balance plus every row that arrived since, against the latest balance, in cents. Pure; the facts come in as arguments. |
 
 ### UI (`src/blitzave/web/`)
 
 | File | Job |
 |---|---|
 | `index.html`, `css/*.css` | The shell and the "Clarity blue" design system (`tokens.css`, `base.css`, one stylesheet per page). Rules in `DESIGN.md`. |
-| `js/main.js` | The sidebar (with "Export your data"), top bar, Sync button, update note, and the onboarding gate. |
+| `js/main.js` | The sidebar (with "Export your data"), top bar, Sync button (its "Synced 2h ago" hint comes from `/profile`, not the browser), update note, and the onboarding gate. |
 | `js/router.js` | Hash routes → page modules. |
 | `js/api.js` | The only file that knows API URLs. Passes `*_display` strings through untouched. Pages that use calls added after a release import it as `api.js?v=…`, so a tab left open across an update loads the new one (LESSONS.md 13). |
 | `js/pages/*.js` | One module per page: `onboarding`, `home`, `savings`, `goal-form`, `accounts`, `account-detail`, `transactions`, `categories`. |
@@ -202,10 +206,12 @@ flowchart TD
   fetch --> acc["store/ingest.upsert_account<br/>new account: store the guessed job<br/>known account: keep your correction"]
   acc --> tx["store/ingest.upsert_transaction<br/>unique per (account, SimpleFIN id), so re-fetching never duplicates"]
   tx --> bal["store/ingest.upsert_balance<br/>one row per account per day"]
-  bal --> match["refine/transfers.find_pairs<br/>exactly opposite legs, 2-day window<br/>skips legs you unlinked"]
+  bal --> recon["store/ingest.start_reconciling<br/>an account's first balance on this version:<br/>where its balance check starts"]
+  recon --> match["refine/transfers.find_pairs<br/>exactly opposite legs, 2-day window<br/>skips legs you unlinked"]
   match --> pairs["store/transfers.create_rule_pairs<br/>matched_by = 'rule'"]
   pairs --> cat["refine/categorize + category_rules<br/>only rows nobody has categorized yet"]
-  cat --> wm["store/ingest.set_watermark"]
+  cat --> health["refine/sync_health.after_sync → store/accounts.set_sync_states<br/>missing from the answer, or named in a message: didn't update"]
+  health --> wm["store/ingest.set_watermark"]
 ```
 
 Every step is safe to run again, and your corrections survive it:
@@ -214,7 +220,9 @@ Every step is safe to run again, and your corrections survive it:
 - a category you chose;
 - a pair you unlinked.
 
-`POST /api/sync/month` runs the same steps for one calendar month.
+`POST /api/sync/month` runs the same steps for one calendar month, but records no
+balance. It leaves the watermark and sync health alone: re-fetching a month says
+nothing about whether the banks are up to date.
 
 ## A request, end to end
 
@@ -238,6 +246,12 @@ flowchart LR
 
 The UI is built so you rarely reach either: it disables what it knows the engine would
 refuse, and says why.
+
+**Splits.** A split is kept in cents (`{category_id: cents}`) and adds up to the
+transaction exactly. The UI sends shares; `refine/splits.py` turns them into cents.
+It goes from the largest share to the smallest: each part is rounded to the cent, half
+up, and the smallest takes what's left. $10.01 in half is $5.01 and $5.00. Totals are
+plain sums of those parts.
 
 ## Goals: from a balance to the Savings page
 
@@ -294,6 +308,48 @@ sequenceDiagram
   never asked again.
 - **When nothing matches.** A withdrawal that matches no funded goal just lowers the
   balance. No question.
+
+## Does the balance add up?
+
+An account's page says whether the transactions BlitZave has add up to what the bank
+reports. It is one calm line under the balance, never on Home, and a gap is never a
+failure state.
+
+**The rule** (`refine/reconcile.py`), in integer cents with no tolerance:
+
+    latest balance == starting balance + every row that arrived since
+
+- **The start** is the first balance a sync records for the account, kept in
+  `accounts.meta.reconciliation_start` with the newest transaction id at that moment.
+  It is set once, by `store/ingest.start_reconciling`, and never moved. No result is
+  stored: it is worked out on every read, so a late row or an import shows at once.
+- **Arrival, not date.** A SimpleFIN answer carries the balance and its transactions
+  from the same refresh, so a balance already holds every row BlitZave had when it came
+  in. "Arrived since" means a higher transaction `id` than the start's. Dates can't say:
+  a balance is a moment and a row is only a day, and a bank may date a row earlier than
+  the day it sends it.
+- **The week guard.** A row that arrives later but is dated more than 7 days before the
+  start is an old month filled in (the month's Sync button), already in the starting
+  balance, so it doesn't count.
+- **Late rows heal.** The start never moves, so a row that comes through late closes
+  its own gap at the sync that brings it.
+- **`POST /sync/month` records no balance.** Its answer's balance is today's, but its
+  rows are one month's, so the check would see a gap that isn't there.
+
+| Case | Result |
+|---|---|
+| Start $1,000.00; a $20.00 charge dated 3 days back arrives after it | Counted. Matches once the balance has it. |
+| Two syncs on one day; the second overwrites the day's balance | Matches. The start is in `accounts.meta`, so it is never overwritten. |
+| A September row arrives, dated over a week before the start | Not counted: matches. |
+| The bank counts a $40.00 row that hasn't come yet | Off by $40.00 until it arrives, then matches. |
+
+`GET /accounts` and `PATCH /accounts/{id}` give each account a `reconciliation` object
+(`status` `matches` or `off`, the gap as `gap_cents` and `gap_display`, and the engine's
+`sentence`). It is null until a sync starts
+the check. The page shows only the sentence: "Savings matches what the bank reports." or
+"Savings is $42.10 off from what the bank reports; some transactions may not have come
+through yet." Pending transactions aren't asked for, so one a bank counts early closes
+the gap when it posts.
 
 ## Goose
 
@@ -409,11 +465,11 @@ rewritten with made-up names: the repo is public.
 |---|---|---|
 | `#/onboarding` | Bring in an export (optional), connect SimpleFIN, first sync, accounts, update-check choice, an optional first goal | `/import`, `/connect`, `/sync`, `/accounts`, `/updates` |
 | `#/settings` | The profile row above the sidebar footer opens it. Demo or Live (Live greyed until a bank is connected), and Goose's model: provider, model list, key with Save and Reset, the disclosure | `/profile`, `/connect`, `/goose/settings`, `/goose/models` |
-| `#/home` (default) | The ring: how far through the month, one headline and sentence, and three figures. "Ask Goose about your money" opens the Goose drawer. | `GET /home`; the drawer: `/goose`, `/goose/proposals/{id}/apply` and `/undo`, `/goose/settings` |
+| `#/home` (default) | The ring: how far through the month, one headline and sentence, and three figures. "Ask Goose about your money" opens the Goose drawer. When a bank hasn't updated, one quiet line under the sentence links to Accounts. | `GET /home`; the drawer: `/goose`, `/goose/proposals/{id}/apply` and `/undo`, `/goose/settings` |
 | `#/savings` | The total in goal accounts; "was that the goal?" questions; critical goals, shared lines, free goal accounts, completed this year; reorder | `GET /goals`, `PUT /accounts/{id}/goal-order`, `POST /goals/questions/{id}` |
 | `#/savings/new`, `#/savings/:id` | Goal form: name and amount, level, home, when; mark as bought; delete | `GET /goals`, `POST/PATCH/DELETE /categories` |
-| `#/accounts` | Accounts grouped by job; job picker; goal accounts locked while they hold goals | `GET /accounts`, `GET /goals`, `PATCH /accounts/{id}` |
-| `#/accounts/:id` | One account and its transactions | `/accounts`, `/transactions` |
+| `#/accounts` | Accounts grouped by job; job picker; goal accounts locked while they hold goals. A card whose bank hasn't updated says so in one line | `GET /accounts`, `GET /goals`, `PATCH /accounts/{id}` |
+| `#/accounts/:id` | One account, whether its balance adds up, and its transactions. Says when its bank hasn't updated | `/accounts`, `/transactions` |
 | `#/transactions` | The ledger: a month at a time, filters, categorize, tag, link pairs | `/transactions`, `/categories`, `/tags`, `/transfers`, `/sync/month` |
 | `#/categories` | Goals and savings first, then expenses: budgets every 1–12 months, pace for the month or round, and this year's closed rounds | `/categories`, `/categories/summary` |
 
@@ -430,28 +486,28 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/health` | Liveness. |
 | GET | `/connect` | Whether a SimpleFIN access URL is in the keychain, whether Demo is showing, and whether this run can connect (not `--demo`). |
 | POST | `/connect` | Exchanges a setup token for an access URL and stores it in the keychain. |
-| GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, and whether it has a bank to sync. |
+| GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, whether it has a bank to sync, and `last_synced_at` (unix seconds of the last full sync, or null). |
 | PUT | `/profile` | Opens Live or Demo. Demo starts over; Live is 409 until there's a token or a database, and always in `--demo`. |
-| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. |
+| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. |
 | POST | `/sync/month` | Re-fetches one calendar month. |
 | GET | `/updates` | What the update check last stored. Never goes online. |
 | PUT | `/updates` | Turns the daily update check on or off. |
-| GET | `/accounts` | Accounts with type, job and latest balance. |
-| PATCH | `/accounts/{id}` | Corrects type and job. 409 if the account holds goals. |
+| GET | `/accounts` | Accounts with type, job and latest balance; `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null) and `note` (the line, when there's a problem); and `reconciliation` (null until a sync starts the check). |
+| PATCH | `/accounts/{id}` | Corrects type and job. 409 if the account holds goals. Returns the account in the same shape as `GET`. |
 | GET | `/categories` | Every category with its plan and goal fields. |
 | POST | `/categories` | Creates a category; with `goal_level` and `account_id`, a goal. |
 | GET | `/categories/summary` | Totals per category for a date range, with monthly pace, and `rounds` for recurring expense budgets (the current round and this year's closed results). |
 | PATCH | `/categories/{id}` | Edits name, kind, plan, goal home, or `completed_on`. |
 | DELETE | `/categories/{id}` | Deletes it. 409 while transactions use it. |
-| GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), and three figures (spent so far, set aside this month, goals underway). Read-only. |
+| GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), and three figures (spent so far, set aside this month, goals underway), plus `sync_note`: the one line about banks that didn't update, or SimpleFIN's note when it named no bank, or null. Read-only. |
 | GET | `/goals` | Goal accounts with their goals filled in line (each with a `pace_line`), the total, completed goals, and any "was that the goal?" questions. |
 | PUT | `/accounts/{id}/goal-order` | Reorders an account's goals; returns the new split. |
 | POST | `/goals/questions/{transaction_id}` | Answers a question: `bought` completes the goal on the day the money left; `other` only records it. Never asked again. |
 | GET | `/export` | Every table as one JSON file (a download). No credential, no connection hash. |
 | POST | `/import` | Loads an export into a fresh install, all or nothing. 409 if the install has data; 422 for another schema version or a row the database refuses. |
 | GET / POST / DELETE | `/tags`, `/tags/{id}` | Tags. |
-| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. |
-| PATCH | `/transactions/{id}` | Sets split categories and tags; `apply_to_all` saves a rule. |
+| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. Each row's `splits` (category, cents, percent). |
+| PATCH | `/transactions/{id}` | Sets split categories as shares (`categories`), stored as cents; sets tags; `apply_to_all` saves a rule. |
 | GET | `/transactions/{id}/transfer-candidates` | Exactly opposite legs that could pair with it. |
 | GET | `/transfers` | Matched pairs; `?kind=transfer\|refund\|credit`. |
 | GET | `/transfers/{id}` | One pair. |
@@ -486,6 +542,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 - **The credential lives in the OS keychain**, or, on a machine with none, in
   `credentials.json` (0600) in the data folder. It's never in the database, logs or
   exports. The database stores only a hash of it (`users.simplefin_hash`).
+- **SimpleFIN's messages are cleaned at the source.** `sources/simplefin.py` takes out web addresses, `user:pass@host` and hidden or direction-changing characters, and cuts each message short, before it's logged, stored or shown. Home shows one only in quotes, as SimpleFIN's note, and only when it names none of your banks; no model reads it.
 - **Bank access is read-only.** SimpleFIN can't move money, and neither can BlitZave.
 - **Goose's model plans and never reads.** It sees the question and your labels, never a
   row or a result, and its only words you see are a summary sentence that passed
@@ -499,6 +556,8 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
   - CI refuses edits to a migration that has shipped.
 - **A copy before every migration** of a database that already holds data. If the copy
   fails, nothing changes.
+- **A split that doesn't add up to its transaction is refused.** A trigger checks every
+  write, so the parts of a split are whole cents that sum to the amount.
 - **The database guards its own rules.** CHECK constraints and triggers back up what
   the API already validates.
 

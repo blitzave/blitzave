@@ -197,8 +197,8 @@ function renderEmpty(root) {
     btn.disabled = true;
     btn.textContent = "Syncing…";
     try {
-      await api.sync();
-      localStorage.setItem("bz.lastSyncedAt", new Date().toISOString());
+      const result = await api.sync();
+      window.__bz.lastSyncedAt = result.last_synced_at;
       await render(root);
     } catch (err) {
       showToast(
@@ -364,6 +364,13 @@ function renderCard(root, account) {
 
   bottom.appendChild(balance);
   bottom.appendChild(asOf);
+  const syncNote = account.sync_health && account.sync_health.note;
+  if (syncNote) {
+    const line = document.createElement("p");
+    line.className = "account-card-asof account-card-sync";
+    line.textContent = syncNote;
+    bottom.appendChild(line);
+  }
 
   card.appendChild(head);
   card.appendChild(bottom);

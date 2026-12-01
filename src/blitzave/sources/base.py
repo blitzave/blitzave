@@ -40,6 +40,9 @@ class Fetched:
     accounts: list[AccountRow]
     transactions: list[TxRow]
     balances: list[BalanceRow]
+    # What SimpleFIN said about this sync (the Account Set's `errors`), each
+    # already cleaned in sources/simplefin.py. Empty when all went well.
+    errors: list[str] = field(default_factory=list)
 
 
 class Source(Protocol):

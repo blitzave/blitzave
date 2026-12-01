@@ -86,6 +86,7 @@ export async function render(root) {
         </div>
       </div>
       <p class="home-support">${escapeHtml(home.support)}</p>
+      ${home.sync_note ? `<a class="home-sync-note" href="#/accounts">${escapeHtml(home.sync_note)}</a>` : ""}
       <nav class="home-snapshots" aria-label="This month">
         <a class="home-snapshot" href="#/transactions"><strong class="u-tabular">${escapeHtml(home.spent_display)}</strong><span>spent so far</span></a>
         <a class="home-snapshot" href="#/savings"><strong class="u-tabular">${escapeHtml(home.set_aside_display)}</strong><span>set aside</span></a>

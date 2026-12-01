@@ -24,6 +24,7 @@ from blitzave.refine.goals import (
     savings_by_account,
 )
 from blitzave.refine.home import newly_reached, pick
+from blitzave.refine.reconcile import reconcile
 from blitzave.refine.rounds import category_rounds
 from blitzave.refine.savings import (
     account_pace,
@@ -34,12 +35,15 @@ from blitzave.refine.savings import (
     pay_yourself_first,
     spending_pace,
 )
+from blitzave.refine.splits import percents, split_cents, whole_shares
+from blitzave.refine.sync_health import label, quiet
 from blitzave.refine.transfers import kind_of
 from blitzave.store import (
     accounts,
     categories,
     db,
     export,
+    ingest,
     tags,
     transactions,
     transfers,
@@ -47,7 +51,9 @@ from blitzave.store import (
 )
 from blitzave.words import MONTHS
 from blitzave.words.home import home_words
+from blitzave.words.reconcile import reconciliation_line
 from blitzave.words.savings import pace_line
+from blitzave.words.sync import note_line, quiet_line
 
 router = APIRouter(prefix="/api")
 
@@ -304,12 +310,19 @@ class TransferCreate(BaseModel):
     counterpart_id: str
 
 
+# A share of a split (refine/splits.py): a JSON number above zero. A
+# percentage is a share out of 100; the UI sends whole percentages over 100
+# (0.33 for 33%), and 1 and 2 split a third and two thirds.
+Share = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False)]
+
+
 class TransactionMetadataPatch(BaseModel):
     """Only metadata is editable. Amount, date, description, account and the
     rest of the bank's record are deliberately absent from this model, so a
     request touching them is rejected at the wall."""
 
-    categories: dict[int, float] | None = None  # {category_id: split_fraction}
+    # {category_id: share}, stored as cents split by refine/splits.py.
+    categories: dict[int, Share] | None = None
     tags: list[int] | None = None
     # True = "all transactions from this merchant (see refine/categorize.py
     # is_match), now and in future syncs". Only for a single category; a split
@@ -322,14 +335,6 @@ class TransactionMetadataPatch(BaseModel):
             raise ValueError("provide categories and/or tags")
         if self.apply_to_all and (self.categories is None or len(self.categories) != 1):
             raise ValueError("apply_to_all needs exactly one category")
-        if self.categories:
-            for category_id, fraction in self.categories.items():
-                if not 0 < fraction <= 1:
-                    raise ValueError(
-                        f"split fraction for category {category_id} must be in (0, 1]"
-                    )
-            if abs(sum(self.categories.values()) - 1.0) > 1e-6:
-                raise ValueError("split fractions must sum to exactly 1.0")
         return self
 
 
@@ -379,10 +384,18 @@ def connect(request: ConnectRequest) -> dict[str, bool]:
 
 
 def _profile_status() -> dict:
+    # Reads the profile that's showing, so a fresh install's Demo never
+    # creates Live's database.
+    conn = db.connect()
+    try:
+        last_synced_at = ingest.last_ok_at(conn, jobs.SYNC_JOB)
+    finally:
+        conn.close()
     return {
         "name": jobs.PROFILE.name,  # what's showing: "live" or "demo"
         "live_available": jobs.live_has_data(),  # can the switch open Live
         "syncs": jobs.PROFILE.source is not None,  # Demo has no bank: no Sync button
+        "last_synced_at": last_synced_at,  # unix seconds of the last full sync, or None
     }
 
 
@@ -408,9 +421,14 @@ def choose_profile(choice: ProfileChoice) -> dict:
 @router.post("/sync")
 def sync() -> dict:
     try:
-        return jobs.sync()
+        result = jobs.sync()
     except jobs.SyncError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    conn = db.connect()
+    try:
+        return {**result, "last_synced_at": ingest.last_ok_at(conn, jobs.SYNC_JOB)}
+    finally:
+        conn.close()
 
 
 @router.post("/sync/month")
@@ -440,19 +458,63 @@ def set_update_check(body: UpdateCheckSetting) -> dict:
 # --- accounts ----------------------------------------------------------------
 
 
+def _reconciliation(account: dict, facts: dict | None) -> dict | None:
+    """Does the account's balance add up (refine/reconcile.py)? Only what the
+    page uses: status, the gap, and the sentence. None until a sync has started the check."""
+    if facts is None or account["balance_cents"] is None:
+        return None
+    latest = {"as_of": account["balance_as_of"], "balance_cents": account["balance_cents"]}
+    result = reconcile(facts["start"], latest, facts["arrived"])
+    return {
+        "status": result["status"],
+        "gap_cents": result["gap_cents"],
+        "gap_display": format_cents(result["gap_cents"]),
+        "sentence": reconciliation_line(account["name"], result),
+    }
+
+
+def _with_sync_health(row: dict, state: dict, today: date) -> dict:
+    """One account's sync health (P0.10), in the engine's words."""
+    problem = state.get("problem")
+    row["sync_health"] = {
+        "last_ok_on": state.get("ok_on"),
+        "problem": problem,
+        "note": quiet_line([label(row)], state.get("ok_on"), today) if problem else None,
+    }
+    return row
+
+
+def _sync_note(conn, today: date) -> str | None:
+    """Home's one line about the last sync, when it needs one: the banks
+    that didn't update, or else SimpleFIN's note about the connection."""
+    facts = quiet(accounts.list_accounts(conn), accounts.sync_states(conn))
+    if facts:
+        return quiet_line(facts["names"], facts["ok_on"], today)
+    notes = users.get_meta(conn, users.get_or_create_user(conn)).get("sync_notes")
+    return note_line(notes[0]) if notes else None
+
+
 @router.get("/accounts")
 def list_accounts() -> list[dict]:
+    today = date.today()
     conn = db.connect()
     try:
         rows = accounts.list_accounts(conn)
+        checks = accounts.reconciliation_facts(conn)
+        states = accounts.sync_states(conn)
+        untracked = jobs.untracked_accounts(conn)
     finally:
         conn.close()
     for row in rows:
+        # SimpleFIN left it out of the last sync; only these can be removed.
+        row["tracked"] = row["id"] not in untracked
         row["balance_display"] = (
             format_cents(row["balance_cents"])
             if row["balance_cents"] is not None
             else None
         )
+        row["reconciliation"] = _reconciliation(row, checks.get(row["id"]))
+        _with_sync_health(row, states.get(row["id"], {}), today)
     return rows
 
 
@@ -475,12 +537,28 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
         # Return the full updated row, same shape as GET /api/accounts,
         # so the UI can refresh the card from the response alone.
         row = next(r for r in accounts.list_accounts(conn) if r["id"] == account_id)
+        checks = accounts.reconciliation_facts(conn)
+        state = accounts.sync_states(conn).get(account_id, {})
+        row["tracked"] = account_id not in jobs.untracked_accounts(conn)
     finally:
         conn.close()
     row["balance_display"] = (
         format_cents(row["balance_cents"]) if row["balance_cents"] is not None else None
     )
+    row["reconciliation"] = _reconciliation(row, checks.get(row["id"]))
+    _with_sync_health(row, state, date.today())
     return row
+
+
+@router.delete("/accounts/{account_id}", status_code=204)
+def remove_account(account_id: str) -> None:
+    """Remove an account SimpleFIN no longer returns, and everything on it."""
+    try:
+        jobs.remove_account(account_id)
+    except accounts.AccountNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (accounts.AccountStillTrackedError, accounts.AccountHoldsGoalsError) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
 
 
 # --- categories ---------------------------------------------------------------
@@ -753,8 +831,16 @@ def home() -> dict:
     conn = db.connect()
     try:
         view, arc, trajectories = _savings_with_arc(conn, today)
+        sync_note = _sync_note(conn, today)
+        last_synced_at = ingest.last_ok_at(conn, jobs.SYNC_JOB)
     finally:
         conn.close()
+    # Says "Everything's synced" only when it's so.
+    synced = (
+        sync_note is None
+        and last_synced_at is not None
+        and date.fromtimestamp(last_synced_at) == today
+    )
     pay_first = pay_yourself_first(arc["flows"], arc["spending"], today, arc["first_day"])
     spending = spending_pace(arc["spending"], today, arc["first_day"])
     card = pick(
@@ -765,6 +851,7 @@ def home() -> dict:
         homes=view["accounts"],
         trajectories=trajectories,
         pay_first=pay_first,
+        synced=synced,
     )
     headline, support = home_words(card, today)
     return {
@@ -778,6 +865,7 @@ def home() -> dict:
         "spent_display": format_cents(spending["spent_cents"]),
         "set_aside_display": format_cents(pay_first["in_cents"]),
         "goals_underway": sum(len(h["goals"]) for h in view["accounts"]),
+        "sync_note": sync_note,
     }
 
 
@@ -906,6 +994,35 @@ def delete_tag(tag_id: int) -> None:
 # --- transactions -------------------------------------------------------------
 
 
+def _filed_parts(amount_cents: int, patch: TransactionMetadataPatch) -> dict[int, int] | None:
+    """What a PATCH files, in cents: its shares split by the rule
+    (refine/splits.py). None when the PATCH doesn't touch categories."""
+    if patch.categories is None:
+        return None
+    if not patch.categories:
+        return {}
+    return split_cents(amount_cents, whole_shares(patch.categories))
+
+
+def _transaction_out(row: dict) -> dict:
+    """A transaction row with its display strings: the amount, and its split
+    as parts, largest first, each in cents, for display, and as the whole
+    percentage the editor starts from (refine/splits.percents)."""
+    row["amount_display"] = format_cents(row["amount_cents"])
+    parts = {int(c): cents for c, cents in row["categories"].items()}
+    whole = percents(parts)
+    row["splits"] = [
+        {
+            "category_id": c,
+            "amount_cents": cents,
+            "amount_display": format_cents(cents),
+            "percent": whole[c],
+        }
+        for c, cents in sorted(parts.items(), key=lambda part: (-abs(part[1]), part[0]))
+    ]
+    return row
+
+
 @router.get("/transactions")
 def list_transactions(
     account_id: str | None = None,
@@ -941,9 +1058,12 @@ def list_transactions(
     finally:
         conn.close()
     for row in rows:
-        row["amount_display"] = format_cents(row["amount_cents"])
-        for leg in row.get("legs", []):
-            leg["amount_display"] = format_cents(leg["amount_cents"])
+        if "legs" in row:  # a grouped pair: its legs are the transactions
+            row["amount_display"] = format_cents(row["amount_cents"])
+            for leg in row["legs"]:
+                _transaction_out(leg)
+        else:
+            _transaction_out(row)
     return {"total": total, "limit": limit, "offset": offset, "transactions": rows}
 
 
@@ -963,6 +1083,7 @@ def update_transaction_metadata(
                     detail=f"this is part of a {current['transfer_kind']}, "
                     "so it doesn't take a category",
                 )
+            parts = _filed_parts(current["amount_cents"], patch)
             rule_key = None
             matching_ids = None
             if patch.apply_to_all:
@@ -980,7 +1101,7 @@ def update_transaction_metadata(
             applied_to_count = transactions.update_metadata(
                 conn,
                 transaction_id,
-                categories=patch.categories,
+                categories=parts,
                 tags=patch.tags,
                 rule_key=rule_key,
                 matching_ids=matching_ids,
@@ -994,7 +1115,7 @@ def update_transaction_metadata(
             raise HTTPException(status_code=422, detail=str(e)) from e
     finally:
         conn.close()
-    row["amount_display"] = format_cents(row["amount_cents"])
+    _transaction_out(row)
     if patch.apply_to_all:
         row["applied_to_count"] = applied_to_count
     return row

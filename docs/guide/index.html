@@ -458,6 +458,8 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
             <tbody>
               <tr><td>"SimpleFIN access was revoked"</td><td>Make a new setup token in SimpleFIN. Open <code>127.0.0.1:8742/docs</code>, expand <code>POST /api/connect</code>, choose <span class="ui">Try it out</span>, and send <code>{"setup_token": "…"}</code>. It replaces the old credential.</td></tr>
               <tr><td>"Your SimpleFIN subscription needs payment"</td><td>Renew it with SimpleFIN, then choose <span class="ui">Sync now</span>.</td></tr>
+              <tr><td>"Chase hasn't updated since Tuesday"</td><td>Sign in at SimpleFIN Bridge and reconnect that bank, or check it's still connected there, then choose <span class="ui">Sync now</span>. The line goes away on the first sync that brings the account in.</td></tr>
+              <tr><td>"SimpleFIN left a note on the last sync"</td><td>That's SimpleFIN's own message. Check SimpleFIN Bridge, then choose <span class="ui">Sync now</span>.</td></tr>
               <tr><td>A bank is missing</td><td>Check it's connected in SimpleFIN, then sync again. Investment and loan accounts aren't brought in yet.</td></tr>
             </tbody>
           </table>
@@ -512,6 +514,8 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <figcaption>A card's balance is what you owe, shown as a negative number. Paying it off is a transfer, never spending.</figcaption>
         </figure>
 
+        <div class="note"><b>Does it add up?</b> Open an account, and under its balance BlitZave says whether the transactions it has add up to what the bank reports. If they're off, it says by how much. Usually a transaction just hasn't come through yet, and the next sync closes the gap on its own. If it stays, use the month's Sync button above that account's transactions.</div>
+
         <p class="next"><span>Next</span><a href="#transactions">Transactions<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
       </section>
 
@@ -549,7 +553,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         <div class="prose" style="margin-top: 18px;">
           <ul>
             <li><strong>Your choices win.</strong> A sync only fills in transactions that don't have a category yet. Choosing "all like this" again for the same merchant replaces the old rule.</li>
-            <li><strong>Split one purchase</strong> with <span class="ui">Add a split</span>: a supermarket run that was half groceries and half household, say. The percentages need to add up to 100.</li>
+            <li><strong>Split one purchase</strong> with <span class="ui">Add a split</span>: a supermarket run that was half groceries and half household, say. The percentages need to add up to 100. Each part is filed in whole cents, and the parts always add up to the purchase: $10.01 in half is $5.01 and $5.00.</li>
             <li><strong>Tags</strong> group transactions across categories, like everything from one trip. Add them in the same panel, then filter by tag.</li>
           </ul>
         </div>

@@ -9,14 +9,13 @@ database enforces on its own. How the code around it fits together is in
 
 | | |
 |---|---|
-| Schema version | **11** (`PRAGMA user_version`) |
+| Schema version | **12** (`PRAGMA user_version`) |
 | Tables | 12: `users`, `accounts`, `assets`, `liabilities`, `balances`, `transactions`, `transaction_tags`, `tags`, `categories`, `category_rules`, `transfers`, `job_runs` |
 | Views | 1: `activity` |
 | Indexes | 1 of its own (`tx_posted`), plus the ones SQLite makes for primary keys and `UNIQUE` |
-| Triggers | 10 |
-| On `main` | Migrations 001–007 |
-| On branch `goal-schedules` | 008 (schedules), 009 (goal homes), 010 (when a plan was set) and 011 (goals without a date): built and tested, not merged yet. Treat 008–010 as frozen anyway: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
-| Last checked | 2026-11-08, on a fresh database built from the migrations |
+| Triggers | 12 |
+| On `main` | Migrations 001–012. Treat them as frozen: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
+| Last checked | 2026-11-29, on a fresh database built from the migrations |
 
 Every table is `STRICT`, so a column only ever holds its declared type. Foreign keys are
 on for every connection.
@@ -79,7 +78,7 @@ erDiagram
     INTEGER amount_cents "sign = direction"
     TEXT posted_on
     TEXT description
-    TEXT categories "JSON split map"
+    TEXT categories "JSON split map, cents"
     TEXT categories_set_by "rule or user"
     TEXT meta "JSON"
   }
@@ -157,7 +156,7 @@ The one local user, and settings that don't deserve a table.
 | `id` | INTEGER PK | |
 | `username` | TEXT, UNIQUE | |
 | `simplefin_hash` | TEXT | Hash of the SimpleFIN access URL. Never the URL. |
-| `meta` | TEXT JSON | `update_check` (true, false, or absent until asked), `update_checked_on`, `latest_version` |
+| `meta` | TEXT JSON | `update_check` (true, false, or absent until asked), `update_checked_on`, `latest_version`, `sync_notes` (SimpleFIN's messages from the last sync that named none of your banks, already cleaned; absent when there were none) |
 | `created_at` | INTEGER | unix seconds |
 
 ### `accounts`
@@ -172,7 +171,7 @@ One row per bank account or card SimpleFIN returns that BlitZave supports.
 | `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.name`. |
 | `source` | TEXT | `simplefin` |
 | `external_id` | TEXT | SimpleFIN's account id: the public id. `UNIQUE (source, external_id)` |
-| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source` |
+| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id}`, where the account's balance check starts. Set by the first sync that records the account's balance, then never moved. |
 
 ### `assets`
 The asset side of an account. A trigger allows a row only for an `asset` account.
@@ -196,7 +195,10 @@ The card side of an account. A trigger allows a row only for a `liability` accou
 
 ### `balances`
 SimpleFIN only reports today's balance, so history that isn't recorded at sync time is
-gone. One row per account per day; a second sync on the same day overwrites it.
+gone. One row per account per day; a second sync on the same day overwrites it. Only a
+regular sync (and Demo's build) records a balance. `POST /api/sync/month` doesn't: its
+answer's balance is today's, but its rows are only that month's. The balance check's
+start lives in `accounts.meta`, not here, so an overwrite never moves it.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -221,7 +223,7 @@ description and account are fixed. Only metadata changes.
 | `transaction_type` | TEXT | `debit` or `credit`. A CHECK keeps it agreeing with the sign of `amount_cents`. |
 | `posted_on` | TEXT | ISO date. Indexed (`tx_posted`). |
 | `description`, `merchant_name` | TEXT | As the bank sent them. |
-| `categories` | TEXT JSON | `{category_id: fraction}`, so one purchase can be split across categories. `{}` means uncategorized. |
+| `categories` | TEXT JSON | `{category_id: cents}`, so one purchase can be split across categories. Each part is in whole cents, signed like `amount_cents`, and the parts add up to it exactly (trigger, 012). A part may be 0. `{}` means uncategorized. How shares become cents is in `refine/splits.py`. |
 | `categories_set_by` | TEXT | `rule` or `user`. A sync never overwrites a row that's already set. |
 | `meta` | TEXT JSON | `no_auto_transfer: true` after you unlink a pair, so the matcher leaves it alone. `goal_question: {goal_id, answer}` once "was that the goal?" is answered (`bought` or `other`), so it's never asked again. |
 | `created_at` | INTEGER | unix seconds |
@@ -319,7 +321,7 @@ Bookkeeping for the pipeline.
 | Column | Type | Notes |
 |---|---|---|
 | `job` | TEXT PK | `ingest` (the sync), `match_transfers` (records that the one full matching pass ran) |
-| `last_ok_at` | INTEGER | unix seconds |
+| `last_ok_at` | INTEGER | unix seconds. For `ingest` this is "last synced" (`GET /api/profile`'s `last_synced_at`). |
 | `watermark` | TEXT | Last date done. The next sync starts 7 days before it, because banks post late. |
 
 ## The view
@@ -343,6 +345,7 @@ Each one refuses with a plain message, which the API turns into a 409.
 | `categories_goal_rules_on_insert` / `_on_update` | categories | a half goal, a goal outside a `targeted` account, or a broken critical rule |
 | `assets_goal_home_keeps_its_job` | assets, update of `asset_type` | changing the job of an account that holds active goals |
 | `assets_goal_home_stays_an_asset` | assets, delete | turning an account that holds active goals into a card |
+| `transactions_split_adds_up_on_insert` / `_on_update` | transactions, insert; update of `categories` or `amount_cents` | a `categories` map that isn't `{}` or category ids → whole cents with the row's sign (or 0), adding up to `amount_cents` |
 
 ## Migration history
 
@@ -359,6 +362,7 @@ Each one refuses with a plain message, which the API turns into a 409.
 | 009 | `009_goal_homes.sql` | 2026-11-06 | The `targeted` account job; goals' level, home, place in line and completion, with their rules. |
 | 010 | `010_plan_set_on.sql` | 2026-11-08 | `categories.plan_set_on`, so rounds count only from when a plan was set. |
 | 011 | `011_goals_without_a_date.sql` | 2026-11-08 | Remade the `categories_schedule_*` triggers so a one-time savings goal may have no `target_on`. |
+| 012 | `012_splits_in_cents.sql` | 2026-11-29 | `transactions.categories` holds cents, not fractions: the two `transactions_split_adds_up_*` triggers, then every existing split converted by the engine's rule. |
 
 ## Export and import
 
@@ -367,16 +371,20 @@ Each one refuses with a plain message, which the API turns into a 409.
 `users.simplefin_hash` and the generated `accounts.display_name`.
 `POST /api/import` loads that document into an install with no data, in one
 transaction. Every row goes through the same CHECKs and triggers, so an export
-that was edited into something the schema forbids is refused whole. A new
+that was edited into something the schema forbids is refused whole. An export from
+an older schema version is refused too, so one from before version 12 (splits as
+fractions) never loads. A new
 generated column must be added to `LEFT_OUT` in `store/export.py`; the
 round-trip test fails until it is.
 
 ## Changing the schema
 
-1. **Add a numbered file** to `store/migrations/` (`012_…sql`). Never edit one that has
+1. **Add a numbered file** to `store/migrations/` (`013_…sql`). Never edit one that has
    reached `main`; CI blocks it.
-2. **Write it to run once, as a script.** `db.migrate` runs each pending file and bumps
-   `user_version`.
+2. **Write it to run once, as a script.** `db.migrate` runs each pending file in one
+   transaction with its `user_version` bump, so don't put `BEGIN` or `COMMIT` in it, and
+   a file that fails part way changes nothing. A data step that needs the engine's rule
+   calls a function `migrate()` registers (012's `old_split_in_cents`).
 3. **Rebuild a table to change a CHECK.** SQLite can't alter one: create the new table,
    copy, drop, rename, and recreate the old table's triggers (009 does this to
    `assets`).

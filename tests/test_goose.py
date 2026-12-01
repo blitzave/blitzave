@@ -97,8 +97,9 @@ def fake(client, monkeypatch):
             f"CANARY {ext} Coffee and things", "CANARY Merchant",
         ))
     conn.commit()
+    amounts = {ext: cents for ext, _, cents, _ in rows}
     for ext in ("G5", "G6", "G7", "G8", "G9", "G10", "G11"):
-        transactions.update_metadata(conn, ext, categories={groceries["id"]: 1.0})
+        transactions.update_metadata(conn, ext, categories={groceries["id"]: amounts[ext]})
     transfers.create_transfer(conn, user_id, "P1", "P2")  # the card payment
     conn.close()
     model.account_ids = accounts
@@ -241,7 +242,7 @@ def test_g1_the_writer_hears_the_same_thing_whatever_the_figures(client, fake):
         "ACT-2", "G12", -90000, "USD", "debit", "2026-10-20", "CANARY G12", "CANARY Merchant",
     ))
     conn.commit()
-    transactions.update_metadata(conn, "G12", categories={groceries: 1.0})
+    transactions.update_metadata(conn, "G12", categories={groceries: -90000})
     conn.close()
 
     [card] = _ask(client, fake, question, plan, "{label} averaged {average}.")
