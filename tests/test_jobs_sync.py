@@ -434,6 +434,18 @@ def test_a_new_account_gets_the_first_sync_window(monkeypatch):
     assert result["since"] == first_window.isoformat()
 
 
+def test_the_first_sync_stays_inside_simplefins_90_days(monkeypatch):
+    # SimpleFIN serves 90 days and notes "date range was capped" on a request
+    # that reaches further, which Home would quote. So: today and the 89 before.
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    captured = []
+    _serve_payload(monkeypatch, FIXTURE, captured)
+    jobs.sync()
+
+    first_day = date.today() - timedelta(days=89)
+    assert captured[0]["start-date"] == int(datetime.combine(first_day, datetime.min.time()).timestamp())
+
+
 def test_no_new_account_means_one_fetch(monkeypatch):
     simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
     _serve_payload(monkeypatch, FIXTURE)
