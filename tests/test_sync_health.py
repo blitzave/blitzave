@@ -142,8 +142,8 @@ def test_an_account_a_clean_sync_removes_leaves_no_line(client, monkeypatch, day
 def test_the_wider_fetch_for_a_new_account_leaves_no_note(client, monkeypatch, day):
     _sync(client, monkeypatch, CHASE_GONE)
 
-    # Chase appears, so the sync fetches again from the first-sync window,
-    # and that answer carries SimpleFIN's notice that the range was capped.
+    # Chase appears, so the sync fetches again from the first-sync window. A
+    # note on that answer is about the wider request, not a bank.
     day["date"] = THURSDAY
     answers = iter([FIXTURE, _with(errors=["The date range was capped."])])
     monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(200, json=next(answers)))

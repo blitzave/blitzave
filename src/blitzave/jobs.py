@@ -28,7 +28,10 @@ logger = logging.getLogger(__name__)
 SYNC_JOB = "ingest"
 MATCH_JOB = "match_transfers"  # its watermark only records that the one full pass ran
 WATERMARK_OVERLAP_DAYS = 7  # banks post late; re-fetching the overlap is safe, upserts are idempotent
-INITIAL_LOOKBACK_DAYS = 90  # how far back the very first sync reaches, before any watermark exists
+# How far back the very first sync reaches, before any watermark exists: today
+# and the 89 days before it. SimpleFIN serves 90 days and adds a "date range was
+# capped" note to a request that reaches further, which Home would quote.
+INITIAL_LOOKBACK_DAYS = 89
 
 DEMO_ONLY = "This demo can't hold your data. Stop it and run `blitzave` instead."
 
@@ -319,9 +322,8 @@ def sync() -> dict:
 
         # Before ingest, so a reconnected account's old row is gone before its
         # new one (same type and last four, so the same display_name) arrives.
-        # Decided on this usual fetch: the wider one below always gets
-        # SimpleFIN's "date range was capped" notice, which says nothing
-        # about a connection.
+        # Decided on this usual fetch, the one every sync makes: a note on the
+        # wider one below could be about the wider request, not a connection.
         removed = _remove_missing_accounts(conn, stored, returned, fetched.errors)
 
         # A new account (a bank added, or reconnected under new ids) gets the
@@ -333,7 +335,7 @@ def sync() -> dict:
             fetched = _fetch(since)
 
         result = _ingest(conn, user_id, fetched)
-        _record_sync_health(conn, user_id, usual, today)  # not the wider fetch's notice
+        _record_sync_health(conn, user_id, usual, today)  # the fetch removals use
         if returned:  # an empty answer is a glitch, not every account leaving
             untracked = sorted(ingest.simplefin_accounts(conn).keys() - returned)
             users.update_meta(conn, user_id, {UNTRACKED_ACCOUNTS: untracked or None})
