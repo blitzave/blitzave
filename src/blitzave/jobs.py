@@ -313,7 +313,7 @@ def sync() -> dict:
         user_id = users.get_or_create_user(conn)
         today = date.today()
         since = _sync_since(conn, today)
-        fetched = _fetch(since)
+        fetched = usual = _fetch(since)
         stored = ingest.simplefin_accounts(conn)
         returned = {row.external_id for row in fetched.accounts}
 
@@ -333,7 +333,7 @@ def sync() -> dict:
             fetched = _fetch(since)
 
         result = _ingest(conn, user_id, fetched)
-        _record_sync_health(conn, user_id, fetched, today)
+        _record_sync_health(conn, user_id, usual, today)  # not the wider fetch's notice
         if returned:  # an empty answer is a glitch, not every account leaving
             untracked = sorted(ingest.simplefin_accounts(conn).keys() - returned)
             users.update_meta(conn, user_id, {UNTRACKED_ACCOUNTS: untracked or None})
