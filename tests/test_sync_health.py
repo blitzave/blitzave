@@ -38,7 +38,10 @@ def _with(**changes):
 
 
 BANK_ERROR = _with(errors=["Connection to Chase may need attention"])
-CHASE_MISSING = _with(accounts=[a for a in FIXTURE["accounts"] if a["id"] != CHASE])
+CHASE_GONE = _with(accounts=[a for a in FIXTURE["accounts"] if a["id"] != CHASE])
+# Missing while SimpleFIN reports a problem, so the sync keeps it: a clean
+# sync removes an account SimpleFIN no longer returns (test_jobs_sync.py).
+CHASE_MISSING = _with(accounts=CHASE_GONE["accounts"], errors=["You must reauthenticate."])
 AMEX_ERROR = _with(errors=["American Express needs you to sign in again"])
 GENERAL_NOTE = _with(errors=["You must reauthenticate."])
 
@@ -109,7 +112,7 @@ def test_a_bank_error_puts_the_line_on_home_and_the_card_and_a_clean_sync_clears
     }
 
 
-def test_an_account_missing_from_the_response_puts_the_same_line_up_and_a_clean_sync_clears_it(
+def test_an_account_missing_while_simplefin_reports_a_problem_gets_the_same_line_until_it_returns(
     client, monkeypatch, day
 ):
     _sync(client, monkeypatch, FIXTURE)
@@ -125,6 +128,15 @@ def test_an_account_missing_from_the_response_puts_the_same_line_up_and_a_clean_
     _sync(client, monkeypatch, FIXTURE)
     assert client.get("/api/home").json()["sync_note"] is None
     assert _health(client, CHASE)["problem"] is None
+
+
+def test_an_account_a_clean_sync_removes_leaves_no_line(client, monkeypatch, day):
+    _sync(client, monkeypatch, FIXTURE)
+
+    day["date"] = THURSDAY
+    _sync(client, monkeypatch, CHASE_GONE)
+    assert CHASE not in {r["id"] for r in client.get("/api/accounts").json()}
+    assert client.get("/api/home").json()["sync_note"] is None
 
 
 # --- edge cases ----------------------------------------------------------------------

@@ -194,3 +194,24 @@ def test_patch_account_missing_subtype_returns_422(client, monkeypatch):
 
     response = client.patch(f"/api/accounts/{any_account['id']}", json={"account_type": "asset"})
     assert response.status_code == 422
+
+
+def test_delete_account_only_for_accounts_simplefin_left_out(client):
+    from blitzave import jobs
+    from blitzave.sources.base import AccountRow
+    from blitzave.store import db, ingest, users
+
+    conn = db.connect()
+    user_id = users.get_or_create_user(conn)
+    for eid, number in (("ACT-gone", "9999"), ("ACT-here", "8888")):
+        ingest.upsert_account(conn, user_id, AccountRow(
+            external_id=eid, account_type="asset", account_number=number,
+            bank_name="Bank", asset_type="checking"))
+    users.update_meta(conn, user_id, {jobs.UNTRACKED_ACCOUNTS: ["ACT-gone"]})
+    conn.close()
+
+    listed = {a["id"]: a["tracked"] for a in client.get("/api/accounts").json()}
+    assert listed == {"ACT-gone": False, "ACT-here": True}
+    assert client.delete("/api/accounts/ACT-here").status_code == 409
+    assert client.delete("/api/accounts/ACT-gone").status_code == 204
+    assert client.delete("/api/accounts/ACT-gone").status_code == 404

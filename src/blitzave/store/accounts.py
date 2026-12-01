@@ -10,6 +10,10 @@ class AccountConflictError(Exception):
     """The correction would collide with another account's display_name."""
 
 
+class AccountStillTrackedError(Exception):
+    """SimpleFIN still returns the account, so it can't be removed here."""
+
+
 class AccountHoldsGoalsError(Exception):
     """The account is home to active goals, so it stays a targeted savings
     account until they move or complete (migration 009)."""

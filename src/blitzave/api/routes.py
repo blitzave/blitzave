@@ -470,9 +470,12 @@ def list_accounts() -> list[dict]:
     try:
         rows = accounts.list_accounts(conn)
         states = accounts.sync_states(conn)
+        untracked = jobs.untracked_accounts(conn)
     finally:
         conn.close()
     for row in rows:
+        # SimpleFIN left it out of the last sync; only these can be removed.
+        row["tracked"] = row["id"] not in untracked
         row["balance_display"] = (
             format_cents(row["balance_cents"])
             if row["balance_cents"] is not None
@@ -502,6 +505,7 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
         # so the UI can refresh the card from the response alone.
         row = next(r for r in accounts.list_accounts(conn) if r["id"] == account_id)
         state = accounts.sync_states(conn).get(account_id, {})
+        row["tracked"] = account_id not in jobs.untracked_accounts(conn)
     finally:
         conn.close()
     row["balance_display"] = (
@@ -509,6 +513,17 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
     )
     _with_sync_health(row, state, date.today())
     return row
+
+
+@router.delete("/accounts/{account_id}", status_code=204)
+def remove_account(account_id: str) -> None:
+    """Remove an account SimpleFIN no longer returns, and everything on it."""
+    try:
+        jobs.remove_account(account_id)
+    except accounts.AccountNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except (accounts.AccountStillTrackedError, accounts.AccountHoldsGoalsError) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
 
 
 # --- categories ---------------------------------------------------------------
