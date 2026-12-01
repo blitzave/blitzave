@@ -10,6 +10,10 @@ class AccountConflictError(Exception):
     """The correction would collide with another account's display_name."""
 
 
+class AccountStillTrackedError(Exception):
+    """SimpleFIN still returns the account, so it can't be removed here."""
+
+
 class AccountHoldsGoalsError(Exception):
     """The account is home to active goals, so it stays a targeted savings
     account until they move or complete (migration 009)."""
@@ -50,6 +54,36 @@ def list_accounts(conn: sqlite3.Connection) -> list[dict]:
         }
         for row in rows
     ]
+
+
+def reconciliation_facts(conn: sqlite3.Connection) -> dict[str, dict]:
+    """What each account's balance check needs (TODOS.md P0.11), by public
+    id, for accounts where a sync has started one: where it started, and
+    every transaction that arrived after that (a higher id than the newest
+    one then), oldest first."""
+    facts = {}
+    for account_id, external_id, start_json in conn.execute(
+        """
+        SELECT id, external_id, json_extract(meta, '$.reconciliation_start')
+        FROM accounts
+        WHERE json_extract(meta, '$.reconciliation_start') IS NOT NULL
+        ORDER BY id
+        """
+    ).fetchall():
+        start = json.loads(start_json)
+        arrived = conn.execute(
+            """
+            SELECT posted_on, amount_cents FROM transactions
+            WHERE account_id = ? AND id > ?
+            ORDER BY posted_on, id
+            """,
+            (account_id, start["last_transaction_id"]),
+        ).fetchall()
+        facts[external_id] = {
+            "start": {"as_of": start["as_of"], "balance_cents": start["balance_cents"]},
+            "arrived": [{"posted_on": p, "amount_cents": c} for p, c in arrived],
+        }
+    return facts
 
 
 def update_account_type(
@@ -138,3 +172,27 @@ def goal_balance_history(conn: sqlite3.Connection, since: str) -> dict[str, list
     ):
         history.setdefault(external_id, []).append((as_of, cents))
     return history
+
+
+def sync_states(conn: sqlite3.Connection) -> dict[str, dict]:
+    """What the last sync recorded for each account (TODOS.md P0.10), by
+    public id: {"ok_on", "problem"}. {} for an account no
+    sync has recorded yet (one from before this was kept, or Demo's)."""
+    return {
+        external_id: json.loads(state) if state else {}
+        for external_id, state in conn.execute(
+            "SELECT external_id, json_extract(meta, '$.sync') FROM accounts ORDER BY id"
+        )
+    }
+
+
+def set_sync_states(conn: sqlite3.Connection, states: dict[str, dict]) -> None:
+    """Replace each account's meta.sync with what this sync found. Every
+    other key in meta (the bank's name for the account, say) is left alone."""
+    for external_id, state in states.items():
+        conn.execute(
+            "UPDATE accounts SET meta = json_set(meta, '$.sync', json(?)) "
+            "WHERE source = 'simplefin' AND external_id = ?",
+            (json.dumps(state), external_id),
+        )
+    conn.commit()
