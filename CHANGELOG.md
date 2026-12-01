@@ -8,6 +8,17 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **When a bank goes quiet, BlitZave says so.** If SimpleFIN couldn't refresh one
+  of your banks, or left out an account BlitZave didn't remove, Home and that
+  account's card and page say it in one line: "Chase hasn't updated since
+  Tuesday. Reconnecting it at SimpleFIN usually fixes this." The next sync that
+  brings it in clears the line. A note from SimpleFIN that names no bank shows
+  on Home in SimpleFIN's own words, with web addresses taken out. Demo never
+  shows one.
+- **"Synced 2h ago" is BlitZave's own count now**, not your browser's, so it
+  includes the sync BlitZave runs as it starts. Home says "Everything's synced
+  and up to date" only when the last sync finished today and every account
+  came back.
 - **Does it add up?** Each account's page now says, under its balance, whether
   the transactions BlitZave has add up to what your bank reports ("Savings
   matches what the bank reports."). When they don't, one calm line says by how

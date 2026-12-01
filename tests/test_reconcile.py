@@ -337,10 +337,13 @@ def test_an_account_missing_from_this_answer_keeps_its_check(bank):
         ],
     )
     _sync(bank, both)
+    # With a problem reported, so the sync keeps the missing account (a clean
+    # sync removes an account SimpleFIN no longer returns).
     only_savings = Fetched(
         accounts=[ACCOUNT],
         transactions=[T1, T2],
         balances=[BalanceRow("sav", "2026-11-21", 955_00)],
+        errors=["You must reauthenticate."],
     )
     _sync(bank, only_savings)
 

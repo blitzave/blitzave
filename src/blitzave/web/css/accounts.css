@@ -462,7 +462,8 @@
   margin-top: var(--space-5);
 }
 
-.account-detail-asof {
+.account-detail-asof,
+.account-detail-sync {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-secondary);
@@ -480,6 +481,34 @@
 
 .account-detail-transactions {
   margin-top: var(--space-7);
+}
+
+.account-detail-remove {
+  margin-top: var(--space-7);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line-faint);
+}
+
+.account-detail-remove .btn-quiet {
+  padding-left: 0;
+}
+
+.account-detail-remove-text,
+.account-detail-remove-note {
+  margin: 0 0 var(--space-3);
+  max-width: 52ch;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.account-detail-remove-note {
+  margin: var(--space-2) 0 0;
+}
+
+.account-detail-remove-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* ============================ Narrow screens ============================ */
@@ -500,3 +529,6 @@
     font-size: var(--text-display);
   }
 }
+
+/* a card carrying the "hasn't updated" line grows to fit it */
+.account-card:has(.account-card-sync) { aspect-ratio: auto; }

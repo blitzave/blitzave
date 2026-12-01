@@ -60,6 +60,42 @@ def _refresh_institution(conn: sqlite3.Connection, account_id: int, institution:
     conn.commit()
 
 
+def simplefin_accounts(conn: sqlite3.Connection) -> dict[str, int]:
+    """Every stored SimpleFIN account: external_id → accounts.id."""
+    rows = conn.execute("SELECT external_id, id FROM accounts WHERE source = 'simplefin'")
+    return dict(rows.fetchall())
+
+
+def holds_goals(conn: sqlite3.Connection, account_id: int) -> bool:
+    """Whether any goal, active or completed, names this account as its home."""
+    row = conn.execute("SELECT 1 FROM categories WHERE account_id = ? LIMIT 1", (account_id,))
+    return row.fetchone() is not None
+
+
+def remove_account(conn: sqlite3.Connection, account_id: int) -> None:
+    """Delete one account and everything that hangs off it, in one commit:
+    its pairs (a transfer's other leg stays, unlinked, and can be matched
+    again), tags, transactions, balances, and the account itself. The caller
+    checks holds_goals first: a goal's home is never removed here."""
+    tx_ids = "SELECT id FROM transactions WHERE account_id = ?"
+    try:
+        conn.execute(
+            f"DELETE FROM transfers WHERE debit_transaction_id IN ({tx_ids}) "
+            f"OR credit_transaction_id IN ({tx_ids})",
+            (account_id, account_id),
+        )
+        conn.execute(f"DELETE FROM transaction_tags WHERE transaction_id IN ({tx_ids})", (account_id,))
+        conn.execute("DELETE FROM transactions WHERE account_id = ?", (account_id,))
+        conn.execute("DELETE FROM balances WHERE account_id = ?", (account_id,))
+        conn.execute("DELETE FROM assets WHERE account_id = ?", (account_id,))
+        conn.execute("DELETE FROM liabilities WHERE account_id = ?", (account_id,))
+        conn.execute("DELETE FROM accounts WHERE id = ?", (account_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
 def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, row: TxRow) -> None:
     """Insert the transaction if it's new. Never change an existing one's
     amount — if the bank now reports a different figure for a known id, log
@@ -151,6 +187,12 @@ def start_reconciling(conn: sqlite3.Connection, account_ids: set[int]) -> None:
 
 def get_watermark(conn: sqlite3.Connection, job: str) -> str | None:
     row = conn.execute("SELECT watermark FROM job_runs WHERE job = ?", (job,)).fetchone()
+    return row[0] if row else None
+
+
+def last_ok_at(conn: sqlite3.Connection, job: str) -> int | None:
+    """When the job last finished (unix seconds): for `ingest`, "last synced"."""
+    row = conn.execute("SELECT last_ok_at FROM job_runs WHERE job = ?", (job,)).fetchone()
     return row[0] if row else None
 
 
