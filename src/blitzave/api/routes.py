@@ -34,6 +34,7 @@ from blitzave.refine.savings import (
     pay_yourself_first,
     spending_pace,
 )
+from blitzave.refine.sync_health import label, quiet
 from blitzave.refine.transfers import kind_of
 from blitzave.store import (
     accounts,
@@ -48,6 +49,7 @@ from blitzave.store import (
 from blitzave.words import MONTHS
 from blitzave.words.home import home_words
 from blitzave.words.savings import pace_line
+from blitzave.words.sync import note_line, quiet_line
 
 router = APIRouter(prefix="/api")
 
@@ -440,11 +442,34 @@ def set_update_check(body: UpdateCheckSetting) -> dict:
 # --- accounts ----------------------------------------------------------------
 
 
+def _with_sync_health(row: dict, state: dict, today: date) -> dict:
+    """One account's sync health (P0.10), in the engine's words."""
+    problem = state.get("problem")
+    row["sync_health"] = {
+        "last_ok_on": state.get("ok_on"),
+        "problem": problem,
+        "note": quiet_line([label(row)], state.get("ok_on"), today) if problem else None,
+    }
+    return row
+
+
+def _sync_note(conn, today: date) -> str | None:
+    """Home's one line about the last sync, when it needs one: the banks
+    that didn't update, or else SimpleFIN's note about the connection."""
+    facts = quiet(accounts.list_accounts(conn), accounts.sync_states(conn))
+    if facts:
+        return quiet_line(facts["names"], facts["ok_on"], today)
+    notes = users.get_meta(conn, users.get_or_create_user(conn)).get("sync_notes")
+    return note_line(notes[0]) if notes else None
+
+
 @router.get("/accounts")
 def list_accounts() -> list[dict]:
+    today = date.today()
     conn = db.connect()
     try:
         rows = accounts.list_accounts(conn)
+        states = accounts.sync_states(conn)
         untracked = jobs.untracked_accounts(conn)
     finally:
         conn.close()
@@ -456,6 +481,7 @@ def list_accounts() -> list[dict]:
             if row["balance_cents"] is not None
             else None
         )
+        _with_sync_health(row, states.get(row["id"], {}), today)
     return rows
 
 
@@ -478,12 +504,14 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
         # Return the full updated row, same shape as GET /api/accounts,
         # so the UI can refresh the card from the response alone.
         row = next(r for r in accounts.list_accounts(conn) if r["id"] == account_id)
+        state = accounts.sync_states(conn).get(account_id, {})
         row["tracked"] = account_id not in jobs.untracked_accounts(conn)
     finally:
         conn.close()
     row["balance_display"] = (
         format_cents(row["balance_cents"]) if row["balance_cents"] is not None else None
     )
+    _with_sync_health(row, state, date.today())
     return row
 
 
@@ -768,8 +796,11 @@ def home() -> dict:
     conn = db.connect()
     try:
         view, arc, trajectories = _savings_with_arc(conn, today)
+        sync_note = _sync_note(conn, today)
     finally:
         conn.close()
+    # Says "Everything's synced" only when every account came back.
+    synced = sync_note is None
     pay_first = pay_yourself_first(arc["flows"], arc["spending"], today, arc["first_day"])
     spending = spending_pace(arc["spending"], today, arc["first_day"])
     card = pick(
@@ -780,6 +811,7 @@ def home() -> dict:
         homes=view["accounts"],
         trajectories=trajectories,
         pay_first=pay_first,
+        synced=synced,
     )
     headline, support = home_words(card, today)
     return {
@@ -793,6 +825,7 @@ def home() -> dict:
         "spent_display": format_cents(spending["spent_cents"]),
         "set_aside_display": format_cents(pay_first["in_cents"]),
         "goals_underway": sum(len(h["goals"]) for h in view["accounts"]),
+        "sync_note": sync_note,
     }
 
 

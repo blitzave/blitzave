@@ -142,3 +142,27 @@ def goal_balance_history(conn: sqlite3.Connection, since: str) -> dict[str, list
     ):
         history.setdefault(external_id, []).append((as_of, cents))
     return history
+
+
+def sync_states(conn: sqlite3.Connection) -> dict[str, dict]:
+    """What the last sync recorded for each account (TODOS.md P0.10), by
+    public id: {"ok_on", "problem"}. {} for an account no
+    sync has recorded yet (one from before this was kept, or Demo's)."""
+    return {
+        external_id: json.loads(state) if state else {}
+        for external_id, state in conn.execute(
+            "SELECT external_id, json_extract(meta, '$.sync') FROM accounts ORDER BY id"
+        )
+    }
+
+
+def set_sync_states(conn: sqlite3.Connection, states: dict[str, dict]) -> None:
+    """Replace each account's meta.sync with what this sync found. Every
+    other key in meta (the bank's name for the account, say) is left alone."""
+    for external_id, state in states.items():
+        conn.execute(
+            "UPDATE accounts SET meta = json_set(meta, '$.sync', json(?)) "
+            "WHERE source = 'simplefin' AND external_id = ?",
+            (json.dumps(state), external_id),
+        )
+    conn.commit()

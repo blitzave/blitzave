@@ -364,6 +364,13 @@ function renderCard(root, account) {
 
   bottom.appendChild(balance);
   bottom.appendChild(asOf);
+  const syncNote = account.sync_health && account.sync_health.note;
+  if (syncNote) {
+    const line = document.createElement("p");
+    line.className = "account-card-asof account-card-sync";
+    line.textContent = syncNote;
+    bottom.appendChild(line);
+  }
 
   card.appendChild(head);
   card.appendChild(bottom);

@@ -68,6 +68,7 @@ def pick(
     homes: list[dict],
     trajectories: dict[int, dict],
     pay_first: dict,
+    synced: bool,
 ) -> dict:
     """The first rule that matches, with what its words need."""
     if first_posted_on is None or (today - date.fromisoformat(first_posted_on)).days < (
@@ -111,4 +112,5 @@ def pick(
         "has_goals": any(home["goals"] for home in homes),
         "goals_moving": goals_moving,
         "spending": spending,
+        "synced": synced,
     }

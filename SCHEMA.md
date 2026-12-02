@@ -157,7 +157,7 @@ The one local user, and settings that don't deserve a table.
 | `id` | INTEGER PK | |
 | `username` | TEXT, UNIQUE | |
 | `simplefin_hash` | TEXT | Hash of the SimpleFIN access URL. Never the URL. |
-| `meta` | TEXT JSON | `update_check` (true, false, or absent until asked), `update_checked_on`, `latest_version` |
+| `meta` | TEXT JSON | `update_check` (true, false, or absent until asked), `update_checked_on`, `latest_version`, `sync_notes` (SimpleFIN's messages from the last sync that named none of your banks, already cleaned; absent when there were none) |
 | `created_at` | INTEGER | unix seconds |
 
 ### `accounts`
@@ -172,7 +172,7 @@ One row per bank account or card SimpleFIN returns that BlitZave supports.
 | `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.name`. |
 | `source` | TEXT | `simplefin` |
 | `external_id` | TEXT | SimpleFIN's account id: the public id. `UNIQUE (source, external_id)` |
-| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source` |
+| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.) |
 
 ### `assets`
 The asset side of an account. A trigger allows a row only for an `asset` account.

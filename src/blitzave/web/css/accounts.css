@@ -462,7 +462,8 @@
   margin-top: var(--space-5);
 }
 
-.account-detail-asof {
+.account-detail-asof,
+.account-detail-sync {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-secondary);
@@ -518,3 +519,6 @@
     font-size: var(--text-display);
   }
 }
+
+/* a card carrying the "hasn't updated" line grows to fit it */
+.account-card:has(.account-card-sync) { aspect-ratio: auto; }
