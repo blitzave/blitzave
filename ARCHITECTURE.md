@@ -13,6 +13,7 @@ Current as of 2026-11-15, schema version 11.
 - [The sync pipeline](#the-sync-pipeline)
 - [A request, end to end](#a-request-end-to-end)
 - [Goals: from a balance to the Savings page](#goals-from-a-balance-to-the-savings-page)
+- [Does the balance add up?](#does-the-balance-add-up)
 - [Goose](#goose)
 - [The UI](#the-ui)
 - [API endpoints](#api-endpoints)
@@ -123,8 +124,8 @@ flowchart TB
 | `sources/github.py` | One bare GET for the latest release, when the update check is on. |
 | `sources/models.py` | Goose's model adapters: `Ollama` and `Claude`, each one `chat(system, messages, schema)` returning a `Reply`: the text, and the usage the response already carries (tokens in and out; Ollama's load, prompt and output seconds; the model that answered). `make_model()` picks one from `ADAPTERS`. `is_remote()` decides by host. The Claude API key lives in the keychain. An Ollama model that can think (Ollama's `/api/show` lists the capability; asked once per model) is sent `think: false`: qwen3 thinks by default, which only costs time on a short JSON plan, and takes no level in between. |
 | `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations, and then denies schema changes for the rest of the connection. |
-| `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. |
-| `store/accounts.py` | Lists accounts with their job and latest balance; corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). |
+| `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. `start_reconciling` starts an account's balance check at its first recorded balance. |
+| `store/accounts.py` | Lists accounts with their job and latest balance; corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). `reconciliation_facts` gathers what each balance check needs: its start, and every row that arrived since. |
 | `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line), goal reordering, and "apply to all" rules. |
 | `store/transactions.py` | The transaction list (filters, sort, paging), split categories, tags, and the category summary. Goose's category Apply and Undo (`set_category`, `restore_categories`). |
 | `store/transfers.py` | Matched pairs: list, link, unlink, and the unlinked legs the matcher looks at. |
@@ -138,10 +139,11 @@ flowchart TB
 | `refine/savings.py` | The Savings arc's facts: money set aside per month (into goal accounts, minus out, interest left out), pay-yourself-first (did it go before the spending, under one switchable rule), spending pace against the usual, and each goal's arrival as a range (3- vs 6-month pace; shared accounts fill in order). |
 | `refine/sync_health.py` | Which accounts didn't update on the last sync: left out of SimpleFIN's answer (and kept, not removed), or named by one of its messages. Keeps each one's last good day, and the messages that named no bank. Each account is called by its bank or issuer name, else its own name. |
 | `refine/home.py` | Which one thing Home says: the design's seven rules, plus milestones, top to bottom, first match wins (getting started, goal reached, milestone, heavier month, goal close, saved first, not yet, steady). A one-time goal's milestones are 25, 50, 75 and 100% of its amount; each is news for a week after a recorded balance first reached it, and only the highest it's at shows. 100% is "goal reached". A dip is never news. |
-| `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line), `words/sync.py` (the one calm line when a bank hasn't updated, and SimpleFIN's note) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
+| `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line), `words/reconcile.py` (the balance check's one line), `words/sync.py` (the one calm line when a bank hasn't updated, and SimpleFIN's note) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
 | `refine/spending.py` | One scope's money by whole month, for Goose's summaries: total, average, highest and lowest month, and how the latest compares. A month the data starts partway through is left out. |
 | `refine/rounds.py` | Rounds for a recurring amount: the calendar-aligned stretch it covers (Oct–Dec for every 3 months), spending and pace in the current round, and what each closed round of the year came to. |
 | `refine/goals.py` | Splits a goal account's balance across its goals, top first, and gives each goal its state. |
+| `refine/reconcile.py` | Does an account's balance add up? Its starting balance plus every row that arrived since, against the latest balance, in cents. Pure; the facts come in as arguments. |
 
 ### UI (`src/blitzave/web/`)
 
@@ -203,7 +205,8 @@ flowchart TD
   fetch --> acc["store/ingest.upsert_account<br/>new account: store the guessed job<br/>known account: keep your correction"]
   acc --> tx["store/ingest.upsert_transaction<br/>unique per (account, SimpleFIN id), so re-fetching never duplicates"]
   tx --> bal["store/ingest.upsert_balance<br/>one row per account per day"]
-  bal --> match["refine/transfers.find_pairs<br/>exactly opposite legs, 2-day window<br/>skips legs you unlinked"]
+  bal --> recon["store/ingest.start_reconciling<br/>an account's first balance on this version:<br/>where its balance check starts"]
+  recon --> match["refine/transfers.find_pairs<br/>exactly opposite legs, 2-day window<br/>skips legs you unlinked"]
   match --> pairs["store/transfers.create_rule_pairs<br/>matched_by = 'rule'"]
   pairs --> cat["refine/categorize + category_rules<br/>only rows nobody has categorized yet"]
   cat --> health["refine/sync_health.after_sync → store/accounts.set_sync_states<br/>missing from the answer, or named in a message: didn't update"]
@@ -216,9 +219,9 @@ Every step is safe to run again, and your corrections survive it:
 - a category you chose;
 - a pair you unlinked.
 
-`POST /api/sync/month` runs the same steps for one calendar month. It leaves the
-watermark and sync health alone: re-fetching a month says nothing about whether the
-banks are up to date.
+`POST /api/sync/month` runs the same steps for one calendar month, but records no
+balance. It leaves the watermark and sync health alone: re-fetching a month says
+nothing about whether the banks are up to date.
 
 ## A request, end to end
 
@@ -298,6 +301,48 @@ sequenceDiagram
   never asked again.
 - **When nothing matches.** A withdrawal that matches no funded goal just lowers the
   balance. No question.
+
+## Does the balance add up?
+
+An account's page says whether the transactions BlitZave has add up to what the bank
+reports. It is one calm line under the balance, never on Home, and a gap is never a
+failure state.
+
+**The rule** (`refine/reconcile.py`), in integer cents with no tolerance:
+
+    latest balance == starting balance + every row that arrived since
+
+- **The start** is the first balance a sync records for the account, kept in
+  `accounts.meta.reconciliation_start` with the newest transaction id at that moment.
+  It is set once, by `store/ingest.start_reconciling`, and never moved. No result is
+  stored: it is worked out on every read, so a late row or an import shows at once.
+- **Arrival, not date.** A SimpleFIN answer carries the balance and its transactions
+  from the same refresh, so a balance already holds every row BlitZave had when it came
+  in. "Arrived since" means a higher transaction `id` than the start's. Dates can't say:
+  a balance is a moment and a row is only a day, and a bank may date a row earlier than
+  the day it sends it.
+- **The week guard.** A row that arrives later but is dated more than 7 days before the
+  start is an old month filled in (the month's Sync button), already in the starting
+  balance, so it doesn't count.
+- **Late rows heal.** The start never moves, so a row that comes through late closes
+  its own gap at the sync that brings it.
+- **`POST /sync/month` records no balance.** Its answer's balance is today's, but its
+  rows are one month's, so the check would see a gap that isn't there.
+
+| Case | Result |
+|---|---|
+| Start $1,000.00; a $20.00 charge dated 3 days back arrives after it | Counted. Matches once the balance has it. |
+| Two syncs on one day; the second overwrites the day's balance | Matches. The start is in `accounts.meta`, so it is never overwritten. |
+| A September row arrives, dated over a week before the start | Not counted: matches. |
+| The bank counts a $40.00 row that hasn't come yet | Off by $40.00 until it arrives, then matches. |
+
+`GET /accounts` and `PATCH /accounts/{id}` give each account a `reconciliation` object
+(`status` `matches` or `off`, the gap as `gap_cents` and `gap_display`, and the engine's
+`sentence`). It is null until a sync starts
+the check. The page shows only the sentence: "Savings matches what the bank reports." or
+"Savings is $42.10 off from what the bank reports; some transactions may not have come
+through yet." Pending transactions aren't asked for, so one a bank counts early closes
+the gap when it posts.
 
 ## Goose
 
@@ -417,7 +462,7 @@ rewritten with made-up names: the repo is public.
 | `#/savings` | The total in goal accounts; "was that the goal?" questions; critical goals, shared lines, free goal accounts, completed this year; reorder | `GET /goals`, `PUT /accounts/{id}/goal-order`, `POST /goals/questions/{id}` |
 | `#/savings/new`, `#/savings/:id` | Goal form: name and amount, level, home, when; mark as bought; delete | `GET /goals`, `POST/PATCH/DELETE /categories` |
 | `#/accounts` | Accounts grouped by job; job picker; goal accounts locked while they hold goals. A card whose bank hasn't updated says so in one line | `GET /accounts`, `GET /goals`, `PATCH /accounts/{id}` |
-| `#/accounts/:id` | One account and its transactions. Says when its bank hasn't updated | `/accounts`, `/transactions` |
+| `#/accounts/:id` | One account, whether its balance adds up, and its transactions. Says when its bank hasn't updated | `/accounts`, `/transactions` |
 | `#/transactions` | The ledger: a month at a time, filters, categorize, tag, link pairs | `/transactions`, `/categories`, `/tags`, `/transfers`, `/sync/month` |
 | `#/categories` | Goals and savings first, then expenses: budgets every 1–12 months, pace for the month or round, and this year's closed rounds | `/categories`, `/categories/summary` |
 
@@ -440,8 +485,8 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | POST | `/sync/month` | Re-fetches one calendar month. |
 | GET | `/updates` | What the update check last stored. Never goes online. |
 | PUT | `/updates` | Turns the daily update check on or off. |
-| GET | `/accounts` | Accounts with type, job and latest balance, and `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null) and `note` (the line, when there's a problem). |
-| PATCH | `/accounts/{id}` | Corrects type and job. 409 if the account holds goals. |
+| GET | `/accounts` | Accounts with type, job and latest balance; `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null) and `note` (the line, when there's a problem); and `reconciliation` (null until a sync starts the check). |
+| PATCH | `/accounts/{id}` | Corrects type and job. 409 if the account holds goals. Returns the account in the same shape as `GET`. |
 | GET | `/categories` | Every category with its plan and goal fields. |
 | POST | `/categories` | Creates a category; with `goal_level` and `account_id`, a goal. |
 | GET | `/categories/summary` | Totals per category for a date range, with monthly pace, and `rounds` for recurring expense budgets (the current round and this year's closed results). |

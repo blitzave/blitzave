@@ -56,6 +56,36 @@ def list_accounts(conn: sqlite3.Connection) -> list[dict]:
     ]
 
 
+def reconciliation_facts(conn: sqlite3.Connection) -> dict[str, dict]:
+    """What each account's balance check needs (TODOS.md P0.11), by public
+    id, for accounts where a sync has started one: where it started, and
+    every transaction that arrived after that (a higher id than the newest
+    one then), oldest first."""
+    facts = {}
+    for account_id, external_id, start_json in conn.execute(
+        """
+        SELECT id, external_id, json_extract(meta, '$.reconciliation_start')
+        FROM accounts
+        WHERE json_extract(meta, '$.reconciliation_start') IS NOT NULL
+        ORDER BY id
+        """
+    ).fetchall():
+        start = json.loads(start_json)
+        arrived = conn.execute(
+            """
+            SELECT posted_on, amount_cents FROM transactions
+            WHERE account_id = ? AND id > ?
+            ORDER BY posted_on, id
+            """,
+            (account_id, start["last_transaction_id"]),
+        ).fetchall()
+        facts[external_id] = {
+            "start": {"as_of": start["as_of"], "balance_cents": start["balance_cents"]},
+            "arrived": [{"posted_on": p, "amount_cents": c} for p, c in arrived],
+        }
+    return facts
+
+
 def update_account_type(
     conn: sqlite3.Connection,
     external_id: str,

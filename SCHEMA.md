@@ -172,7 +172,7 @@ One row per bank account or card SimpleFIN returns that BlitZave supports.
 | `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.name`. |
 | `source` | TEXT | `simplefin` |
 | `external_id` | TEXT | SimpleFIN's account id: the public id. `UNIQUE (source, external_id)` |
-| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.) |
+| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id}`, where the account's balance check starts. Set by the first sync that records the account's balance, then never moved. |
 
 ### `assets`
 The asset side of an account. A trigger allows a row only for an `asset` account.
@@ -196,7 +196,10 @@ The card side of an account. A trigger allows a row only for a `liability` accou
 
 ### `balances`
 SimpleFIN only reports today's balance, so history that isn't recorded at sync time is
-gone. One row per account per day; a second sync on the same day overwrites it.
+gone. One row per account per day; a second sync on the same day overwrites it. Only a
+regular sync (and Demo's build) records a balance. `POST /api/sync/month` doesn't: its
+answer's balance is today's, but its rows are only that month's. The balance check's
+start lives in `accounts.meta`, not here, so an overwrite never moves it.
 
 | Column | Type | Notes |
 |---|---|---|

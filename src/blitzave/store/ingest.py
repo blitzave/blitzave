@@ -156,6 +156,35 @@ def upsert_balance(conn: sqlite3.Connection, account_id: int, row: BalanceRow) -
     conn.commit()
 
 
+def start_reconciling(conn: sqlite3.Connection, account_ids: set[int]) -> None:
+    """Start each account's balance check (TODOS.md P0.11) at its latest
+    recorded balance, unless it has started already. The start keeps that
+    balance, its day, and the newest transaction id: every row up to that id
+    came in with or before the balance, so it's already in it. Set once and
+    never moved, so a row that comes through late still counts."""
+    newest = conn.execute("SELECT COALESCE(MAX(id), 0) FROM transactions").fetchone()[0]
+    for account_id in account_ids:
+        row = conn.execute(
+            """
+            SELECT b.as_of, b.balance_cents
+            FROM accounts a
+            JOIN balances b ON b.account_id = a.id
+            WHERE a.id = ? AND json_extract(a.meta, '$.reconciliation_start') IS NULL
+            ORDER BY b.as_of DESC
+            LIMIT 1
+            """,
+            (account_id,),
+        ).fetchone()
+        if row is None:
+            continue  # started already
+        start = {"as_of": row[0], "balance_cents": row[1], "last_transaction_id": newest}
+        conn.execute(
+            "UPDATE accounts SET meta = json_set(meta, '$.reconciliation_start', json(?)) WHERE id = ?",
+            (json.dumps(start), account_id),
+        )
+    conn.commit()
+
+
 def get_watermark(conn: sqlite3.Connection, job: str) -> str | None:
     row = conn.execute("SELECT watermark FROM job_runs WHERE job = ?", (job,)).fetchone()
     return row[0] if row else None

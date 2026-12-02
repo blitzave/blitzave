@@ -24,6 +24,7 @@ from blitzave.refine.goals import (
     savings_by_account,
 )
 from blitzave.refine.home import newly_reached, pick
+from blitzave.refine.reconcile import reconcile
 from blitzave.refine.rounds import category_rounds
 from blitzave.refine.savings import (
     account_pace,
@@ -49,6 +50,7 @@ from blitzave.store import (
 )
 from blitzave.words import MONTHS
 from blitzave.words.home import home_words
+from blitzave.words.reconcile import reconciliation_line
 from blitzave.words.savings import pace_line
 from blitzave.words.sync import note_line, quiet_line
 
@@ -456,6 +458,21 @@ def set_update_check(body: UpdateCheckSetting) -> dict:
 # --- accounts ----------------------------------------------------------------
 
 
+def _reconciliation(account: dict, facts: dict | None) -> dict | None:
+    """Does the account's balance add up (refine/reconcile.py)? Only what the
+    page uses: status, the gap, and the sentence. None until a sync has started the check."""
+    if facts is None or account["balance_cents"] is None:
+        return None
+    latest = {"as_of": account["balance_as_of"], "balance_cents": account["balance_cents"]}
+    result = reconcile(facts["start"], latest, facts["arrived"])
+    return {
+        "status": result["status"],
+        "gap_cents": result["gap_cents"],
+        "gap_display": format_cents(result["gap_cents"]),
+        "sentence": reconciliation_line(account["name"], result),
+    }
+
+
 def _with_sync_health(row: dict, state: dict, today: date) -> dict:
     """One account's sync health (P0.10), in the engine's words."""
     problem = state.get("problem")
@@ -483,6 +500,7 @@ def list_accounts() -> list[dict]:
     conn = db.connect()
     try:
         rows = accounts.list_accounts(conn)
+        checks = accounts.reconciliation_facts(conn)
         states = accounts.sync_states(conn)
         untracked = jobs.untracked_accounts(conn)
     finally:
@@ -495,6 +513,7 @@ def list_accounts() -> list[dict]:
             if row["balance_cents"] is not None
             else None
         )
+        row["reconciliation"] = _reconciliation(row, checks.get(row["id"]))
         _with_sync_health(row, states.get(row["id"], {}), today)
     return rows
 
@@ -518,6 +537,7 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
         # Return the full updated row, same shape as GET /api/accounts,
         # so the UI can refresh the card from the response alone.
         row = next(r for r in accounts.list_accounts(conn) if r["id"] == account_id)
+        checks = accounts.reconciliation_facts(conn)
         state = accounts.sync_states(conn).get(account_id, {})
         row["tracked"] = account_id not in jobs.untracked_accounts(conn)
     finally:
@@ -525,6 +545,7 @@ def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> 
     row["balance_display"] = (
         format_cents(row["balance_cents"]) if row["balance_cents"] is not None else None
     )
+    row["reconciliation"] = _reconciliation(row, checks.get(row["id"]))
     _with_sync_health(row, state, date.today())
     return row
 
