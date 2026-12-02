@@ -198,7 +198,7 @@ def test_spending_leaves_out_goal_accounts_transfers_and_savings(tmp_path):
             description))
     transfers.create_transfer(conn, user, "T2", "T3")
     elsewhere = categories.create_category(conn, user, "Credit union", "savings")
-    transactions.update_metadata(conn, "T5", categories={elsewhere["id"]: 1.0})
+    transactions.update_metadata(conn, "T5", categories={elsewhere["id"]: -10000})
 
     assert [r["description"] for r in transactions.spending_rows(conn, "2026-11-01")] == [
         "Groceries"

@@ -348,14 +348,18 @@ def update_metadata(
     conn: sqlite3.Connection,
     external_id: str,
     *,
-    categories: dict[int, float] | None = None,
+    categories: dict[int, int] | None = None,
     tags: list[int] | None = None,
     rule_key: str | None = None,
     matching_ids: list[int] | None = None,
 ) -> int:
     """The only mutable parts of a transaction are its metadata — categories
-    (with split fractions) and tags. Amount, date, description, and account
+    (the split, in cents) and tags. Amount, date, description, and account
     are the bank's record and are never editable through any path.
+
+    categories is the split in cents ({category_id: cents}, signed like the
+    row, adding up to its amount): the API works it out with
+    refine/splits.py, and the database refuses anything else.
 
     "Apply to all" passes rule_key (match_key of the description) and
     matching_ids (the activity rows the caller found with that key). The
@@ -390,14 +394,16 @@ def update_metadata(
         # The API only allows apply to all with exactly one category.
         category_id = next(iter(categories))
         upsert_rule(conn, user_id, rule_key, description, category_id)
+        # A rule files each row's whole amount.
         for other_id in matching_ids or []:
             cursor = conn.execute(
                 """
-                UPDATE transactions SET categories = ?, categories_set_by = 'rule'
+                UPDATE transactions SET categories = json_object(?, amount_cents),
+                                        categories_set_by = 'rule'
                 WHERE id = ? AND id <> ? AND user_id = ?
                   AND id IN (SELECT id FROM activity)
                 """,
-                (json.dumps({str(category_id): 1.0}), other_id, txn_id, user_id),
+                (str(category_id), other_id, txn_id, user_id),
             )
             applied_to_count += cursor.rowcount
 
@@ -447,10 +453,10 @@ def set_category(
         f"SELECT id, categories, categories_set_by FROM activity WHERE id IN ({placeholders})",
         txn_ids,
     ).fetchall()
-    filed = json.dumps({str(category_id): 1.0})
     conn.executemany(
-        "UPDATE transactions SET categories = ?, categories_set_by = 'user' WHERE id = ?",
-        [(filed, row[0]) for row in before],
+        "UPDATE transactions SET categories = json_object(?, amount_cents), "
+        "categories_set_by = 'user' WHERE id = ?",
+        [(str(category_id), row[0]) for row in before],
     )
     conn.commit()
     return before
@@ -461,11 +467,10 @@ def restore_categories(
 ) -> None:
     """Undoes set_category, row by row, except on a row whose categories
     have changed since: that newer choice stands."""
-    filed = json.dumps({str(category_id): 1.0})
     conn.executemany(
         "UPDATE transactions SET categories = ?, categories_set_by = ? "
-        "WHERE id = ? AND categories = ?",
-        [(categories, set_by, txn_id, filed) for txn_id, categories, set_by in before],
+        "WHERE id = ? AND categories = json_object(?, amount_cents)",
+        [(categories, set_by, txn_id, str(category_id)) for txn_id, categories, set_by in before],
     )
     conn.commit()
 

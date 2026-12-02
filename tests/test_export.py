@@ -148,3 +148,62 @@ def test_something_that_isnt_an_export_is_refused(tmp_path, monkeypatch):
             "format": "something-else", "schema_version": 10, "tables": {}}).status_code == 422
         assert new.post("/api/import", content=json.dumps([1, 2]),
                         headers={"Content-Type": "application/json"}).status_code == 422
+
+
+def _set_t1_categories(document, text):
+    """Rewrites T1's categories in an export document."""
+    dump = document["tables"]["transactions"]
+    external = dump["columns"].index("external_id")
+    column = dump["columns"].index("categories")
+    for row in dump["rows"]:
+        if row[external] == "T1":
+            row[column] = text
+
+
+def _coffee_id(client):
+    return next(c["id"] for c in client.get("/api/categories").json() if c["name"] == "Coffee")
+
+
+def test_a_split_in_cents_round_trips(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch, "old") as old:
+        _fill(old)
+        coffee = _coffee_id(old)
+        snacks = old.post("/api/categories", json={"name": "Snacks", "kind": "expense"}).json()["id"]
+        assert old.patch("/api/transactions/T1", json={
+            "categories": {str(coffee): 1, str(snacks): 2}}).status_code == 200
+        document = old.get("/api/export").json()
+    dump = document["tables"]["transactions"]
+    t1 = next(r for r in dump["rows"] if r[dump["columns"].index("external_id")] == "T1")
+    assert json.loads(t1[dump["columns"].index("categories")]) == {
+        str(snacks): -3500, str(coffee): -1750}
+
+    with _client(tmp_path, monkeypatch, "new") as new:
+        assert new.post("/api/import", json=document).status_code == 200
+        assert new.get("/api/export").json() == document
+
+
+def test_an_export_from_before_splits_were_cents_is_refused(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch, "old") as old:
+        _fill(old)
+        coffee = _coffee_id(old)
+        document = old.get("/api/export").json()
+    document["schema_version"] = 11
+    _set_t1_categories(document, json.dumps({str(coffee): 1.0}))
+    with _client(tmp_path, monkeypatch, "new") as new:
+        refused = new.post("/api/import", json=document)
+        assert refused.status_code == 422
+        assert "version 11" in refused.json()["detail"]
+        assert new.get("/api/accounts").json() == []
+
+
+def test_an_export_with_a_split_that_doesnt_add_up_is_refused(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch, "old") as old:
+        _fill(old)
+        coffee = _coffee_id(old)
+        document = old.get("/api/export").json()
+    _set_t1_categories(document, json.dumps({str(coffee): -5249}))  # T1 is -5250
+    with _client(tmp_path, monkeypatch, "new") as new:
+        refused = new.post("/api/import", json=document)
+        assert refused.status_code == 422
+        assert "refused" in refused.json()["detail"]
+        assert new.get("/api/accounts").json() == []

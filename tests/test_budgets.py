@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from datetime import date
 
@@ -29,10 +30,19 @@ def test_upgrade_preserves_existing_categories_and_bank_rows(tmp_path):
             "INSERT INTO transactions (user_id, account_id, external_id, amount_cents, transaction_type, posted_on, description, categories, categories_set_by, created_at) VALUES (1, 1, 'charge', -12345, 'debit', '2026-10-01', 'Demo purchase', '{\"1\":1.0}', 'user', 0)"
         )
         conn.commit()
-        before = conn.execute("SELECT * FROM transactions").fetchall()
+        # Every column but categories, which 012 converts to cents.
+        bank_row = (
+            "SELECT id, user_id, account_id, external_id, amount_cents, transaction_type, "
+            "posted_on, description, categories_set_by FROM transactions"
+        )
+        before = conn.execute(bank_row).fetchall()
         db.migrate(conn)
         db.migrate(conn)
-        assert conn.execute("SELECT * FROM transactions").fetchall() == before
+        assert conn.execute(bank_row).fetchall() == before
+        # 012: the old fraction is now the row's cents
+        assert conn.execute("SELECT categories FROM transactions").fetchall() == [
+            ('{"1": -12345}',)
+        ]
         assert conn.execute(
             "SELECT id, name, kind, budget_cents FROM categories"
         ).fetchall() == [(1, "Travel", "expense", None)]
@@ -149,7 +159,7 @@ def test_refund_net_spending_and_budget_summary_are_formatted(client):
                 "INSERT INTO transactions (user_id, account_id, external_id, amount_cents, "
                 "transaction_type, posted_on, description, categories, created_at) "
                 "VALUES (?, 1, ?, ?, ?, '2026-10-01', 'Travel', ?, 0)",
-                (user_id, ext, cents, kind, '{"' + str(row["id"]) + '":1.0}'),
+                (user_id, ext, cents, kind, json.dumps({str(row["id"]): cents})),
             )
         conn.commit()
     finally:

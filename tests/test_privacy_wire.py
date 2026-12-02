@@ -155,8 +155,8 @@ def _seed(groceries_id: int) -> None:
     for account_id, (account, cents) in zip([checking, card], BALANCES.items()):
         ingest.upsert_balance(conn, account_id, BalanceRow(account, TODAY.isoformat(), cents))
     conn.commit()
-    for n in range(1, len(GROCERIES) + 1):
-        transactions.update_metadata(conn, f"CANARY-TX-{n}", categories={groceries_id: 1.0})
+    for n, (_posted, cents) in enumerate(GROCERIES, start=1):
+        transactions.update_metadata(conn, f"CANARY-TX-{n}", categories={groceries_id: cents})
     transfers.create_transfer(conn, user_id, f"CANARY-TX-{len(rows) - 1}", f"CANARY-TX-{len(rows)}")
     conn.close()
 

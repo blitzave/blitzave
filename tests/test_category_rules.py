@@ -125,13 +125,13 @@ def test_apply_to_all_matches_the_same_merchant_however_its_spelled(client):
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["categories"] == {str(groceries): 1.0}
+    assert body["categories"] == {str(groceries): body["amount_cents"]}
     assert body["categories_set_by"] == "user"  # the one the user actually edited
     assert body["applied_to_count"] == 1 + len(VARIANTS)  # COSTCO_B plus every variant
 
     txns = _by_id(client)
     for same_merchant in (COSTCO_B, *(v["id"] for v in VARIANTS)):
-        assert txns[same_merchant]["categories"] == {str(groceries): 1.0}
+        assert txns[same_merchant]["categories"] == {str(groceries): txns[same_merchant]["amount_cents"]}
         assert txns[same_merchant]["categories_set_by"] == "rule"
     assert txns[DIFFERENT_MERCHANT["id"]]["categories"] == {}
     assert txns[DIFFERENT_MERCHANT["id"]]["categories_set_by"] is None
@@ -164,7 +164,7 @@ def test_apply_to_all_overrides_an_earlier_user_choice(client):
         json={"categories": {str(groceries): 1.0}, "apply_to_all": True},
     )
 
-    assert _by_id(client)[COSTCO_B]["categories"] == {str(groceries): 1.0}
+    assert _by_id(client)[COSTCO_B]["categories"] == {str(groceries): _by_id(client)[COSTCO_B]["amount_cents"]}
 
 
 def test_second_apply_to_all_replaces_the_rule(client):
@@ -182,7 +182,7 @@ def test_second_apply_to_all_replaces_the_rule(client):
     assert response.json()["applied_to_count"] == 1 + len(VARIANTS)
 
     txns = _by_id(client)
-    assert txns[COSTCO_A]["categories"] == {str(household): 1.0}
+    assert txns[COSTCO_A]["categories"] == {str(household): txns[COSTCO_A]["amount_cents"]}
     assert txns[COSTCO_A]["categories_set_by"] == "rule"
     assert txns[COSTCO_B]["categories_set_by"] == "user"
     assert _rules() == [("costco whse", "COSTCO WHSE #0669", household)]
@@ -226,11 +226,11 @@ def test_sync_categorizes_new_matches_and_never_touches_user_rows(client, monkey
     assert result["categorized"] == 1
 
     txns = _by_id(client)
-    assert txns["TRN-costco-new"]["categories"] == {str(groceries): 1.0}
+    assert txns["TRN-costco-new"]["categories"] == {str(groceries): txns["TRN-costco-new"]["amount_cents"]}
     assert txns["TRN-costco-new"]["categories_set_by"] == "rule"
     assert txns["TRN-other-new"]["categories"] == {}
     assert txns["TRN-other-new"]["categories_set_by"] is None
-    assert txns[COSTCO_B]["categories"] == {str(food): 1.0}  # user correction wins
+    assert txns[COSTCO_B]["categories"] == {str(food): txns[COSTCO_B]["amount_cents"]}  # user correction wins
     assert txns[COSTCO_B]["categories_set_by"] == "user"
 
     assert jobs.sync()["categorized"] == 0  # idempotent
@@ -267,7 +267,7 @@ def test_apply_to_all_catches_typos_and_reference_codes_and_overwrites_a_hand_se
 
     txns = _by_id(client)
     for same_merchant in (STARBUCKS_TYPO, STARBUCKS_REF):
-        assert txns[same_merchant["id"]]["categories"] == {str(coffee): 1.0}
+        assert txns[same_merchant["id"]]["categories"] == {str(coffee): txns[same_merchant["id"]]["amount_cents"]}
         assert txns[same_merchant["id"]]["categories_set_by"] == "rule"  # hand-set one too
     for unrelated in (STARBRIGHT, DIFFERENT_MERCHANT):
         assert txns[unrelated["id"]]["categories"] == {}
@@ -309,8 +309,8 @@ def test_sync_prefers_the_exact_key_rule_then_the_oldest_match(client, monkeypat
     assert jobs.sync()["categorized"] == 0  # second sync changes nothing
 
     txns = _by_id(client)
-    assert txns["TRN-exact-b"]["categories"] == {str(second): 1.0}
-    assert txns["TRN-both"]["categories"] == {str(first): 1.0}
+    assert txns["TRN-exact-b"]["categories"] == {str(second): txns["TRN-exact-b"]["amount_cents"]}
+    assert txns["TRN-both"]["categories"] == {str(first): txns["TRN-both"]["amount_cents"]}
     assert txns[hand_set["id"]]["categories"] == {}  # the user's choice stands
     assert txns[hand_set["id"]]["categories_set_by"] == "user"
 
