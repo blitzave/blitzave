@@ -16,6 +16,7 @@
 // api.js, which lacks the goal and export calls (LESSONS.md 13).
 import * as api from "../api.js?v=goals";
 import { navigate } from "../router.js";
+import { renderMilestoneForm } from "./milestone-form.js";
 
 const LEVELS = [
   {
@@ -92,6 +93,12 @@ function friendlyError(err) {
   if (text.includes("targeted savings")) {
     return "That account isn't a goal account anymore. Pick another one.";
   }
+  if (text.includes("a goal outside a milestone needs an amount")) {
+    return "Outside a milestone, a goal needs an amount of its own. Add one and save again.";
+  }
+  if (text.includes("milestone")) {
+    return text.charAt(0).toUpperCase() + text.slice(1) + (/[.!?]$/.test(text) ? "" : ".");
+  }
   if (text.includes("already exists")) {
     return "You already have a category with that name. Give this goal a different one.";
   }
@@ -124,11 +131,17 @@ export async function render(root, params = {}) {
   }
 
   if (params.id === undefined) {
-    renderForm(root, view, null, params);
+    if (params.kind === "milestone") renderMilestoneForm(root, view, null);
+    else renderForm(root, view, null, params);
     return;
   }
 
   const id = Number(params.id);
+  const milestone = (view.milestones || []).find((m) => m.id === id);
+  if (milestone) {
+    renderMilestoneForm(root, view, milestone);
+    return;
+  }
   const active = view.accounts.flatMap((home) => home.goals).find((g) => g.id === id);
   const done = view.completed.find((g) => g.id === id);
   if (active) renderForm(root, view, active, params);
@@ -151,20 +164,27 @@ function renderForm(root, view, goal, params) {
   const state = editing
     ? {
         name: goal.name,
-        amount: goal.budget_display,
+        amount: goal.budget_display || "",
+        milestone: goal.milestone_id ?? null,
         level: goal.goal_level,
         account: goal.account_id,
         mode: goal.schedule === "recurring" ? "recurring" : "once",
         target: goal.target_on || sixMonthsOut(),
         // A one-time goal can go without a date (an emergency fund, say).
-        noDate: goal.schedule === "once" && !goal.target_on,
+        noDate: goal.schedule !== "recurring" && !goal.target_on,
         period: goal.period_months || 3,
         end: goal.ends_on || "",
       }
     : {
         name: "",
         amount: "",
-        level: params.level === "critical" || params.level === "regular" ? params.level : null,
+        // ?milestone=ID: adding an account to that milestone (critical, no amount needed).
+        milestone: (view.milestones || []).some((m) => m.id === Number(params.milestone))
+          ? Number(params.milestone)
+          : null,
+        level: params.milestone
+          ? "critical"
+          : params.level === "critical" || params.level === "regular" ? params.level : null,
         account: params.account || null,
         mode: "once",
         target: sixMonthsOut(),
@@ -173,6 +193,10 @@ function renderForm(root, view, goal, params) {
         end: "",
       };
   const selfId = editing ? goal.id : null;
+  const milestones = view.milestones || [];
+  const inMilestone = () => state.level === "critical" && state.milestone !== null;
+  const needsAmount = () => !inMilestone();
+  const milestoneName = () => (milestones.find((m) => m.id === state.milestone) || {}).name || "";
   let saving = false;
   let error = "";
 
@@ -207,15 +231,30 @@ function renderForm(root, view, goal, params) {
     }
     const anyOpen = choices.some((c) => c.open);
     const canSave =
-      !saving && state.level && state.account && anyOpen && state.name.trim() && state.amount.trim();
+      !saving && state.level && state.account && anyOpen && state.name.trim() &&
+      (state.amount.trim() || !needsAmount());
     const focusedId = document.activeElement && document.activeElement.id;
 
     root.innerHTML = `
       <div class="goal-form-page">
         <header class="savings-intro">
           <p class="eyebrow">${editing ? "Goal" : "New goal"}</p>
-          <h1 class="savings-intro-title">${editing ? escapeHtml(goal.name) : "Something you're saving toward"}</h1>
-          ${editing ? `<p class="savings-intro-lede u-tabular">${escapeHtml(goal.saved_display)} of ${escapeHtml(goal.budget_display)} so far.</p>` : ""}
+          <h1 class="savings-intro-title">${
+            editing
+              ? escapeHtml(goal.name)
+              : params.milestone && state.milestone !== null
+                ? `Add an account to ${escapeHtml(milestoneName())}`
+                : "Something you're saving toward"
+          }</h1>
+          ${
+            editing
+              ? `<p class="savings-intro-lede u-tabular">${
+                  goal.budget_display
+                    ? `${escapeHtml(goal.saved_display)} of ${escapeHtml(goal.budget_display)} so far.`
+                    : `${escapeHtml(goal.saved_display)} so far.`
+                }${goal.milestone_id !== null ? ` Part of ${escapeHtml((milestones.find((m) => m.id === goal.milestone_id) || {}).name || "a milestone")}.` : ""}</p>`
+              : ""
+          }
         </header>
 
         <form class="goal-form card" novalidate>
@@ -226,7 +265,7 @@ function renderForm(root, view, goal, params) {
                      placeholder="PS5, Japan trip, emergency fund" value="${escapeHtml(state.name)}" />
             </label>
             <label class="field goal-form-amount">
-              <span class="field-label">Amount</span>
+              <span class="field-label">${inMilestone() ? "Your aim for this account (optional)" : "Amount"}</span>
               <span class="goal-money-input">
                 <span class="goal-money-prefix" aria-hidden="true">$</span>
                 <input class="input u-tabular" id="goal-amount" inputmode="decimal" autocomplete="off"
@@ -250,10 +289,12 @@ function renderForm(root, view, goal, params) {
             </div>
           </fieldset>
 
+          ${state.level === "critical" && milestones.length ? milestoneGroupMarkup() : ""}
+
           ${state.level ? homeGroupMarkup(choices, anyOpen) : ""}
 
           ${
-            state.level && anyOpen
+            state.level && anyOpen && !inMilestone()
               ? `
           <fieldset class="goal-form-group">
             <legend class="field-label">When</legend>
@@ -323,6 +364,28 @@ function renderForm(root, view, goal, params) {
     if (focusedId) document.getElementById(focusedId)?.focus();
   }
 
+  function milestoneGroupMarkup() {
+    const leaving = editing && goal.milestone_id !== null && state.milestone === null;
+    return `
+      <fieldset class="goal-form-group">
+        <legend class="field-label">Part of a milestone?</legend>
+        <select class="select" id="goal-milestone" aria-label="Milestone">
+          <option value="">No, a goal of its own</option>
+          ${milestones
+            .map((m) => `<option value="${m.id}"${state.milestone === m.id ? " selected" : ""}>${escapeHtml(m.name)}</option>`)
+            .join("")}
+        </select>
+        <p class="field-hint">${
+          leaving
+            ? "On its own, it needs an amount of its own. Add one above."
+            : state.milestone !== null
+              ? "The milestone's target is what counts. An aim here only helps you balance its accounts."
+              : "A milestone is one big target, like retirement, spread across whole accounts."
+        }</p>
+      </fieldset>
+    `;
+  }
+
   function homeGroupMarkup(choices, anyOpen) {
     const blocked =
       state.level === "critical"
@@ -368,7 +431,7 @@ function renderForm(root, view, goal, params) {
       const choices = homes();
       saveBtn.disabled = !(
         !saving && state.level && state.account && choices.some((c) => c.open) &&
-        state.name.trim() && state.amount.trim()
+        state.name.trim() && (state.amount.trim() || !needsAmount())
       );
     };
 
@@ -383,6 +446,7 @@ function renderForm(root, view, goal, params) {
     root.querySelectorAll('input[name="goal-level"]').forEach((input) =>
       input.addEventListener("change", () => {
         state.level = input.value;
+        if (state.level === "regular") state.milestone = null;
         error = "";
         draw();
       })
@@ -394,6 +458,11 @@ function renderForm(root, view, goal, params) {
         draw();
       })
     );
+    root.querySelector("#goal-milestone")?.addEventListener("change", (e) => {
+      state.milestone = e.target.value ? Number(e.target.value) : null;
+      error = "";
+      draw();
+    });
     root.querySelectorAll("[data-mode]").forEach((btn) =>
       btn.addEventListener("click", () => {
         state.mode = btn.dataset.mode;
@@ -427,7 +496,7 @@ function renderForm(root, view, goal, params) {
   }
 
   async function save() {
-    if (state.mode === "once" && !state.noDate && !state.target) {
+    if (!inMilestone() && state.mode === "once" && !state.noDate && !state.target) {
       error = "Pick a target date, or tick No target date.";
       draw();
       return;
@@ -436,12 +505,27 @@ function renderForm(root, view, goal, params) {
       state.mode === "once"
         ? { schedule: "once", target_on: state.noDate ? null : state.target }
         : { schedule: "recurring", period_months: state.period, ...(state.end ? { ends_on: state.end } : {}) };
-    const body = {
-      budget_amount: state.amount.trim(),
-      ...plan,
-      goal_level: state.level,
-      account_id: state.account,
-    };
+    const amount = state.amount.trim();
+    let body;
+    if (inMilestone()) {
+      // The milestone's target counts; a child's own amount is an optional aim.
+      body = {
+        goal_level: "critical",
+        account_id: state.account,
+        milestone_id: state.milestone,
+        ...(amount
+          ? { budget_amount: amount, schedule: "once" }
+          : editing ? { budget_amount: null } : {}),
+      };
+    } else {
+      body = {
+        budget_amount: amount,
+        ...plan,
+        goal_level: state.level,
+        account_id: state.account,
+        ...(editing && goal.milestone_id !== null ? { milestone_id: null } : {}),
+      };
+    }
     saving = true;
     error = "";
     draw();

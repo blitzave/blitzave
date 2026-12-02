@@ -1,6 +1,9 @@
 // BlitZave — Savings (#/savings). Goals, grouped by the goal account they
 // live in (design canvas "BlitZave — Home & Savings", third pass).
 //
+//   Milestone one big target (Retirement) that owns whole goal accounts: one
+//             progress on top, its accounts one tap down. Its accounts never
+//             appear again as Critical cards.
 //   Critical  one card per goal: it has its account to itself, so the card
 //             is the goal and the account together (ring + account footer).
 //   Regular   one card per shared account: its goals in the order money
@@ -55,6 +58,11 @@ const ICON_UP = `
 `;
 const ICON_DOWN = `
   <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+`;
+const ICON_FLAG = `
+  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" />
+  </svg>
 `;
 const ICON_CHECK = `
   <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
@@ -181,17 +189,22 @@ function renderNoGoalAccounts(root) {
 }
 
 function renderSavings(root, view) {
+  // An account a milestone owns is shown inside the milestone, once.
+  const owned = (home) => home.goals.some((goal) => goal.milestone_id != null);
+  const milestones = view.milestones || [];
   const critical = view.accounts.filter(
-    (home) => home.goals.length === 1 && home.goals[0].goal_level === "critical"
+    (home) => home.goals.length === 1 && home.goals[0].goal_level === "critical" && !owned(home)
   );
   const shared = view.accounts.filter(
-    (home) => home.goals.length && !critical.includes(home)
+    (home) => home.goals.length && !owned(home) && !critical.includes(home)
   );
   const free = view.accounts.filter((home) => !home.goals.length);
   const thisYear = String(new Date().getFullYear());
-  const completed = view.completed.filter((goal) => goal.completed_on.startsWith(thisYear));
+  const completedIds = new Set(view.completed.filter((g) => g.is_milestone).map((g) => g.id));
+  const completed = view.completed.filter(
+    (goal) => goal.completed_on.startsWith(thisYear) && !completedIds.has(goal.milestone_id)
+  );
   const count = view.accounts.length;
-
   root.innerHTML = `
     <div class="savings-page">
       <header class="savings-intro savings-intro--hero">
@@ -200,7 +213,10 @@ function renderSavings(root, view) {
           <p class="figure-hero savings-total u-tabular">${escapeHtml(view.total_display)}</p>
           <h1 class="savings-intro-sub">Set aside across ${count} goal ${count === 1 ? "account" : "accounts"}</h1>
         </div>
-        <a class="btn btn-primary" href="#/savings/new">${ICON_PLUS}<span>New goal</span></a>
+        <div class="savings-intro-actions">
+          <a class="btn btn-ghost" href="#/savings/new?kind=milestone">${ICON_FLAG}<span>New milestone</span></a>
+          <a class="btn btn-primary" href="#/savings/new">${ICON_PLUS}<span>New goal</span></a>
+        </div>
       </header>
       <div class="savings-sections"></div>
     </div>
@@ -208,7 +224,13 @@ function renderSavings(root, view) {
   const sections = root.querySelector(".savings-sections");
   (view.questions || []).forEach((question) => sections.appendChild(questionCard(root, question)));
 
-  if (!critical.length && !shared.length) {
+  if (milestones.length) {
+    const section = sectionEl("Milestones", ICON_FLAG, "savings-milestone-h");
+    milestones.forEach((milestone) => section.appendChild(milestoneCard(milestone)));
+    sections.appendChild(section);
+  }
+
+  if (!critical.length && !shared.length && !milestones.length) {
     const hint = document.createElement("p");
     hint.className = "savings-hint";
     hint.textContent = "Your goal accounts are ready. Give one its first goal.";
@@ -300,6 +322,65 @@ function criticalCardMarkup(home) {
       </div>
       <div class="goal-vault-account">${ICON_BANK}<span>${escapeHtml(accountLine(home))}</span></div>
     </a>
+  `;
+}
+
+// --- milestone: one target, whole accounts one tap down ----------------------------
+
+function milestoneLine(milestone) {
+  if (!milestone.accounts.length) return "Add a goal account to start.";
+  if (milestone.state === "done") return "Reached. Well done.";
+  return `${milestone.to_go_display} to go.`;
+}
+
+function milestoneCard(milestone) {
+  const card = document.createElement("div");
+  card.className = "card goal-milestone";
+  const when = scheduleText(milestone);
+  const n = milestone.accounts.length;
+  card.innerHTML = `
+    <div class="goal-vault-body">
+      ${ringMarkup(milestone)}
+      <div class="goal-vault-text">
+        <div class="goal-vault-head">
+          <a class="goal-vault-name goal-milestone-name" href="#/savings/${milestone.id}">${escapeHtml(milestone.name)}</a>
+          ${stateChip(milestone)}
+        </div>
+        <p class="goal-amounts u-tabular">
+          <span class="goal-amounts-have">${escapeHtml(milestone.saved_display)}</span>
+          <span class="goal-amounts-of">of ${escapeHtml(milestone.budget_display)}</span>
+        </p>
+        <p class="goal-vault-line">${escapeHtml(milestoneLine(milestone))}${when ? ` <span class="goal-when">${escapeHtml(when)}</span>` : ""}</p>
+        ${milestone.pace_line ? `<p class="goal-pace">${escapeHtml(milestone.pace_line)}</p>` : ""}
+      </div>
+    </div>
+    <details class="goal-milestone-more">
+      <summary>
+        <span>${n ? `${n} goal ${n === 1 ? "account" : "accounts"}` : "No accounts yet"}</span>
+        ${ICON_DOWN}
+      </summary>
+      ${n ? `<ul class="goal-milestone-list">${milestone.accounts.map(milestoneAccountMarkup).join("")}</ul>` : ""}
+      <a class="goal-add-here goal-milestone-add" href="#/savings/new?milestone=${milestone.id}">${ICON_PLUS}<span>Add an account</span></a>
+    </details>
+  `;
+  return card;
+}
+
+function milestoneAccountMarkup(account) {
+  const aim = account.budget_display
+    ? `Your aim for this account: ${account.budget_display}${
+        account.saved_percent != null ? ` · ${Math.floor(account.saved_percent)}%` : ""
+      }`
+    : "";
+  return `
+    <li class="goal-milestone-row">
+      <span class="goal-pool-mark" aria-hidden="true">${ICON_BANK}</span>
+      <span class="goal-milestone-row-text">
+        <a class="goal-row-name" href="#/savings/${account.goal_id}">${escapeHtml(account.account_name)}</a>
+        ${aim ? `<span class="goal-milestone-aim u-tabular">${escapeHtml(aim)}</span>` : ""}
+      </span>
+      <span class="goal-milestone-balance u-tabular">${escapeHtml(account.balance_display)}</span>
+    </li>
   `;
 }
 

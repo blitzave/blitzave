@@ -238,6 +238,7 @@
 
 .goal-amounts {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
 }
@@ -924,4 +925,90 @@ a.goal-row-name:hover {
   font-size: var(--text-sm);
   line-height: var(--leading-body);
   color: var(--text-secondary);
+}
+
+/* ------------------------------ Milestones ------------------------------- */
+
+.savings-intro-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.goal-milestone {
+  padding: 0;
+  overflow: hidden;
+}
+
+.goal-milestone + .goal-milestone {
+  margin-top: var(--space-5);
+}
+
+.goal-milestone-name {
+  color: inherit;
+  text-decoration: none;
+}
+
+.goal-milestone-name:hover {
+  text-decoration: underline;
+}
+
+.goal-milestone-more {
+  background: var(--bg-well);
+}
+
+.goal-milestone-more summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-5);
+  cursor: pointer;
+  list-style: none;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+
+.goal-milestone-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.goal-milestone-more[open] summary .savings-icon {
+  transform: rotate(180deg);
+}
+
+.goal-milestone-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-5);
+}
+
+.goal-milestone-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line-faint);
+}
+
+.goal-milestone-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.goal-milestone-aim {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.goal-milestone-balance {
+  font-weight: var(--weight-semibold);
+}
+
+.goal-milestone-add {
+  margin: 0 var(--space-5) var(--space-4);
 }
