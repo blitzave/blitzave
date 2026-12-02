@@ -126,7 +126,7 @@ flowchart TB
 | `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations (each file in one transaction with its version bump), and then denies schema changes for the rest of the connection. |
 | `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. `start_reconciling` starts an account's balance check at its first recorded balance. |
 | `store/accounts.py` | Lists accounts with their job and latest balance; corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). `reconciliation_facts` gathers what each balance check needs: its start, and every row that arrived since. |
-| `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line), goal reordering, and "apply to all" rules. |
+| `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line, milestone), milestones (completing one completes its goals), goal reordering, and "apply to all" rules. |
 | `store/transactions.py` | The transaction list (filters, sort, paging), split categories, tags, and the category summary. Goose's category Apply and Undo (`set_category`, `restore_categories`). |
 | `store/transfers.py` | Matched pairs: list, link, unlink, and the unlinked legs the matcher looks at. |
 | `store/export.py` | Export every table to one JSON document; import one into an empty database, all or nothing. Leaves out the connection hash and generated columns. |
@@ -137,13 +137,13 @@ flowchart TB
 | `refine/categorize.py` | `match_key()` normalizes a description; `is_match()` compares keys. |
 | `refine/transfers.py` | Finds exactly opposite debit/credit legs and decides what a pair is called (transfer, refund, credit) when it's shown. |
 | `refine/budgets.py` | Monthly budget facts: spent, remaining, pace. |
-| `refine/savings.py` | The Savings arc's facts: money set aside per month (into goal accounts, minus out, interest left out), pay-yourself-first (did it go before the spending, under one switchable rule), spending pace against the usual, and each goal's arrival as a range (3- vs 6-month pace; shared accounts fill in order). |
+| `refine/savings.py` | The Savings arc's facts: money set aside per month (into goal accounts, minus out, interest left out), pay-yourself-first (did it go before the spending, under one switchable rule), spending pace against the usual, and each goal's arrival as a range (3- vs 6-month pace; shared accounts fill in order). A milestone's arrival uses the pace of all its accounts together; its goals have none of their own. |
 | `refine/sync_health.py` | Which accounts didn't update on the last sync: left out of SimpleFIN's answer (and kept, not removed), or named by one of its messages. Keeps each one's last good day, and the messages that named no bank. Each account is called by its bank or issuer name, else its own name. |
-| `refine/home.py` | Which one thing Home says: the design's seven rules, plus milestones, top to bottom, first match wins (getting started, goal reached, milestone, heavier month, goal close, saved first, not yet, steady). A one-time goal's milestones are 25, 50, 75 and 100% of its amount; each is news for a week after a recorded balance first reached it, and only the highest it's at shows. 100% is "goal reached". A dip is never news. |
+| `refine/home.py` | Which one thing Home says: the design's seven rules, plus progress, top to bottom, first match wins (getting started, goal reached, progress, heavier month, goal close, saved first, not yet, steady). A one-time goal's progress marks are 25, 50, 75 and 100% of its amount; each is news for a week after a recorded balance first reached it, and only the highest it's at shows. 100% is "goal reached". A dip is never news. A milestone counts as one goal (its accounts' balances added up); its own goals never make moments of their own. |
 | `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line), `words/reconcile.py` (the balance check's one line), `words/sync.py` (the one calm line when a bank hasn't updated, and SimpleFIN's note) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
 | `refine/spending.py` | One scope's money by whole month, for Goose's summaries: total, average, highest and lowest month, and how the latest compares. A month the data starts partway through is left out. |
 | `refine/rounds.py` | Rounds for a recurring amount: the calendar-aligned stretch it covers (Oct–Dec for every 3 months), spending and pace in the current round, and what each closed round of the year came to. |
-| `refine/goals.py` | Splits a goal account's balance across its goals, top first, and gives each goal its state. |
+| `refine/goals.py` | Splits a goal account's balance across its goals, top first, and gives each goal its state; adds up each milestone from its accounts. |
 | `refine/reconcile.py` | Does an account's balance add up? Its starting balance plus every row that arrived since, against the latest balance, in cents. Pure; the facts come in as arguments. |
 
 ### UI (`src/blitzave/web/`)
@@ -294,6 +294,26 @@ sequenceDiagram
   stored as `completed_on`, and no longer shares the money).
 - **Withdrawals:** money that leaves the account lowers the balance, so it comes off
   the bottom of the line.
+
+**Milestones** (`refine/goals.milestones`, migration 013): one target, like Retirement
+$1.2M, that owns whole goal accounts (a 401k, an IRA). Each account holds one critical
+goal with `milestone_id` set, its child, so the critical rule is unchanged.
+
+- **Its progress** is what its children hold together, each child its account's
+  whole balance, against the milestone's own amount. It can pass 100%.
+- **A child's own amount is optional.** It's there to help balance the accounts. Without
+  one, the child has no `to_go_cents` or `saved_percent`, and its state is `backlog`
+  (nothing there) or `in_progress`.
+- **`GET /api/goals` adds `milestones`**: each open one with its figures, its pace line
+  and its `accounts` (account, balance, and the child's own amount and percent). An empty
+  milestone is listed too. Its children still appear in `accounts`, one per account.
+- **Counted once.** Home, trajectories and "goals underway" count a milestone as one
+  goal and skip its children. A child with no amount is never asked "was that the goal?".
+- **Joining and leaving.** `PATCH /api/categories/{id}` with `milestone_id` attaches a
+  critical goal or (null) detaches it. Switching a child to regular takes it out of
+  its milestone. Either way it needs an amount of its own, or it's a 422.
+- **Completing a milestone** completes its open goals the same day. **Deleting one** is
+  refused while any goal belongs to it.
 
 **"Was that the PS5?"** (`refine/goals.goal_questions`):
 
@@ -495,12 +515,12 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/accounts` | Accounts with type, job and latest balance; `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null) and `note` (the line, when there's a problem); and `reconciliation` (null until a sync starts the check). |
 | PATCH | `/accounts/{id}` | Corrects type and job. 409 if the account holds goals. Returns the account in the same shape as `GET`. |
 | GET | `/categories` | Every category with its plan and goal fields. |
-| POST | `/categories` | Creates a category; with `goal_level` and `account_id`, a goal. |
+| POST | `/categories` | Creates a category; with `goal_level` and `account_id`, a goal (with `milestone_id`, one that belongs to a milestone and may have no amount); with `is_milestone: true`, a milestone. |
 | GET | `/categories/summary` | Totals per category for a date range, with monthly pace, and `rounds` for recurring expense budgets (the current round and this year's closed results). |
-| PATCH | `/categories/{id}` | Edits name, kind, plan, goal home, or `completed_on`. |
-| DELETE | `/categories/{id}` | Deletes it. 409 while transactions use it. |
+| PATCH | `/categories/{id}` | Edits name, kind, plan, goal home, `completed_on`, `is_milestone`, or `milestone_id` (a critical goal joins a milestone; null leaves it). Completing a milestone completes its goals. |
+| DELETE | `/categories/{id}` | Deletes it. 409 while transactions use it, or while goals belong to a milestone. |
 | GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), and three figures (spent so far, set aside this month, goals underway), plus `sync_note`: the one line about banks that didn't update, or SimpleFIN's note when it named no bank, or null. Read-only. |
-| GET | `/goals` | Goal accounts with their goals filled in line (each with a `pace_line`), the total, completed goals, and any "was that the goal?" questions. |
+| GET | `/goals` | Goal accounts with their goals filled in line (each with a `pace_line`), the total, open `milestones` with their accounts, completed goals and milestones, and any "was that the goal?" questions. |
 | PUT | `/accounts/{id}/goal-order` | Reorders an account's goals; returns the new split. |
 | POST | `/goals/questions/{transaction_id}` | Answers a question: `bought` completes the goal on the day the money left; `other` only records it. Never asked again. |
 | GET | `/export` | Every table as one JSON file (a download). No credential, no connection hash. |
