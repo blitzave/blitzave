@@ -13,7 +13,8 @@ class DuplicateCategoryError(Exception):
 
 
 class CategoryInUseError(Exception):
-    """The category is referenced by at least one transaction's split map."""
+    """The category is referenced by at least one transaction's split map,
+    or it's a milestone that goals still belong to."""
 
 
 class UnknownAccountError(Exception):
@@ -45,26 +46,38 @@ NO_PLAN = dict.fromkeys(PLAN_FIELDS)
 #   regular   shares one; the account's money fills goals in fill_order
 # completed_on marks a goal that's been bought. Outside this module,
 # account_id is the account's public id (SimpleFIN's), never the row id.
-GOAL_FIELDS = ("goal_level", "account_id", "fill_order", "completed_on")
+# milestone_id is the milestone a critical goal belongs to (migration 013),
+# or None.
+GOAL_FIELDS = ("goal_level", "account_id", "fill_order", "completed_on", "milestone_id")
 NO_GOAL = dict.fromkeys(GOAL_FIELDS)
 
-# The messages migration 009's triggers raise.
+# The messages migration 009's and 013's triggers raise.
 _GOAL_RULES = (
     "a goal is a savings category",
     "goals live only in targeted savings accounts",
     "a critical goal needs a targeted savings account to itself",
+    "a milestone is a savings category",
+    "only a critical goal can belong to a milestone",
+    "a goal can belong only to an open milestone",
+    "this milestone holds goal accounts",
+    "complete a milestone's goals",
 )
 
 _SELECT = (
     "SELECT c.id, c.name, c.kind, "
     + ", ".join(f"c.{f}" for f in PLAN_FIELDS)
-    + ", c.goal_level, a.external_id, c.fill_order, c.completed_on, c.plan_set_on"
+    + ", c.goal_level, a.external_id, c.fill_order, c.completed_on, c.milestone_id,"
+    " c.plan_set_on, c.is_milestone"
     " FROM categories c LEFT JOIN accounts a ON a.id = c.account_id"
 )
 
 
 def _row_to_dict(row: tuple) -> dict:
-    return dict(zip(("id", "name", "kind", *PLAN_FIELDS, *GOAL_FIELDS, "plan_set_on"), row))
+    category = dict(
+        zip(("id", "name", "kind", *PLAN_FIELDS, *GOAL_FIELDS, "plan_set_on", "is_milestone"), row)
+    )
+    category["is_milestone"] = bool(category["is_milestone"])
+    return category
 
 
 def _is_duplicate_name(error: sqlite3.IntegrityError) -> bool:
@@ -136,10 +149,12 @@ def create_category(
     kind: str,
     plan: dict | None = None,
     goal: dict | None = None,
+    is_milestone: bool = False,
 ) -> dict:
     """plan holds every key in PLAN_FIELDS; None means no amount. goal holds
-    goal_level and account_id; None means it isn't a goal. A new goal joins
-    the end of its account's line."""
+    goal_level, account_id and milestone_id; None means it isn't a goal. A
+    new goal joins the end of its account's line. is_milestone makes it a
+    milestone (migration 013): a target whose accounts are its goals."""
     plan = plan or NO_PLAN
     columns = dict(NO_GOAL)
     if goal is not None:
@@ -148,17 +163,19 @@ def create_category(
             goal_level=goal["goal_level"],
             account_id=account,
             fill_order=_end_of_line(conn, account, None),
+            milestone_id=goal.get("milestone_id"),  # None: not in a milestone
         )
+    names = ("user_id", "name", "kind", *PLAN_FIELDS, *GOAL_FIELDS, "plan_set_on", "is_milestone")
     try:
         cursor = conn.execute(
-            "INSERT INTO categories (user_id, name, kind, "
-            + ", ".join(PLAN_FIELDS + GOAL_FIELDS)
-            + ", plan_set_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            f"INSERT INTO categories ({', '.join(names)})"
+            f" VALUES ({', '.join('?' for _ in names)})",
             (
                 user_id, name, kind,
                 *(plan[f] for f in PLAN_FIELDS),
                 *(columns[f] for f in GOAL_FIELDS),
                 _plan_set_on(plan),
+                int(is_milestone),
             ),
         )
     except sqlite3.IntegrityError as e:
@@ -175,20 +192,26 @@ def update_category(
     *,
     plan: dict | None = None,
     goal: dict | None = None,
+    is_milestone: bool | None = None,
 ) -> dict:
     """None leaves a field as it is. A plan replaces all of PLAN_FIELDS at
     once, so the amount and its schedule can never disagree.
 
-    goal is the whole goal as it should be: goal_level, account_id and
-    completed_on (account_id None: no longer a goal). Its place in line is
-    kept while it stays in the same account; a goal that moves, or comes back
-    from completed, joins the end of the line."""
+    goal is the whole goal as it should be: goal_level, account_id,
+    completed_on and milestone_id (account_id None: no longer a goal). Its
+    place in line is kept while it stays in the same account; a goal that
+    moves, or comes back from completed, joins the end of the line.
+
+    Completing a milestone completes its open goals the same day, in the
+    same transaction (maintainer default, 2026-12-02, unconfirmed)."""
     current = get_category(conn, category_id)
     values = {
         "name": name if name is not None else current["name"],
         "kind": kind if kind is not None else current["kind"],
         **(plan if plan is not None else {f: current[f] for f in PLAN_FIELDS}),
     }
+    if is_milestone is not None:
+        values["is_milestone"] = int(is_milestone)
     # A changed plan starts its rounds again (migration 010).
     if plan is not None and any(plan[f] != current[f] for f in PLAN_FIELDS):
         values["plan_set_on"] = _plan_set_on(plan)
@@ -209,8 +232,20 @@ def update_category(
                     else _end_of_line(conn, account, category_id)
                 ),
                 completed_on=goal["completed_on"],
+                milestone_id=goal.get("milestone_id"),  # None: not in a milestone
             )
+    completing_milestone = (
+        current["is_milestone"]
+        and current["completed_on"] is None
+        and values.get("completed_on") is not None
+    )
     try:
+        if completing_milestone:
+            conn.execute(
+                "UPDATE categories SET completed_on = ?"
+                " WHERE milestone_id = ? AND completed_on IS NULL",
+                (values["completed_on"], category_id),
+            )
         conn.execute(
             "UPDATE categories SET "
             + ", ".join(f"{column} = ?" for column in values)
@@ -218,6 +253,7 @@ def update_category(
             (*values.values(), category_id),
         )
     except sqlite3.IntegrityError as e:
+        conn.rollback()  # the milestone's goals stay open if it doesn't complete
         _raise_refused(e, values["name"])
     conn.commit()
     return get_category(conn, category_id)
@@ -329,6 +365,15 @@ def delete_category(conn: sqlite3.Connection, category_id: int) -> None:
     if in_use is not None:
         raise CategoryInUseError(
             "this category is still used by transactions — recategorize them first"
+        )
+    # Refused while any goal belongs to it, open or completed (maintainer
+    # default, 2026-12-02, unconfirmed). Migration 013's trigger refuses it too.
+    holds_goals = conn.execute(
+        "SELECT 1 FROM categories WHERE milestone_id = ? LIMIT 1", (category_id,)
+    ).fetchone()
+    if holds_goals is not None:
+        raise CategoryInUseError(
+            "this milestone holds goal accounts; move or remove them first"
         )
 
     conn.execute("DELETE FROM categories WHERE id = ?", (category_id,))

@@ -118,7 +118,7 @@ def test_an_export_from_another_version_is_refused(tmp_path, monkeypatch):
     with _client(tmp_path, monkeypatch, "old") as old:
         _fill(old)
         document = old.get("/api/export").json()
-    document["schema_version"] -= 1
+    document["schema_version"] += 1  # from a newer BlitZave
     with _client(tmp_path, monkeypatch, "new") as new:
         refused = new.post("/api/import", json=document)
         assert refused.status_code == 422

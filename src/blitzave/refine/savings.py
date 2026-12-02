@@ -20,6 +20,8 @@ from datetime import date
 from math import ceil
 from statistics import median
 
+from blitzave.refine.goals import in_milestone
+
 # Credits with these words in the description are interest, not saving.
 INTEREST_WORDS = ("interest", "dividend")
 
@@ -224,48 +226,79 @@ def _arrival(need: int, rate: int | None, now: str) -> str | None:
     return add_months(now, ceil(need / rate))
 
 
+def _trajectory(need: int, pace: dict, target_on: str | None, today: date) -> dict:
+    """When `need` more cents arrive at the pace given, as a range, and what
+    a month would take to make the target date."""
+    avg3, avg6 = pace["avg3_cents"], pace["avg6_cents"]
+    paces = [p for p in (avg3, avg6) if p is not None]
+    fast = max(paces) if paces else None
+    slow = min(paces) if paces else None
+    now = month_key(today)
+
+    target_month = target_on[:7] if target_on else None
+    soonest, latest = _arrival(need, fast, now), _arrival(need, slow, now)
+    months_left = (
+        (int(target_month[:4]) * 12 + int(target_month[5:]))
+        - (today.year * 12 + today.month)
+        if target_month
+        else 0
+    )
+    return {
+        "need_cents": max(need, 0),
+        # What a month would take to make the target date, when there is one.
+        "per_month_for_target_cents": (
+            ceil(need / months_left) if need > 0 and months_left > 0 else None
+        ),
+        "rate_cents": avg3 if avg3 is not None else avg6,
+        "eta_from": soonest,
+        "eta_to": latest,
+        "history_months": pace["months"],
+        "target_month": target_month,
+        # On pace: even the slower end lands by the target month.
+        "on_pace": bool(target_month and latest and latest <= target_month),
+    }
+
+
 def goal_trajectories(home: dict, pace: dict, today: date) -> dict[int, dict]:
     """When each of an account's active goals gets there, by goal id.
 
     home: one account from refine.goals.savings_by_account. A shared
     account's money fills its goals top first, so a goal arrives once the
-    balance covers it and every goal above it."""
-    avg3, avg6 = pace["avg3_cents"], pace["avg6_cents"]
-    paces = [p for p in (avg3, avg6) if p is not None]
-    fast = max(paces) if paces else None
-    slow = min(paces) if paces else None
+    balance covers it and every goal above it. A goal that belongs to a
+    milestone has none of its own: its milestone's is the one that counts
+    (milestone_trajectories)."""
     balance = max(home["balance_cents"] or 0, 0)
-    now = month_key(today)
-
     facts = {}
     covered = 0
     for goal in home["goals"]:
+        if in_milestone(goal):
+            continue
         if goal["goal_level"] == "critical":
             need = goal["budget_cents"] - balance
         else:
             covered += goal["budget_cents"]
             need = covered - balance
+        facts[goal["id"]] = _trajectory(need, pace, goal.get("target_on"), today)
+    return facts
 
-        target_month = goal["target_on"][:7] if goal.get("target_on") else None
-        soonest, latest = _arrival(need, fast, now), _arrival(need, slow, now)
-        months_left = (
-            (int(target_month[:4]) * 12 + int(target_month[5:]))
-            - (today.year * 12 + today.month)
-            if target_month
-            else 0
-        )
-        facts[goal["id"]] = {
-            "need_cents": max(need, 0),
-            # What a month would take to make the target date, when there is one.
-            "per_month_for_target_cents": (
-                ceil(need / months_left) if need > 0 and months_left > 0 else None
-            ),
-            "rate_cents": avg3 if avg3 is not None else avg6,
-            "eta_from": soonest,
-            "eta_to": latest,
-            "history_months": pace["months"],
-            "target_month": target_month,
-            # On pace: even the slower end lands by the target month.
-            "on_pace": bool(target_month and latest and latest <= target_month),
+
+def milestone_trajectories(milestones: list[dict], paces: dict[str, dict],
+                           today: date) -> dict[int, dict]:
+    """When each milestone gets there, by milestone id: what it still needs,
+    at the pace of all its accounts together.
+
+    paces: account_pace for each account, by account id. An account with no
+    pace yet adds nothing to the sum; with none at all, there's no date."""
+    facts = {}
+    for milestone in milestones:
+        own = [paces[a["account_id"]] for a in milestone["accounts"] if a["account_id"] in paces]
+        avg3 = [p["avg3_cents"] for p in own if p["avg3_cents"] is not None]
+        avg6 = [p["avg6_cents"] for p in own if p["avg6_cents"] is not None]
+        pace = {
+            "avg3_cents": sum(avg3) if avg3 else None,
+            "avg6_cents": sum(avg6) if avg6 else None,
+            "months": max((p["months"] for p in own), default=0),
         }
+        need = milestone["budget_cents"] - milestone["saved_cents"]
+        facts[milestone["id"]] = _trajectory(need, pace, milestone.get("target_on"), today)
     return facts

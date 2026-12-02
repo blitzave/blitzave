@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave import assistant, jobs
+from blitzave import assistant, demo, jobs
 from blitzave.__main__ import URL, create_app
 from blitzave.refine.reconcile import reconcile
 from blitzave.sources.base import AccountRow, BalanceRow, Fetched, TxRow
@@ -394,7 +394,7 @@ def test_every_demo_account_adds_up(tmp_path, monkeypatch):
 
     rows = _client().get("/api/accounts").json()
 
-    assert len(rows) == 6
+    assert len(rows) == len(demo.ACCOUNTS)
     for row in rows:
         assert row["reconciliation"]["status"] == "matches"
         assert not assistant.NOT_ALLY.search(row["reconciliation"]["sentence"])

@@ -87,7 +87,7 @@ def test_migration_012_turns_each_old_split_into_cents_by_the_rule(tmp_path):
         assert dict(conn.execute("SELECT external_id, categories_set_by FROM transactions")) == (
             set_by_before
         )
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 12
+        assert conn.execute("PRAGMA user_version").fetchone()[0] >= 12
         triggers = {r[0] for r in conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'transactions_split_%'"
         )}

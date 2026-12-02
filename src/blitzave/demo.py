@@ -74,6 +74,8 @@ CHK, BUF, EMG, GOALS, NORTH, CEDAR = (
     "demo-cc-9012",
     "demo-cc-5560",
 )
+# Two retirement accounts, both owned by the Retirement milestone.
+K401, IRA = "demo-ret-2208", "demo-ira-5519"
 ACCOUNTS = [
     AccountRow(
         CHK,
@@ -108,6 +110,22 @@ ACCOUNTS = [
         meta={"name": "Goals Savings ...7742", "account_number_source": "name"},
     ),
     AccountRow(
+        K401,
+        "asset",
+        "2208",
+        bank_name="Summit Retirement",
+        asset_type="savings",
+        meta={"name": "Workplace 401(k) ...2208", "account_number_source": "name"},
+    ),
+    AccountRow(
+        IRA,
+        "asset",
+        "5519",
+        bank_name="Summit Retirement",
+        asset_type="savings",
+        meta={"name": "Roth IRA ...5519", "account_number_source": "name"},
+    ),
+    AccountRow(
         NORTH,
         "liability",
         "9012",
@@ -129,6 +147,8 @@ OPENING = {
     BUF: 1_200_00,
     EMG: 5_000_00,
     GOALS: 300_00,
+    K401: 58_400_00,
+    IRA: 23_750_00,
     NORTH: -1_180_00,
     CEDAR: -420_00,
 }
@@ -203,6 +223,8 @@ def build(today: date) -> Fetched:
         goals_in = GOALS_DEPOSITS[m] if m < len(GOALS_DEPOSITS) else 700_00
         move(d(1), goals_in, CHK, "Everyday Checking ...4821", GOALS, "Goals Savings ...7742")
         move(d(15), 300_00, CHK, "Everyday Checking ...4821", BUF, "Bills Savings ...3307")
+        # The 401(k) contribution comes out of the paycheck before it lands.
+        tx(K401, d(1), 900_00, "EMPLOYEE 401K CONTRIBUTION")
         tx(CHK, d(3), -1_650_00, "MAPLE COURT APTS RENT")
 
         # Bills, from the buffer.
@@ -288,6 +310,8 @@ def build(today: date) -> Fetched:
     ]
     balances.insert(0, BalanceRow(GOALS, start.isoformat(), OPENING[GOALS]))
     balances.insert(0, BalanceRow(EMG, start.isoformat(), OPENING[EMG]))
+    for account in (K401, IRA):
+        balances.insert(0, BalanceRow(account, start.isoformat(), OPENING[account]))
     return Fetched(accounts=ACCOUNTS, transactions=txs, balances=balances)
 
 
@@ -338,7 +362,7 @@ def set_up() -> None:
                 )
             return response.json() if response.content else None
 
-        for account in (EMG, GOALS):
+        for account in (EMG, GOALS, K401, IRA):
             ok(
                 client.patch(
                     f"/api/accounts/{account}",
@@ -405,6 +429,34 @@ def set_up() -> None:
             client.patch(
                 f"/api/categories/{coat['id']}",
                 json={"completed_on": (today - timedelta(days=50)).isoformat()},
+            )
+        )
+
+        # A milestone that owns two accounts: the 401(k) has an amount of its
+        # own, the IRA leaves it to the milestone.
+        retirement = ok(
+            client.post(
+                "/api/categories",
+                json={
+                    "name": "Retirement",
+                    "kind": "savings",
+                    "budget_amount": "1200000",
+                    "schedule": "once",
+                    "is_milestone": True,
+                },
+            )
+        )
+        goal("Workplace 401(k)", "900000", "critical", K401, milestone_id=retirement["id"])
+        ok(
+            client.post(
+                "/api/categories",
+                json={
+                    "name": "Roth IRA",
+                    "kind": "savings",
+                    "goal_level": "critical",
+                    "account_id": IRA,
+                    "milestone_id": retirement["id"],
+                },
             )
         )
 
