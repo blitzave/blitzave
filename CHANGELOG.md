@@ -19,6 +19,17 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   includes the sync BlitZave runs as it starts. Home says "Everything's synced
   and up to date" only when the last sync finished today and every account
   came back.
+- **Milestones: one big target, spread across accounts.** An emergency fund of
+  $30,000, with goal accounts at two banks both counting toward it. A milestone has
+  its own page: one bar made of its accounts, then each account's balance, its
+  part of what's saved, and how far it is toward the aim you gave it. Aims are
+  optional and only help you balance the accounts; the milestone's target is
+  what counts. This update changes how your database is laid out, so BlitZave
+  saves a safety copy in `~/BlitZave/backups/` first.
+- **Your names for your accounts.** Rename an account from its card's menu or
+  its page. Your name leads on every page, and SimpleFIN's ("Chase (1234)")
+  stays beside it, so you always know which bank and account it is. Clear your
+  name to go back to SimpleFIN's. A sync never changes it.
 - **Does it add up?** Each account's page now says, under its balance, whether
   the transactions BlitZave has add up to what your bank reports ("Savings
   matches what the bank reports."). When they don't, one calm line says by how
@@ -37,6 +48,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   is laid out, so BlitZave saves a safety copy in `~/BlitZave/backups/` first;
   the splits you already have are worked out the same way. An export from an
   older version won't load into this one.
+- **Dates a goal can't have.** A goal with only pennies coming in could keep
+  Savings and Home from loading, because its date was thousands of years away.
+  Now nothing more than 50 years off gets a date: the goal says what's going in
+  instead. And after three quiet months, a goal's pace line said "$0.00 a
+  month" beside a date; it now gives the pace that date comes from.
 
 ### Good to know
 

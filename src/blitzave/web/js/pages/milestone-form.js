@@ -1,7 +1,7 @@
-// BlitZave — a milestone, new (#/savings/new?kind=milestone) or existing
-// (#/savings/:id). One big target, like Retirement, that owns whole goal
-// accounts. The form is small on purpose: a name, a target, an optional
-// date. Its accounts are added from here and shown on Savings.
+// BlitZave — a milestone's form: new (#/savings/new?kind=milestone) or
+// existing (#/savings/:id?edit=1). One big target, like Retirement, that owns
+// whole goal accounts. The form is small on purpose: a name, a target, an
+// optional date. Its accounts live on its own page (milestone-detail.js).
 //
 // Money is never computed here: the target goes to the engine as typed and
 // every figure shown is a *_display string from GET /api/goals. The engine's
@@ -9,15 +9,7 @@
 
 import * as api from "../api.js?v=goals";
 import { navigate } from "../router.js";
-
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+import { backLinkMarkup, escapeHtml } from "../components/goal-parts.js";
 
 function isoDate(d) {
   const pad = (n) => String(n).padStart(2, "0");
@@ -56,8 +48,9 @@ function friendlyError(err) {
   return text || "Couldn't save that. Try again.";
 }
 
-export function renderMilestoneForm(root, view, milestone) {
+export function renderMilestoneForm(root, milestone) {
   const editing = milestone !== null;
+  const backTo = editing ? `/savings/${milestone.id}` : "/savings";
   const state = {
     name: editing ? milestone.name : "",
     amount: editing ? String(milestone.budget_display || "").replace(/^\$/, "") : "",
@@ -70,17 +63,17 @@ export function renderMilestoneForm(root, view, milestone) {
   function draw() {
     const canSave = !saving && state.name.trim() && state.amount.trim() && (state.noDate || state.target);
     const focusedId = document.activeElement && document.activeElement.id;
-    const accounts = editing ? milestone.accounts : [];
     root.innerHTML = `
       <div class="goal-form-page">
+        ${backLinkMarkup(`#${backTo}`, editing ? milestone.name : "Savings")}
         <header class="savings-intro">
           <p class="eyebrow">${editing ? "Milestone" : "New milestone"}</p>
-          <h1 class="savings-intro-title">${editing ? escapeHtml(milestone.name) : "One big target, spread across accounts"}</h1>
-          <p class="savings-intro-lede u-tabular">${
+          <h1 class="savings-intro-title">${editing ? `Edit ${escapeHtml(milestone.name)}` : "One big target, spread across accounts"}</h1>
+          ${
             editing
-              ? `${escapeHtml(milestone.saved_display)} of ${escapeHtml(milestone.budget_display)} so far.`
-              : "Like retirement: a 401(k) and an IRA working toward one number. Set the target here, then add the accounts that count toward it."
-          }</p>
+              ? ""
+              : `<p class="savings-intro-lede">Like retirement: a 401(k) and an IRA working toward one number. Set the target here, then add the accounts that count toward it.</p>`
+          }
         </header>
 
         <form class="goal-form card" novalidate>
@@ -112,31 +105,6 @@ export function renderMilestoneForm(root, view, milestone) {
             </label>
           </fieldset>
 
-          ${
-            editing
-              ? `<fieldset class="goal-form-group">
-                  <legend class="field-label">Its accounts</legend>
-                  ${
-                    accounts.length
-                      ? `<ul class="goal-form-owned">${accounts
-                          .map(
-                            (a) => `<li class="goal-milestone-row">
-                              <span class="goal-milestone-row-text">
-                                <a class="goal-row-name" href="#/savings/${a.goal_id}">${escapeHtml(a.account_name)}</a>
-                                ${a.budget_display ? `<span class="goal-milestone-aim u-tabular">Your aim for this account: ${escapeHtml(a.budget_display)}</span>` : ""}
-                              </span>
-                              <span class="goal-milestone-balance u-tabular">${escapeHtml(a.balance_display)}</span>
-                            </li>`
-                          )
-                          .join("")}</ul>
-                        <p class="field-hint">Open an account to change its aim, or to move it out of this milestone.</p>`
-                      : `<p class="field-hint">No accounts yet.</p>`
-                  }
-                  <a class="link" id="milestone-add" href="#/savings/new?milestone=${milestone.id}">Add an account</a>
-                </fieldset>`
-              : ""
-          }
-
           ${error ? `<p class="field-error goal-form-error" role="alert">${escapeHtml(error)}</p>` : ""}
 
           <div class="goal-form-actions">
@@ -149,7 +117,7 @@ export function renderMilestoneForm(root, view, milestone) {
                 : "<span></span>"
             }
             <div class="goal-form-primary">
-              <a class="btn btn-quiet" href="#/savings">Cancel</a>
+              <a class="btn btn-quiet" href="#${backTo}">Cancel</a>
               <button type="submit" class="btn btn-primary" id="milestone-save" ${canSave ? "" : "disabled"}>
                 ${saving ? "Saving…" : editing ? "Save changes" : "Save milestone"}
               </button>
@@ -206,10 +174,10 @@ export function renderMilestoneForm(root, view, milestone) {
       if (editing) {
         await api.updateCategory(milestone.id, { name: state.name.trim(), ...plan });
         showToast(`${state.name.trim()} is saved.`);
-        navigate("/savings");
+        navigate(backTo);
       } else {
         const made = await api.createCategory(state.name.trim(), "savings", { ...plan, is_milestone: true });
-        showToast(`${state.name.trim()} is ready. Add the accounts that count toward it.`);
+        showToast(`${state.name.trim()} is saved.`);
         navigate(`/savings/${made.id}`);
       }
     } catch (err) {

@@ -19,6 +19,7 @@
 // Keep the adjustment API separate from a pre-adjustments client that the
 // shell may already have loaded before this lazy-loaded component.
 import * as api from "../api.js?adjustments=1";
+import { accountLabel as labelFor } from "./account-name.js";
 
 const PAGE_SIZE = 50;
 const AVATAR_TINTS = 6; // matches the .txn-avatar-0 … -5 classes in transactions.css
@@ -298,13 +299,11 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
     return a.name.localeCompare(b.name);
   }
 
-  // Rows and transfer candidates carry the account's raw display_name; show
-  // its friendly name and last four digits when the accounts list knows them.
+  // Rows and transfer candidates carry the account's raw display_name; say
+  // the account by its name when the accounts list knows it.
   function accountLabel(displayName) {
     const match = accounts.find((a) => a.display_name === displayName);
-    const name = (match && match.name) || displayName || "";
-    const lastFour = match && match.account_number;
-    return lastFour && !name.includes(lastFour) ? `${name} · •••• ${lastFour}` : name;
+    return match ? labelFor(match) : displayName || "";
   }
 
   function optionHtml(id, label, selected) {
@@ -321,7 +320,7 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
       : `
         <select class="select txn-account-filter" aria-label="Filter by account">
           <option value="">All accounts</option>
-          ${accounts.slice().sort(byName).map((a) => optionHtml(a.id, a.name || a.display_name, state.accountId)).join("")}
+          ${accounts.slice().sort(byName).map((a) => optionHtml(a.id, labelFor(a), state.accountId)).join("")}
         </select>
       `;
 
