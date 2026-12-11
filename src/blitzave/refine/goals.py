@@ -24,7 +24,11 @@ A goal's state is a fact, never a grade:
   completed    bought (completed_on is stored); it no longer shares the money
 """
 
-ACCOUNT_FIELDS = ("id", "name", "bank_name", "account_number", "balance_cents", "balance_as_of")
+from blitzave.refine.splits import percents
+
+ACCOUNT_FIELDS = (
+    "id", "name", "simplefin_name", "bank_name", "account_number", "balance_cents", "balance_as_of"
+)
 
 
 def in_milestone(goal: dict) -> bool:
@@ -75,8 +79,9 @@ def milestones(categories: list[dict], homes: list[dict]) -> list[dict]:
     one (no accounts yet) is listed too, with nothing saved.
 
     homes: the accounts savings_by_account lines up, each child goal already
-    filled. Each milestone lists its accounts: the account, its balance, and
-    the child's own amount and percent when it has one."""
+    filled. Each milestone lists its accounts: the account, its balance, how
+    far the child is toward its own amount when it has one, and share_percent,
+    its part of what the milestone holds (whole percents that add up to 100)."""
     children = [
         (home, goal) for home in homes for goal in home["goals"] if in_milestone(goal)
     ]
@@ -90,14 +95,21 @@ def milestones(categories: list[dict], homes: list[dict]) -> list[dict]:
                 "goal_name": goal["name"],
                 "account_id": home["id"],
                 "account_name": home["name"],
+                "simplefin_name": home["simplefin_name"],
+                "bank_name": home["bank_name"],
                 "balance_cents": home["balance_cents"],
                 "saved_cents": goal["saved_cents"],
                 "budget_cents": goal["budget_cents"],
+                "to_go_cents": goal["to_go_cents"],
                 "saved_percent": goal["saved_percent"],
+                "state": goal["state"],
             }
             for home, goal in children
             if goal["milestone_id"] == milestone["id"]
         ]
+        shares = percents({account["goal_id"]: account["saved_cents"] for account in accounts})
+        for account in accounts:
+            account["share_percent"] = shares[account["goal_id"]]
         saved = sum(account["saved_cents"] for account in accounts)
         found.append(
             {

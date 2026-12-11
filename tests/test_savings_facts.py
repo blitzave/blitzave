@@ -148,6 +148,26 @@ def test_zero_savings_gives_no_date_rather_than_never():
     assert facts["need_cents"] == 20000
 
 
+def test_a_date_past_a_lifetime_isnt_given():
+    def arrival(need, rate):
+        pace = {"avg3_cents": rate, "avg6_cents": rate, "months": 6}
+        home = _home(0, [_goal(1, need, "critical")])
+        return goal_trajectories(home, pace, TODAY)[1]["eta_from"]
+
+    assert arrival(60000, 100) == add_months("2026-11", 600)  # fifty years, to the month
+    assert arrival(60001, 100) is None
+    assert arrival(111065000, 90000) is None  # was "around November 2129"
+    assert arrival(111065000, 33) is None  # was past the year 9999
+
+
+def test_after_a_quiet_quarter_the_pace_quoted_is_the_one_the_date_comes_from():
+    for recent in (0, -5000):  # nothing went in, or a little came out
+        pace = {"avg3_cents": recent, "avg6_cents": 20000, "months": 6}
+        facts = goal_trajectories(_home(0, [_goal(1, 400000)]), pace, TODAY)[1]
+        assert (facts["rate_cents"], facts["eta_from"], facts["eta_to"]) == (
+            20000, "2028-07", None)
+
+
 def test_a_shared_account_fills_its_line_in_order():
     flows = monthly_flows([_in(f"2026-{m:02d}-01", 10000) for m in range(5, 11)])
     pace = account_pace(flows, "ALLY", TODAY, FIRST)

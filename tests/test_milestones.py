@@ -11,8 +11,13 @@ from fastapi.testclient import TestClient
 from blitzave.__main__ import URL, create_app
 from blitzave.refine.goals import fill, goal_questions, milestones, savings_by_account
 from blitzave.refine.home import newly_reached, pick
-from blitzave.refine.savings import goal_trajectories, milestone_trajectories
-from blitzave.sources.base import AccountRow, BalanceRow
+from blitzave.refine.savings import (
+    add_months,
+    goal_trajectories,
+    milestone_trajectories,
+    month_key,
+)
+from blitzave.sources.base import AccountRow, BalanceRow, TxRow
 from blitzave.store import categories, db, export, ingest, users
 
 TODAY = date(2026, 12, 2)
@@ -129,7 +134,8 @@ def _child(goal_id, name, account, amount=None, milestone=10):
 
 
 def _account(account_id, balance):
-    return {"id": account_id, "name": f"Account {account_id}", "bank_name": "Ally",
+    return {"id": account_id, "name": f"Account {account_id}",
+            "simplefin_name": f"Savings {account_id}", "bank_name": "Ally",
             "account_number": "0000", "asset_type": "targeted", "balance_cents": balance,
             "balance_as_of": "2026-12-01", "account_type": "asset"}
 
@@ -170,6 +176,28 @@ def test_a_milestone_adds_up_its_accounts_even_past_its_target():
         0, "backlog", [])
     # The accounts list is as it always was: each child alone in its account.
     assert [len(a["goals"]) for a in view["accounts"]] == [1, 1, 0]
+
+
+def test_each_account_in_a_milestone_has_its_own_progress():
+    accounts = [_account("A1", 80000), _account("A2", 45000), _account("A3", 0)]
+    cats = [
+        _milestone(),
+        _child(1, "401k", "A1", amount=60000),  # past its own amount
+        _child(2, "IRA", "A2", amount=90000),
+        _child(3, "HSA", "A3"),  # no amount: the milestone's is what counts
+    ]
+    [m] = savings_by_account(accounts, cats)["milestones"]
+    assert [(a["goal_name"], a["state"], a["saved_percent"], a["to_go_cents"], a["share_percent"])
+            for a in m["accounts"]] == [
+        ("401k", "done", 133.3, 0, 64),
+        ("IRA", "in_progress", 50.0, 45000, 36),
+        ("HSA", "backlog", None, None, 0),
+    ]
+    assert (m["accounts"][0]["account_name"], m["accounts"][0]["simplefin_name"]) == (
+        "Account A1", "Savings A1")
+    # Nothing in any of them: no share to speak of, and nothing divides by zero.
+    [empty] = savings_by_account([_account("A1", 0), _account("A2", None)], cats[:3])["milestones"]
+    assert [a["share_percent"] for a in empty["accounts"]] == [0, 0]
 
 
 def test_a_milestones_pace_is_all_its_accounts_together():
@@ -388,6 +416,50 @@ def test_a_milestone_through_the_api(client):
         ("Retirement", "2026-12-01"), ("401k", "2026-12-01")}
     # Its goal can't come back while the milestone is completed.
     assert client.patch(f"/api/categories/{child}", json={"completed_on": None}).status_code == 409
+
+
+def test_a_milestone_calls_its_accounts_what_the_user_does(client):
+    home = _targeted(client, "ACT-a", "1111", 100000)
+    m = _new(client, "Retirement", budget_amount="5000", schedule="once", is_milestone=True)
+    _new(client, "401k", goal_level="critical", account_id=home, milestone_id=m,
+         budget_amount="4000", schedule="once")
+    assert client.patch(f"/api/accounts/{home}", json={"name": "Old job"}).status_code == 200
+
+    def account():
+        return _goals(client)["milestones"][0]["accounts"][0]
+
+    assert (account()["account_name"], account()["simplefin_name"], account()["bank_name"]) == (
+        "Old job", "Savings 1111", "Ally")
+    assert (account()["saved_display"], account()["budget_display"], account()["to_go_display"]) == (
+        "$1,000.00", "$4,000.00", "$3,000.00")
+    # It holds a goal, so its job can't change. Refused whole: the name stays too.
+    refused = client.patch(f"/api/accounts/{home}", json={
+        "name": "Spending", "account_type": "asset", "asset_type": "checking"})
+    assert (refused.status_code, account()["account_name"]) == (409, "Old job")
+
+
+def test_a_pace_of_pennies_never_breaks_savings_or_home(client):
+    """33 cents a month toward $1,200,000 lands around the year 300,000. The
+    date overflowed month_name, so Savings and Home both answered 500."""
+    home = _targeted(client, "ACT-a", "1111", 8935000)
+    m = _new(client, "Retirement", budget_amount="1200000", schedule="once", is_milestone=True)
+    _new(client, "401k", goal_level="critical", account_id=home, milestone_id=m)
+    last_month = add_months(month_key(date.today()), -1)
+    conn = db.connect()
+    try:
+        user_id = users.get_or_create_user(conn)
+        row_id = conn.execute("SELECT id FROM accounts WHERE external_id = ?", (home,)).fetchone()[0]
+        for tx_id, day, cents in (
+            ("T0", f"{add_months(month_key(date.today()), -4)}-01", 1),
+            ("T1", f"{last_month}-01", 99),
+        ):
+            ingest.upsert_transaction(conn, user_id, row_id, TxRow(
+                home, tx_id, cents, "USD", "credit", day, "Transfer from Chase"))
+    finally:
+        conn.close()
+    [milestone] = _goals(client)["milestones"]
+    assert milestone["pace_line"] == "About $0.33 a month is going in."
+    assert client.get("/api/home").status_code == 200
 
 
 def test_home_counts_a_milestone_as_one_goal(client):

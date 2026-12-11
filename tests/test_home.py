@@ -255,6 +255,22 @@ def test_no_pace_is_never_never():
                     "Any amount gets it moving.")
     assert "never" not in line.lower()
     assert pace_line(_goal(2, "PS5", 300, saved=300), _trajectory(), TODAY) is None
+    # A milestone's accounts, when it has more than one.
+    two = pace_line({**goal, "accounts": [{}, {}]},
+                    _trajectory(eta_from=None, eta_to=None, rate_cents=None), TODAY)
+    assert two.startswith("Nothing has come into these accounts lately")
+    _assert_ally(line, two)
+
+
+def test_too_far_off_for_a_date_says_what_is_going_in():
+    goal = _goal(1, "Retirement", 120000000, saved=8935000)
+    far = _trajectory(eta_from=None, eta_to=None, rate_cents=90000)
+    assert pace_line(goal, far, TODAY) == "About $900.00 a month is going in."
+    dated = pace_line(goal, {**far, "target_month": "2041-12", "on_pace": False,
+                             "per_month_for_target_cents": 613620}, TODAY)
+    assert dated == ("About $900.00 a month is going in. "
+                     "About $6,136.20 a month gets it there by December 2041.")
+    _assert_ally(dated)
 
 
 # --- through the API -----------------------------------------------------------------

@@ -171,10 +171,10 @@ One row per bank account or card SimpleFIN returns that BlitZave supports.
 | `user_id` | INTEGER FK → users | |
 | `account_type` | TEXT | `asset` or `liability`. Picks which extension table the account has a row in. |
 | `account_number` | TEXT | Last 4 digits. `meta.account_number_source` says where they came from. |
-| `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.name`. |
+| `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.nickname`, or `meta.name` until there is one. |
 | `source` | TEXT | `simplefin` |
 | `external_id` | TEXT | SimpleFIN's account id: the public id. `UNIQUE (source, external_id)` |
-| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id}`, where the account's balance check starts. Set by the first sync that records the account's balance, then never moved. |
+| `meta` | TEXT JSON | `name` (SimpleFIN's name for the account, like "Chase (1234)"; never changed here), `nickname` (the user's own name for it; absent until they give one, and no sync touches it), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id}`, where the account's balance check starts. Set by the first sync that records the account's balance, then never moved. |
 
 ### `assets`
 The asset side of an account. A trigger allows a row only for an `asset` account.

@@ -115,7 +115,11 @@ ACCOUNTS = [
         "2208",
         bank_name="Summit Retirement",
         asset_type="savings",
-        meta={"name": "Workplace 401(k) ...2208", "account_number_source": "name"},
+        meta={
+            "name": "Workplace 401(k) ...2208",
+            "account_number_source": "name",
+            "nickname": "401(k) at work",  # renamed, as anyone can
+        },
     ),
     AccountRow(
         IRA,

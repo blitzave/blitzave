@@ -88,14 +88,29 @@ class SyncMonthRequest(BaseModel):
         return value
 
 
-class AccountTypeCorrection(BaseModel):
-    account_type: Literal["asset", "liability"]
+AccountName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
+class AccountUpdate(BaseModel):
+    """What the user can change about an account: its name, its type, or both."""
+
+    name: AccountName | None = None  # null: go back to SimpleFIN's name
+    account_type: Literal["asset", "liability"] | None = None
     # targeted: a savings account that holds goals (migration 009)
     asset_type: Literal["checking", "savings", "targeted"] | None = None
     liability_type: Literal["credit_card", "loan"] | None = None
 
     @model_validator(mode="after")
-    def _subtype_matches_account_type(self) -> "AccountTypeCorrection":
+    def _something_to_change(self) -> "AccountUpdate":
+        if self.account_type is None:
+            if self.asset_type is not None or self.liability_type is not None:
+                raise ValueError("asset_type and liability_type need an account_type")
+            if "name" not in self.model_fields_set:
+                raise ValueError("provide a name, an account_type, or both")
+        return self
+
+    @model_validator(mode="after")
+    def _subtype_matches_account_type(self) -> "AccountUpdate":
         if self.account_type == "asset" and self.asset_type is None:
             raise ValueError("asset_type is required when account_type is 'asset'")
         if self.account_type == "liability" and self.liability_type is None:
@@ -544,17 +559,22 @@ def list_accounts() -> list[dict]:
 
 
 @router.patch("/accounts/{account_id}")
-def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> dict:
+def update_account(account_id: str, update: AccountUpdate) -> dict:
     conn = db.connect()
     try:
         try:
-            accounts.update_account_type(
-                conn,
-                account_id,
-                correction.account_type,
-                correction.asset_type,
-                correction.liability_type,
-            )
+            # The type goes first: it can be refused, and then the name is
+            # left as it was too.
+            if update.account_type is not None:
+                accounts.update_account_type(
+                    conn,
+                    account_id,
+                    update.account_type,
+                    update.asset_type,
+                    update.liability_type,
+                )
+            if "name" in update.model_fields_set:
+                accounts.rename_account(conn, account_id, update.name)
         except accounts.AccountNotFoundError as e:
             raise HTTPException(status_code=404, detail=str(e)) from e
         except (accounts.AccountConflictError, accounts.AccountHoldsGoalsError) as e:
@@ -889,6 +909,7 @@ def _savings_with_arc(conn, today: date) -> tuple[dict, dict, dict[int, dict]]:
             account["balance_display"] = _display(account["balance_cents"])
             account["saved_display"] = format_cents(account["saved_cents"])
             account["budget_display"] = _display(account["budget_cents"])
+            account["to_go_display"] = _display(account["to_go_cents"])
     for goal in view["completed"]:
         _category_with_display(goal)
     since = (today - timedelta(days=QUESTION_WINDOW_DAYS)).isoformat()

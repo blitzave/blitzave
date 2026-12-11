@@ -216,14 +216,21 @@ def account_pace(flows: dict[str, dict], account_id: str, today: date,
     return {"avg3_cents": average(three), "avg6_cents": average(six), "months": len(six)}
 
 
+# Past this a date is arithmetic, not news: $900 a month toward a $1,200,000
+# retirement lands in 2129. So it gets no date.
+FARTHEST_ARRIVAL_MONTHS = 50 * 12
+
+
 def _arrival(need: int, rate: int | None, now: str) -> str | None:
     """The month a goal needing `need` more arrives at `rate` a month. None
-    when nothing is coming in at that pace: there's no date to give."""
+    when there's no date to give: nothing is coming in at that pace, or it's
+    more than FARTHEST_ARRIVAL_MONTHS away."""
     if need <= 0:
         return now
     if rate is None or rate <= 0:
         return None
-    return add_months(now, ceil(need / rate))
+    months = ceil(need / rate)
+    return add_months(now, months) if months <= FARTHEST_ARRIVAL_MONTHS else None
 
 
 def _trajectory(need: int, pace: dict, target_on: str | None, today: date) -> dict:
@@ -249,7 +256,9 @@ def _trajectory(need: int, pace: dict, target_on: str | None, today: date) -> di
         "per_month_for_target_cents": (
             ceil(need / months_left) if need > 0 and months_left > 0 else None
         ),
-        "rate_cents": avg3 if avg3 is not None else avg6,
+        # The pace to quote: the last 3 months', or the last 6 when nothing came
+        # in during those 3 (the date then comes from the 6).
+        "rate_cents": avg3 if avg3 is not None and avg3 > 0 else avg6,
         "eta_from": soonest,
         "eta_to": latest,
         "history_months": pace["months"],

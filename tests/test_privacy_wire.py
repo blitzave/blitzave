@@ -7,9 +7,9 @@ httpx's transport records each one and answers like the model's server
 would, so no request ever leaves the machine.
 
 The household is made up and every sensitive field holds a canary: CANARY in
-every description, merchant, bank, account name and id, account numbers 9137
-and 8264, amounts nothing else would contain, a SimpleFIN access URL and an
-API key. What may leave, and does: the question as typed, category and tag
+every description, merchant, bank, account name (SimpleFIN's and the user's
+own) and id, account numbers 9137 and 8264, amounts nothing else would
+contain, a SimpleFIN access URL and an API key. What may leave, and does: the question as typed, category and tag
 names, accounts as aliases ("A2 (credit card)"), and today's date.
 
 The last test is the positive control: an adapter that slips one description
@@ -28,7 +28,7 @@ from blitzave import assistant
 from blitzave.__main__ import URL, create_app
 from blitzave.sources import models, simplefin
 from blitzave.sources.base import AccountRow, BalanceRow, TxRow
-from blitzave.store import db, ingest, transactions, transfers, users
+from blitzave.store import accounts, db, ingest, transactions, transfers, users
 
 TODAY = date(2026, 11, 14)
 API_KEY = "sk-CANARY-not-a-real-key-0000"
@@ -145,6 +145,7 @@ def _seed(groceries_id: int) -> None:
         "CANARY-ACCT-2", "liability", "8264", issuer_name="CANARY-BANK", liability_type="credit_card",
         meta={"name": "CANARY-BANK Card (8264)"},
     ))
+    accounts.rename_account(conn, "CANARY-ACCT-2", "CANARY-NICKNAME")
     rows = [(card, "CANARY-ACCT-2", posted, cents) for posted, cents in GROCERIES + TRIP]
     rows += [(checking, "CANARY-ACCT-1", "2026-05-18", -PAYMENT), (card, "CANARY-ACCT-2", "2026-05-18", PAYMENT)]
     for n, (account_id, account, posted, cents) in enumerate(rows, start=1):
@@ -262,6 +263,7 @@ def test_nothing_but_the_question_and_labels_reaches_the_wire(household, tap):
         cards.append(card)
     assert not tap.script  # every scripted reply was asked for: each step really reached the wire
 
+    assert "CANARY-NICKNAME" in json.dumps(cards[0])  # shown here, and nowhere on the wire
     figures = shown_figures(cards)
     assert figures >= {2495_64}  # the grocery average the user saw (June to October), checked too
     assert leaks(tap.requests, configured_base_url(household), figures | set(SEEDED)) == []

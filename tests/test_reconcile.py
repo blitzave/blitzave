@@ -372,6 +372,12 @@ def test_a_correction_answers_with_the_check_too(bank):
     assert response.json()["reconciliation"]["status"] == "matches"
 
 
+def test_the_check_calls_the_account_what_the_user_does(bank):
+    _sync(bank, SYNC_A)
+    renamed = _client().patch("/api/accounts/sav", json={"name": "Rainy day"}).json()
+    assert renamed["reconciliation"]["sentence"] == "Rainy day matches what the bank reports."
+
+
 def test_the_check_survives_export_and_import(bank, tmp_path, monkeypatch):
     _sync(bank, SYNC_A)
     _sync(bank, _answer(2_455_00, "2026-11-22", T1, T2, T3))

@@ -196,6 +196,53 @@ def test_patch_account_missing_subtype_returns_422(client, monkeypatch):
     assert response.status_code == 422
 
 
+def test_patch_account_renames_it_and_null_goes_back_to_simplefins_name(client, monkeypatch):
+    _connect_and_sync(client, monkeypatch)
+    before = next(r for r in client.get("/api/accounts").json() if r["account_type"] == "asset")
+    url = f"/api/accounts/{before['id']}"
+
+    renamed = client.patch(url, json={"name": "  Everyday  "})
+    assert renamed.status_code == 200
+    # Only the name changed, here and in the balance check's sentence.
+    # SimpleFIN's is still there.
+    assert before["simplefin_name"] == before["name"]
+    sentence = before["reconciliation"]["sentence"].replace(before["name"], "Everyday")
+    assert renamed.json() == {
+        **before, "name": "Everyday",
+        "reconciliation": {**before["reconciliation"], "sentence": sentence},
+    }
+    # The next sync leaves it alone.
+    assert client.post("/api/sync").status_code == 200
+    after = next(r for r in client.get("/api/accounts").json() if r["id"] == before["id"])
+    assert (after["name"], after["simplefin_name"]) == ("Everyday", before["name"])
+
+    # A name and a type can change together.
+    both = client.patch(url, json={"name": "Buffer", "account_type": "asset",
+                                   "asset_type": "savings"}).json()
+    assert (both["name"], both["asset_type"]) == ("Buffer", "savings")
+    # A type on its own leaves the name.
+    typed = client.patch(url, json={"account_type": "asset", "asset_type": "checking"}).json()
+    assert (typed["name"], typed["asset_type"]) == ("Buffer", "checking")
+
+    assert client.patch(url, json={"name": None}).json()["name"] == before["simplefin_name"]
+    assert client.patch("/api/accounts/9999", json={"name": "Nobody"}).status_code == 404
+
+
+@pytest.mark.parametrize("change", [
+    {},  # nothing to change
+    {"name": "   "},  # blank isn't a name; null is how to go back
+    {"name": "x" * 81},
+    {"name": 1234},
+    {"asset_type": "savings"},  # a subtype with no type
+    {"name": "Everyday", "liability_type": "loan"},
+])
+def test_patch_account_refuses_what_doesnt_add_up(client, monkeypatch, change):
+    _connect_and_sync(client, monkeypatch)
+    before = client.get("/api/accounts").json()
+    assert client.patch(f"/api/accounts/{before[0]['id']}", json=change).status_code == 422
+    assert client.get("/api/accounts").json() == before
+
+
 def test_delete_account_only_for_accounts_simplefin_left_out(client):
     from blitzave import jobs
     from blitzave.sources.base import AccountRow
