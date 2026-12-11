@@ -29,6 +29,14 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Fixed
 
+- **Transactions show the day you bought something,** as your card's app does,
+  not the day the bank posted it, which is often a day or two later. A purchase
+  on the 30th that posts on the 2nd now counts in the month you made it. The
+  posted day is kept too, and the balance check still goes by it. Fidelity and
+  Bread rows showed a day early west of Eastern time; they're on the right day
+  now. Rows you already have move to their purchase day the next time a sync
+  brings them. To move an older month, open it in Transactions and press its
+  **Sync** button (for example **Sync October 2026**).
 - **A split adds up to the cent.** Splitting $10.01 in half used to count $5.01
   in each category, $10.02 in all. Each part is now kept in whole cents and the
   parts always add up to the purchase: the bigger shares are rounded first and

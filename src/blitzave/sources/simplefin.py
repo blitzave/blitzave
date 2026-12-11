@@ -2,7 +2,7 @@ import base64
 import binascii
 import hashlib
 import re
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
@@ -194,7 +194,19 @@ def _account_number(external_id: str, name: str) -> tuple[str, str]:
 
 
 def _local_date(epoch_seconds: int) -> str:
+    """A real moment (a balance's `balance-date`) as the laptop's day."""
     return datetime.fromtimestamp(epoch_seconds).date().isoformat()
+
+
+def _bank_date(epoch_seconds: int) -> str:
+    """The day a SimpleFIN timestamp names, read in UTC. Banks send a day,
+    not a moment: Amex and Capital One stamp noon UTC, Fidelity and Bread
+    midnight Eastern (04:00 or 05:00 UTC). In the laptop's own time zone
+    the second kind lands a day early west of Eastern; in UTC both land on
+    the bank's day (checked on 90 days of real data, 2026-12-11). Chase
+    sometimes sends a real time of day; one after 7 pm Eastern would land a
+    day late here, and none did (TODOS.md P1.17)."""
+    return datetime.fromtimestamp(epoch_seconds, UTC).date().isoformat()
 
 
 def parse_fetched(payload: dict) -> Fetched:
@@ -239,7 +251,11 @@ def parse_fetched(payload: dict) -> Fetched:
                     amount_cents=amount_cents,
                     currency=currency,
                     transaction_type="debit" if amount_cents < 0 else "credit",
-                    posted_on=_local_date(txn["posted"]),
+                    # The day of the purchase (P1.17, maintainer call): what card
+                    # apps list. It's optional in SimpleFIN, so the day the bank
+                    # posted it stands in. The posted day is kept as well.
+                    posted_on=_bank_date(txn.get("transacted_at") or txn["posted"]),
+                    bank_posted_on=_bank_date(txn["posted"]),
                     description=txn.get("description") or "",
                     merchant_name=txn.get("payee"),
                 )

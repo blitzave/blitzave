@@ -209,8 +209,10 @@ start lives in `accounts.meta`, not here, so an overwrite never moves it.
 The latest row per account is each goal account's money on the Savings page.
 
 ### `transactions`
-Every transaction the bank reported. The bank's record is never edited: amount, date,
-description and account are fixed. Only metadata changes.
+Every transaction the bank reported. The bank's record is never edited: amount,
+description and account are fixed. Only metadata changes, and the date when the bank
+sends a better one (a row stored before the purchase date was kept moves to it at the
+next sync that brings it).
 
 | Column | Type | Notes |
 |---|---|---|
@@ -221,11 +223,11 @@ description and account are fixed. Only metadata changes.
 | `amount_cents` | INTEGER | Negative: money left the account. Positive: it arrived. |
 | `currency` | TEXT | 3 letters, default `USD` |
 | `transaction_type` | TEXT | `debit` or `credit`. A CHECK keeps it agreeing with the sign of `amount_cents`. |
-| `posted_on` | TEXT | ISO date. Indexed (`tx_posted`). |
+| `posted_on` | TEXT | ISO date of the purchase (SimpleFIN's `transacted_at`), or of the posting when the bank sends no purchase date. Every date shown, month and total uses it. The name is older than the rule. Indexed (`tx_posted`). |
 | `description`, `merchant_name` | TEXT | As the bank sent them. |
 | `categories` | TEXT JSON | `{category_id: cents}`, so one purchase can be split across categories. Each part is in whole cents, signed like `amount_cents`, and the parts add up to it exactly (trigger, 012). A part may be 0. `{}` means uncategorized. How shares become cents is in `refine/splits.py`. |
 | `categories_set_by` | TEXT | `rule` or `user`. A sync never overwrites a row that's already set. |
-| `meta` | TEXT JSON | `no_auto_transfer: true` after you unlink a pair, so the matcher leaves it alone. `goal_question: {goal_id, answer}` once "was that the goal?" is answered (`bought` or `other`), so it's never asked again. |
+| `meta` | TEXT JSON | `no_auto_transfer: true` after you unlink a pair, so the matcher leaves it alone. `goal_question: {goal_id, answer}` once "was that the goal?" is answered (`bought` or `other`), so it's never asked again. `bank_posted_on`: the ISO date the bank posted it, which the balance check uses. Absent on rows stored before it was kept, until a sync brings them again, and in Demo. |
 | `created_at` | INTEGER | unix seconds |
 
 ### `transfers`

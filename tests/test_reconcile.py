@@ -311,6 +311,16 @@ def test_a_row_the_bank_dates_before_the_last_balance_still_adds_up(bank):
     assert _check()["status"] == "matches"
 
 
+def test_a_purchase_long_before_the_start_that_posts_after_it_still_adds_up(bank):
+    # Bought 11-10, more than LATE_DAYS before the 11-20 start, posted 11-21:
+    # it reached the balance after the start, so it counts (P1.17).
+    _sync(bank, SYNC_A)
+    hotel = TxRow("sav", "t7", -200_00, "USD", "debit", "2026-11-10", "MADE-UP HOTEL",
+                  bank_posted_on="2026-11-21")
+    _sync(bank, _answer(800_00, "2026-11-22", T1, hotel))
+    assert _check()["status"] == "matches"
+
+
 def test_syncing_a_month_again_records_no_balance_and_keeps_the_check(bank, tmp_path):
     _sync(bank, SYNC_A)
     bank.answer = _answer(1_234_00, "2026-11-29", _tx("t7", -60_00, "2026-09-14", "MADE-UP HARDWARE"))

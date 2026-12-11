@@ -100,13 +100,20 @@ def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, 
     """Insert the transaction if it's new. Never change an existing one's
     amount — if the bank now reports a different figure for a known id, log
     it loudly and leave the stored row alone (a silent change could unbalance
-    a transfer)."""
+    a transfer).
+
+    A row's date can change: posted_on is the day of the purchase, and the
+    bank's posted day is kept in meta.bank_posted_on (TODOS.md P1.17). A row
+    stored before that, or a bank that sends a better date later, is put
+    right the next time a sync brings it."""
     existing = conn.execute(
-        "SELECT amount_cents FROM transactions WHERE account_id = ? AND external_id = ?",
+        "SELECT amount_cents, posted_on, json_extract(meta, '$.bank_posted_on') "
+        "FROM transactions WHERE account_id = ? AND external_id = ?",
         (account_id, row.external_id),
     ).fetchone()
     if existing is not None:
-        if existing[0] != row.amount_cents:
+        amount_cents, posted_on, bank_posted_on = existing
+        if amount_cents != row.amount_cents:
             logger.warning(
                 "transaction external_id=%s on account_id=%s: bank now reports "
                 "amount_cents=%s but the stored row has amount_cents=%s — leaving "
@@ -114,16 +121,29 @@ def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, 
                 row.external_id,
                 account_id,
                 row.amount_cents,
-                existing[0],
+                amount_cents,
             )
+        elif (posted_on, bank_posted_on) != (row.posted_on, row.bank_posted_on):
+            conn.execute(
+                "UPDATE transactions SET posted_on = ?, meta = json_set(meta, '$.bank_posted_on', ?) "
+                "WHERE account_id = ? AND external_id = ?",
+                (row.posted_on, row.bank_posted_on, account_id, row.external_id),
+            )
+            conn.commit()
+            if posted_on != row.posted_on:
+                logger.info(
+                    "transaction external_id=%s on account_id=%s: date %s -> %s",
+                    row.external_id, account_id, posted_on, row.posted_on,
+                )
         return
 
+    meta = {"bank_posted_on": row.bank_posted_on} if row.bank_posted_on else {}
     conn.execute(
         """
         INSERT INTO transactions
             (user_id, account_id, external_id, amount_cents, currency, transaction_type,
-             posted_on, description, merchant_name, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             posted_on, description, merchant_name, meta, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             user_id,
@@ -135,6 +155,7 @@ def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, 
             row.posted_on,
             row.description,
             row.merchant_name,
+            json.dumps(meta),
             int(time.time()),
         ),
     )

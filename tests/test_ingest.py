@@ -181,6 +181,50 @@ def test_upsert_transaction_never_changes_an_existing_amount(conn, user_id, capl
     assert any("TXN-1" in record.message for record in caplog.records)
 
 
+def _coffee(posted_on, bank_posted_on=None, amount_cents=-450):
+    return TxRow(
+        account_external_id="ACT-1",
+        external_id="TXN-1",
+        amount_cents=amount_cents,
+        currency="USD",
+        transaction_type="debit",
+        posted_on=posted_on,
+        description="Coffee",
+        bank_posted_on=bank_posted_on,
+    )
+
+
+def _dates(conn):
+    return conn.execute(
+        "SELECT posted_on, json_extract(meta, '$.bank_posted_on') FROM transactions "
+        "WHERE external_id = 'TXN-1'"
+    ).fetchone()
+
+
+def test_a_new_row_keeps_both_its_purchase_and_posted_days(conn, user_id):
+    account_id = ingest.upsert_account(conn, user_id, CHECKING_ROW)
+    ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-04", "2026-12-06"))
+    assert _dates(conn) == ("2026-12-04", "2026-12-06")
+
+
+def test_a_row_stored_by_its_posted_day_moves_to_its_purchase_day_on_the_next_sync(conn, user_id):
+    # stored before P1.17: the posted day, and a day early (local time zone)
+    account_id = ingest.upsert_account(conn, user_id, CHECKING_ROW)
+    ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-05"))
+    assert _dates(conn) == ("2026-12-05", None)
+
+    ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-04", "2026-12-06"))
+    assert _dates(conn) == ("2026-12-04", "2026-12-06")
+    assert conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] == 1
+
+
+def test_a_changed_amount_leaves_the_date_alone_too(conn, user_id):
+    account_id = ingest.upsert_account(conn, user_id, CHECKING_ROW)
+    ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-05"))
+    ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-04", "2026-12-06", amount_cents=-999))
+    assert _dates(conn) == ("2026-12-05", None)
+
+
 def test_upsert_balance_overwrites_same_day_snapshot(conn, user_id):
     account_id = ingest.upsert_account(conn, user_id, CHECKING_ROW)
     ingest.upsert_balance(
