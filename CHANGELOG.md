@@ -4,21 +4,10 @@ What changed in each BlitZave version, in plain words. Newest first.
 
 To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
-## Unreleased
+## 0.3.0 (2026-12-11)
 
 ### New
 
-- **When a bank goes quiet, BlitZave says so.** If SimpleFIN couldn't refresh one
-  of your banks, or left out an account BlitZave didn't remove, Home and that
-  account's card and page say it in one line: "Chase hasn't updated since
-  Tuesday. Reconnecting it at SimpleFIN usually fixes this." The next sync that
-  brings it in clears the line. A note from SimpleFIN that names no bank shows
-  on Home in SimpleFIN's own words, with web addresses taken out. Demo never
-  shows one.
-- **"Synced 2h ago" is BlitZave's own count now**, not your browser's, so it
-  includes the sync BlitZave runs as it starts. Home says "Everything's synced
-  and up to date" only when the last sync finished today and every account
-  came back.
 - **Milestones: one big target, spread across accounts.** An emergency fund of
   $30,000, with goal accounts at two banks both counting toward it. A milestone has
   its own page: one bar made of its accounts, then each account's balance, its
@@ -37,9 +26,29 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   may not have come through yet." A transaction that comes through late closes
   the gap at the next sync. The check starts with your first sync on this
   version, counts every cent, and never shows on Home.
+- **When a bank goes quiet, BlitZave says so.** If SimpleFIN couldn't refresh one
+  of your banks, or left out an account BlitZave didn't remove, Home and that
+  account's card and page say it in one line: "Chase hasn't updated since
+  Tuesday. Reconnecting it at SimpleFIN usually fixes this." The next sync that
+  brings it in clears the line. A note from SimpleFIN that names no bank shows
+  on Home in SimpleFIN's own words, with web addresses taken out. Demo never
+  shows one.
+- **"Synced 2h ago" is BlitZave's own count now**, not your browser's, so it
+  includes the sync BlitZave runs as it starts. Home says "Everything's synced
+  and up to date" only when the last sync finished today and every account
+  came back.
 
 ### Fixed
 
+- **Reconnecting a bank no longer keeps BlitZave from opening.** Reconnecting a
+  bank at SimpleFIN gives its accounts new ids, and the old accounts clashed with
+  the new ones and stopped BlitZave as it started. Now an account SimpleFIN no
+  longer returns is removed at the next sync, with its transactions and
+  balances, after a safety copy in `~/BlitZave/backups/`. Nothing is removed
+  when SimpleFIN reports an error or returns no accounts. An account that holds
+  a goal stays; once it doesn't, **Remove account** on its page removes it. A
+  new account arrives with its history, and if the sync at startup fails,
+  BlitZave opens anyway.
 - **A split adds up to the cent.** Splitting $10.01 in half used to count $5.01
   in each category, $10.02 in all. Each part is now kept in whole cents and the
   parts always add up to the purchase: the bigger shares are rounded first and
