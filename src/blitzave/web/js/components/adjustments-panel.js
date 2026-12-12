@@ -13,6 +13,7 @@
 // Share the current adjustment client with the transaction editor, even if
 // the shell still holds a client loaded before refunds were added.
 import * as api from "../api.js?adjustments=1";
+import { accountLabel } from "./account-name.js";
 
 /**
  * @param {HTMLElement} root
@@ -41,7 +42,7 @@ export function renderAdjustmentsPanel(root, { onUnlinked = null } = {}) {
     `;
     try {
       // Legs carry only the raw display_name; the accounts list supplies the
-      // friendly name. A failed accounts fetch just falls back to the raw one.
+      // account's own name. A failed accounts fetch just falls back to the raw one.
       const [pairs, accts] = await Promise.all([
         api.listAdjustments(),
         api.listAccounts().catch(() => []),
@@ -49,11 +50,7 @@ export function renderAdjustmentsPanel(root, { onUnlinked = null } = {}) {
       if (seq !== loadSeq) return;
       transfers = (pairs || []).filter((p) => p.kind === "transfer");
       refunds = (pairs || []).filter((p) => p.kind !== "transfer");
-      accountNames = new Map((accts || []).map((a) => {
-        const name = a.name || a.display_name;
-        const lastFour = a.account_number;
-        return [a.display_name, lastFour && !name.includes(lastFour) ? `${name} · •••• ${lastFour}` : name];
-      }));
+      accountNames = new Map((accts || []).map((a) => [a.display_name, accountLabel(a)]));
       confirmingId = null;
       unlinkingId = null;
       rowError = null;

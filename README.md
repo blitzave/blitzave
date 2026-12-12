@@ -511,7 +511,7 @@ edges.
   light month barely moves it)
 - [x] A home screen with the one thing that matters right now. Wins get celebrated in
   plain words; a light month is absorbed, never a broken streak.
-- [x] Milestone moments at 25, 50, 75 and 100%
+- [x] Progress moments at 25, 50, 75 and 100%
 
 **After that**
 - [x] Goose: BlitZave's own ally, answering questions about your own money in plain

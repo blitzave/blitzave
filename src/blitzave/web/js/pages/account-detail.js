@@ -1,9 +1,15 @@
 // BlitZave — single account page (#/accounts/:id). Header with the
 // account's own balance, then the shared transactions table scoped to it.
+// The name is changed right here: "Rename" turns it into a text box.
 //
 // Owned by the accounts agent.
 
 import * as api from "../api.js";
+import {
+  accountName,
+  accountSource,
+  nameToSend,
+} from "../components/account-name.js";
 import { renderTransactionsTable } from "../components/transactions-table.js";
 
 const ASSET_LABELS = { checking: "Checking", savings: "Savings", targeted: "Goal account" };
@@ -18,18 +24,18 @@ const ICON_CHEVRON_LEFT = `
   </svg>
 `;
 
+const ICON_PENCIL = `
+  <svg class="account-detail-back-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+  </svg>
+`;
+
 function subtypeLabel(account) {
   if (account.account_type === "asset") {
     return ASSET_LABELS[account.asset_type] || "Account";
   }
   return LIABILITY_LABELS[account.liability_type] || "Account";
-}
-
-// Reclassifying a card as an asset makes the API echo the account's own name
-// back as its bank name — don't show the same line twice.
-function institution(account) {
-  const label = account.bank_name || account.issuer_name || "";
-  return label === account.name ? "" : label;
 }
 
 // See accounts.js for why this parses as UTC — it's date formatting, not
@@ -106,13 +112,7 @@ function renderDetail(root, account) {
   root.innerHTML = `
     <div class="account-detail-page">
       <a class="link account-detail-back" href="#/accounts">${ICON_CHEVRON_LEFT}Accounts</a>
-      <header class="account-detail-header">
-        <div>
-          <h1 class="account-detail-name"></h1>
-          <p class="account-detail-institution"></p>
-        </div>
-        <span class="badge account-detail-badge"></span>
-      </header>
+      <header class="account-detail-header"></header>
       <p class="account-detail-sync" id="account-detail-sync" hidden></p>
       <p class="account-detail-balance figure-hero u-tabular"></p>
       <p class="account-detail-asof"></p>
@@ -122,10 +122,7 @@ function renderDetail(root, account) {
     </div>
   `;
 
-  root.querySelector(".account-detail-name").textContent =
-    account.name || account.display_name;
-  root.querySelector(".account-detail-institution").textContent = institution(account);
-  root.querySelector(".account-detail-badge").textContent = subtypeLabel(account);
+  drawName(root, account);
   const health = account.sync_health || {};
   const syncLine = root.querySelector("#account-detail-sync");
   syncLine.textContent = health.note || "";
@@ -147,6 +144,89 @@ function renderDetail(root, account) {
   if (account.tracked === false) {
     renderRemove(root.querySelector("#account-detail-remove"), account);
   }
+}
+
+// Your name leads; the bank and SimpleFIN's own name stay under it.
+function drawName(root, account) {
+  const header = root.querySelector(".account-detail-header");
+  header.innerHTML = `
+    <div>
+      <h1 class="account-detail-name"></h1>
+      <p class="account-detail-institution"></p>
+    </div>
+    <div class="account-detail-actions">
+      <span class="badge"></span>
+      <button type="button" class="btn btn-ghost">${ICON_PENCIL}Rename</button>
+    </div>
+  `;
+  header.querySelector(".account-detail-name").textContent = accountName(account);
+  header.querySelector(".account-detail-institution").textContent = accountSource(account);
+  header.querySelector(".badge").textContent = subtypeLabel(account);
+  const renameBtn = header.querySelector(".btn");
+  renameBtn.setAttribute("aria-label", `Rename ${accountName(account)}`);
+  renameBtn.addEventListener("click", () => drawRename(root, account));
+}
+
+// Enter saves, Escape leaves the name as it was. Emptied, the box shows
+// SimpleFIN's name, which is what saving would use.
+function drawRename(root, account) {
+  const header = root.querySelector(".account-detail-header");
+  header.innerHTML = `
+    <form class="account-rename" novalidate>
+      <label class="field-label" for="account-rename-input">Name</label>
+      <div class="account-rename-row">
+        <input class="input" id="account-rename-input" autocomplete="off" maxlength="80"
+               aria-describedby="account-rename-hint" />
+        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-quiet">Cancel</button>
+      </div>
+      <p class="account-edit-hint" id="account-rename-hint"></p>
+      <p class="field-error" role="alert" hidden></p>
+    </form>
+  `;
+  const input = header.querySelector("input");
+  input.value = accountName(account);
+  input.placeholder = account.simplefin_name || "";
+  header.querySelector(".account-edit-hint").textContent =
+    `SimpleFIN calls it ${account.simplefin_name}. Leave this empty to use that.`;
+
+  const close = () => {
+    drawName(root, account);
+    header.querySelector(".btn").focus();
+  };
+  header.querySelector(".btn-quiet").addEventListener("click", close);
+  const form = header.querySelector("form");
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") close();
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = nameToSend(account, input.value);
+    if (name === undefined) {
+      close();
+      return;
+    }
+    const saveBtn = header.querySelector(".btn-primary");
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving…";
+    try {
+      // The answer is the whole account, so the page redraws from it: the
+      // balance check's sentence and the rows below use the name too.
+      renderDetail(root, await api.patchAccount(account.id, { name }));
+      root.querySelector(".account-detail-actions .btn").focus();
+    } catch (err) {
+      const error = header.querySelector(".field-error");
+      error.textContent =
+        err && err.status === 422
+          ? "That name is a bit long. Try one under 80 characters."
+          : (err && err.detail) || "Couldn't save that name. Try again.";
+      error.hidden = false;
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Save";
+    }
+  });
+  input.focus();
+  input.select();
 }
 
 // Power underneath: removing is a quiet text button at the very bottom, and

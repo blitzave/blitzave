@@ -112,7 +112,6 @@ const TOPBAR_COPY = [
   { prefix: "/transactions", title: "Transactions", subtitle: "Review and categorize your recent activity." },
   { prefix: "/categories", title: "Categories", subtitle: "Monthly budgets, with room to adjust." },
   { prefix: "/home", title: "Home", subtitle: "The one thing worth knowing today." },
-  { prefix: "/savings/", title: "Goal", subtitle: "Something you're saving toward." },
   { prefix: "/savings", title: "Savings", subtitle: "Your goals, and the accounts they live in." },
   { prefix: "/onboarding", title: "Setup", subtitle: "One token to paste, then you're done." },
   { prefix: "/settings", title: "Settings", subtitle: "Which profile you're in, and Goose's model." },

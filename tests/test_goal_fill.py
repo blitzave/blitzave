@@ -70,7 +70,8 @@ def test_percent_is_rounded_to_one_place():
 
 def test_savings_lists_every_targeted_account_with_its_line():
     def account(account_id, job, balance):
-        return {"id": account_id, "name": f"Account {account_id}", "bank_name": "Ally",
+        return {"id": account_id, "name": f"Account {account_id}",
+                "simplefin_name": f"Account {account_id}", "bank_name": "Ally",
                 "account_number": "0000", "asset_type": job, "balance_cents": balance,
                 "balance_as_of": "2026-11-06", "account_type": "asset"}
 

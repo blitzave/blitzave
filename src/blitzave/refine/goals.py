@@ -10,14 +10,54 @@ A critical goal is alone in its account, so it has the whole balance, even
 past its amount (maintainer call, 2026-11-07): an emergency fund of $9,000
 in an account holding $10,000 has $10,000, 111.1%.
 
+A milestone (migration 013) is one target that owns whole accounts: each
+one holds a critical goal that belongs to it, its child. A child has its
+account's whole balance like any critical goal, and the milestone has what
+its children hold together, measured against its own amount. A child's own
+amount is optional, only there to help the user balance the accounts.
+
 A goal's state is a fact, never a grade:
   backlog      nothing has reached it yet
-  in_progress  part of its amount is there
+  in_progress  part of its amount is there (or, for a child with no amount
+               of its own, anything at all is there: it has no "done")
   done         its whole amount is there
   completed    bought (completed_on is stored); it no longer shares the money
 """
 
-ACCOUNT_FIELDS = ("id", "name", "bank_name", "account_number", "balance_cents", "balance_as_of")
+from blitzave.refine.splits import percents
+
+ACCOUNT_FIELDS = (
+    "id", "name", "simplefin_name", "bank_name", "account_number", "balance_cents", "balance_as_of"
+)
+
+
+def in_milestone(goal: dict) -> bool:
+    """A child goal: its moments and pace belong to its milestone, not to it.
+    (.get: a goal from before migration 013, or a test's, may not say.)"""
+    return goal.get("milestone_id") is not None
+
+
+def _progress(saved: int, amount: int | None) -> dict:
+    """saved against an amount: what's to go, the percent, and the state.
+    No amount (a child that leaves it to its milestone): nothing to measure,
+    so only whether anything is there yet."""
+    if amount is None:
+        return {
+            "to_go_cents": None,
+            "saved_percent": None,
+            "state": "backlog" if saved == 0 else "in_progress",
+        }
+    if saved == 0:
+        state = "backlog"
+    elif saved < amount:
+        state = "in_progress"
+    else:
+        state = "done"
+    return {
+        "to_go_cents": max(amount - saved, 0),
+        "saved_percent": round(saved * 100 / amount, 1),
+        "state": state,
+    }
 
 
 def fill(balance_cents: int, goals: list[dict]) -> tuple[list[dict], int]:
@@ -30,29 +70,64 @@ def fill(balance_cents: int, goals: list[dict]) -> tuple[list[dict], int]:
         amount = goal["budget_cents"]
         saved = left if goal["goal_level"] == "critical" else min(left, amount)
         left -= saved
-        if saved == 0:
-            state = "backlog"
-        elif saved < amount:
-            state = "in_progress"
-        else:
-            state = "done"
-        filled.append(
+        filled.append({**goal, "saved_cents": saved, **_progress(saved, amount)})
+    return filled, left
+
+
+def milestones(categories: list[dict], homes: list[dict]) -> list[dict]:
+    """Every open milestone, with what its children hold together. An empty
+    one (no accounts yet) is listed too, with nothing saved.
+
+    homes: the accounts savings_by_account lines up, each child goal already
+    filled. Each milestone lists its accounts: the account, its balance, how
+    far the child is toward its own amount when it has one, and share_percent,
+    its part of what the milestone holds (whole percents that add up to 100)."""
+    children = [
+        (home, goal) for home in homes for goal in home["goals"] if in_milestone(goal)
+    ]
+    found = []
+    for milestone in categories:
+        if not milestone.get("is_milestone") or milestone["completed_on"] is not None:
+            continue
+        accounts = [
             {
-                **goal,
+                "goal_id": goal["id"],
+                "goal_name": goal["name"],
+                "account_id": home["id"],
+                "account_name": home["name"],
+                "simplefin_name": home["simplefin_name"],
+                "bank_name": home["bank_name"],
+                "balance_cents": home["balance_cents"],
+                "saved_cents": goal["saved_cents"],
+                "budget_cents": goal["budget_cents"],
+                "to_go_cents": goal["to_go_cents"],
+                "saved_percent": goal["saved_percent"],
+                "state": goal["state"],
+            }
+            for home, goal in children
+            if goal["milestone_id"] == milestone["id"]
+        ]
+        shares = percents({account["goal_id"]: account["saved_cents"] for account in accounts})
+        for account in accounts:
+            account["share_percent"] = shares[account["goal_id"]]
+        saved = sum(account["saved_cents"] for account in accounts)
+        found.append(
+            {
+                **milestone,
                 "saved_cents": saved,
-                "to_go_cents": max(amount - saved, 0),
-                "saved_percent": round(saved * 100 / amount, 1),
-                "state": state,
+                **_progress(saved, milestone["budget_cents"]),
+                "accounts": accounts,
             }
         )
-    return filled, left
+    return found
 
 
 def savings_by_account(accounts: list[dict], categories: list[dict]) -> dict:
     """The Savings page's facts. Every targeted savings account, including an
     empty one (a new critical goal needs one), with its active goals filled in
-    line, and what they hold between them. Then the completed goals, most
-    recent first.
+    line, and what they hold between them. Then the open milestones, each
+    with its accounts, and the completed goals and milestones, most recent
+    first.
 
     accounts as store.accounts.list_accounts gives them; categories as
     store.categories.list_categories does (a goal's account_id is the
@@ -84,7 +159,12 @@ def savings_by_account(accounts: list[dict], categories: list[dict]) -> dict:
         reverse=True,
     )
     total = sum(home["balance_cents"] or 0 for home in homes)
-    return {"total_cents": total, "accounts": homes, "completed": completed}
+    return {
+        "total_cents": total,
+        "accounts": homes,
+        "milestones": milestones(categories, homes),
+        "completed": completed,
+    }
 
 
 # "Was that the PS5?" (TODOS.md P0.3). When money leaves a goal account and
@@ -126,6 +206,7 @@ def goal_questions(homes: list[dict], withdrawals: list[dict]) -> list[dict]:
             continue
         spent = -withdrawal["amount_cents"]
         before, _ = fill((home["balance_cents"] or 0) + spent, home["goals"])
+        # A child with no amount of its own is never "done", so it's never asked about.
         near = [
             g
             for g in before

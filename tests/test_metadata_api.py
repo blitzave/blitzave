@@ -70,7 +70,9 @@ def test_category_crud_cycle(client):
         "account_id": None,
         "fill_order": None,
         "completed_on": None,
+        "milestone_id": None,
         "plan_set_on": None,
+        "is_milestone": False,
     }
 
     assert client.delete(f"/api/categories/{category_id}").status_code == 204

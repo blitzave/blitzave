@@ -11,12 +11,13 @@ from datetime import date
 
 
 def label(account: dict) -> str:
-    """What the line calls an account: its bank, or the account's own name
-    when the bank isn't known."""
+    """What the line calls an account: its bank, or SimpleFIN's name for it
+    when the bank isn't known. Never the user's own name: SimpleFIN's messages
+    don't know it, and SimpleFIN is where the account gets reconnected."""
     for institution in (account["bank_name"], account["issuer_name"]):
         if institution and institution != "Unknown":
             return institution
-    return account["name"]
+    return account["simplefin_name"]
 
 
 def names(message: str, name: str | None) -> bool:

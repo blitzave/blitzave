@@ -21,6 +21,7 @@ from blitzave.refine.categorize import is_match, match_key
 from blitzave.refine.goals import (
     QUESTION_WINDOW_DAYS,
     goal_questions,
+    in_milestone,
     savings_by_account,
 )
 from blitzave.refine.home import newly_reached, pick
@@ -30,6 +31,7 @@ from blitzave.refine.savings import (
     account_pace,
     add_months,
     goal_trajectories,
+    milestone_trajectories,
     month_key,
     monthly_flows,
     pay_yourself_first,
@@ -86,14 +88,29 @@ class SyncMonthRequest(BaseModel):
         return value
 
 
-class AccountTypeCorrection(BaseModel):
-    account_type: Literal["asset", "liability"]
+AccountName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+
+
+class AccountUpdate(BaseModel):
+    """What the user can change about an account: its name, its type, or both."""
+
+    name: AccountName | None = None  # null: go back to SimpleFIN's name
+    account_type: Literal["asset", "liability"] | None = None
     # targeted: a savings account that holds goals (migration 009)
     asset_type: Literal["checking", "savings", "targeted"] | None = None
     liability_type: Literal["credit_card", "loan"] | None = None
 
     @model_validator(mode="after")
-    def _subtype_matches_account_type(self) -> "AccountTypeCorrection":
+    def _something_to_change(self) -> "AccountUpdate":
+        if self.account_type is None:
+            if self.asset_type is not None or self.liability_type is not None:
+                raise ValueError("asset_type and liability_type need an account_type")
+            if "name" not in self.model_fields_set:
+                raise ValueError("provide a name, an account_type, or both")
+        return self
+
+    @model_validator(mode="after")
+    def _subtype_matches_account_type(self) -> "AccountUpdate":
         if self.account_type == "asset" and self.asset_type is None:
             raise ValueError("asset_type is required when account_type is 'asset'")
         if self.account_type == "liability" and self.liability_type is None:
@@ -122,7 +139,7 @@ def _validate_budget(value: str | None) -> str | None:
 Schedule = Literal["once", "recurring"]
 PeriodMonths = Literal[1, 2, 3, 4, 6, 12]
 SCHEDULE_FIELDS = ("schedule", "period_months", "target_on", "ends_on")
-GOAL_REQUEST_FIELDS = ("goal_level", "account_id", "completed_on")
+GOAL_REQUEST_FIELDS = ("goal_level", "account_id", "completed_on", "milestone_id")
 
 
 def _check_plan(model: "CategoryCreate | CategoryUpdate") -> None:
@@ -152,6 +169,18 @@ GoalLevel = Literal["critical", "regular"]
 def _check_goal_home(model: "CategoryCreate | CategoryUpdate") -> None:
     if (model.goal_level is None) != (model.account_id is None):
         raise ValueError("a goal needs both goal_level and account_id")
+
+
+def _check_milestone(model: "CategoryCreate | CategoryUpdate") -> None:
+    """A milestone (migration 013) is a target with no account of its own;
+    only a critical goal can belong to one."""
+    if model.is_milestone and (
+        model.goal_level is not None or model.account_id is not None
+        or model.milestone_id is not None
+    ):
+        raise ValueError("a milestone has no account of its own; its accounts are its goals")
+    if model.milestone_id is not None and model.goal_level not in (None, "critical"):
+        raise ValueError("only a critical goal can belong to a milestone")
 
 
 def _check_dated(kind: str, plan: dict) -> None:
@@ -189,6 +218,8 @@ class CategoryCreate(BaseModel):
     ends_on: date | None = None
     goal_level: GoalLevel | None = None
     account_id: str | None = None
+    is_milestone: bool = False
+    milestone_id: int | None = None  # the milestone a critical goal belongs to
 
     _budget = field_validator("budget_amount")(_validate_budget)
 
@@ -196,11 +227,15 @@ class CategoryCreate(BaseModel):
     def _plan_is_whole(self) -> "CategoryCreate":
         _check_plan(self)
         _check_goal_home(self)
-        if self.goal_level is not None:
+        _check_milestone(self)
+        if self.milestone_id is not None and self.goal_level is None:
+            raise ValueError("only a critical goal can belong to a milestone")
+        if self.goal_level is not None or self.is_milestone:
             if self.kind != "savings":
-                raise ValueError("only a savings category can be a goal")
-            if self.budget_amount is None:
-                raise ValueError("a goal needs a budget_amount")
+                raise ValueError("only a savings category can be a goal or a milestone")
+            # A goal in a milestone may leave its amount to the milestone.
+            if self.budget_amount is None and self.milestone_id is None:
+                raise ValueError("a goal or milestone needs a budget_amount")
         return self
 
     @field_validator("name")
@@ -223,6 +258,8 @@ class CategoryUpdate(BaseModel):
     goal_level: GoalLevel | None = None
     account_id: str | None = None
     completed_on: date | None = None
+    is_milestone: bool | None = None
+    milestone_id: int | None = None  # null: leave the milestone
 
     _budget = field_validator("budget_amount")(_validate_budget)
 
@@ -242,12 +279,15 @@ class CategoryUpdate(BaseModel):
         if (
             self.name is None
             and self.kind is None
-            and not sent & {"budget_amount", *GOAL_REQUEST_FIELDS}
+            and not sent & {"budget_amount", "is_milestone", *GOAL_REQUEST_FIELDS}
         ):
             raise ValueError(
                 "provide name, kind, budget_amount, goal_level and account_id,"
-                " or completed_on"
+                " completed_on, is_milestone or milestone_id"
             )
+        if "is_milestone" in sent and self.is_milestone is None:
+            raise ValueError("is_milestone is true or false")
+        _check_milestone(self)
         # Sending any schedule field means "here is the whole plan", so it is
         # checked as one. budget_amount alone keeps the current schedule.
         if sent & set(SCHEDULE_FIELDS):
@@ -519,17 +559,22 @@ def list_accounts() -> list[dict]:
 
 
 @router.patch("/accounts/{account_id}")
-def correct_account_type(account_id: str, correction: AccountTypeCorrection) -> dict:
+def update_account(account_id: str, update: AccountUpdate) -> dict:
     conn = db.connect()
     try:
         try:
-            accounts.update_account_type(
-                conn,
-                account_id,
-                correction.account_type,
-                correction.asset_type,
-                correction.liability_type,
-            )
+            # The type goes first: it can be refused, and then the name is
+            # left as it was too.
+            if update.account_type is not None:
+                accounts.update_account_type(
+                    conn,
+                    account_id,
+                    update.account_type,
+                    update.asset_type,
+                    update.liability_type,
+                )
+            if "name" in update.model_fields_set:
+                accounts.rename_account(conn, account_id, update.name)
         except accounts.AccountNotFoundError as e:
             raise HTTPException(status_code=404, detail=str(e)) from e
         except (accounts.AccountConflictError, accounts.AccountHoldsGoalsError) as e:
@@ -587,13 +632,19 @@ def create_category(request: CategoryCreate) -> dict:
         goal = (
             None
             if request.account_id is None
-            else {"goal_level": request.goal_level, "account_id": request.account_id}
+            else {
+                "goal_level": request.goal_level,
+                "account_id": request.account_id,
+                "milestone_id": request.milestone_id,
+            }
         )
         plan = _plan(request)
         _check_dated(request.kind, plan)
         try:
             return _category_with_display(
-                categories.create_category(conn, user_id, request.name, request.kind, plan, goal)
+                categories.create_category(
+                    conn, user_id, request.name, request.kind, plan, goal, request.is_milestone
+                )
             )
         except categories.UnknownAccountError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
@@ -709,6 +760,17 @@ def _updated_goal(conn, category_id: int, request: CategoryUpdate) -> dict | Non
         goal["account_id"] = request.account_id
         if request.account_id is None:
             goal["completed_on"] = None  # no longer a goal, so nothing to complete
+        # Maintainer default (2026-12-02, unconfirmed): a goal that stops
+        # being critical leaves its milestone, since only critical goals
+        # belong to one. Without an amount of its own, it's asked for one.
+        if request.goal_level != "critical":
+            goal["milestone_id"] = None
+    if "milestone_id" in sent:
+        if goal["goal_level"] != "critical":
+            raise HTTPException(
+                status_code=422, detail="only a critical goal can belong to a milestone"
+            )
+        goal["milestone_id"] = request.milestone_id
     if "completed_on" in sent:
         goal["completed_on"] = (
             None if request.completed_on is None else request.completed_on.isoformat()
@@ -723,10 +785,23 @@ def update_category(category_id: int, request: CategoryUpdate) -> dict:
         try:
             plan = _updated_plan(conn, category_id, request)
             current = categories.get_category(conn, category_id)
-            _check_dated(
-                request.kind or current["kind"],
-                plan if plan is not None else {f: current[f] for f in categories.PLAN_FIELDS},
+            plan_after = (
+                plan if plan is not None else {f: current[f] for f in categories.PLAN_FIELDS}
             )
+            _check_dated(request.kind or current["kind"], plan_after)
+            goal = _updated_goal(conn, category_id, request)
+            # Leaving a milestone (or switching to regular) needs an amount
+            # of its own: only a goal in a milestone can go without.
+            if (
+                request.model_fields_set & {"milestone_id", "goal_level", "account_id"}
+                and goal["account_id"] is not None
+                and goal["milestone_id"] is None
+                and plan_after["budget_cents"] is None
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="a goal outside a milestone needs an amount; send a budget_amount",
+                )
             return _category_with_display(
                 categories.update_category(
                     conn,
@@ -734,7 +809,8 @@ def update_category(category_id: int, request: CategoryUpdate) -> dict:
                     request.name,
                     request.kind,
                     plan=plan,
-                    goal=_updated_goal(conn, category_id, request),
+                    goal=goal,
+                    is_milestone=request.is_milestone,
                 )
             )
         except categories.CategoryNotFoundError as e:
@@ -779,12 +855,20 @@ def _arc(conn, today: date) -> dict:
     }
 
 
-def _trajectories(homes: list[dict], arc: dict, today: date) -> dict[int, dict]:
+def _trajectories(view: dict, arc: dict, today: date) -> dict[int, dict]:
+    """Each goal's and each milestone's trajectory, by category id."""
     trajectories = {}
-    for home in homes:
+    paces = {}
+    for home in view["accounts"]:
         pace = account_pace(arc["flows"], home["id"], today, arc["first_day"])
+        paces[home["id"]] = pace
         trajectories.update(goal_trajectories(home, pace, today))
+    trajectories.update(milestone_trajectories(view["milestones"], paces, today))
     return trajectories
+
+
+def _display(cents: int | None) -> str | None:
+    return None if cents is None else format_cents(cents)
 
 
 def _savings(conn) -> dict:
@@ -799,7 +883,7 @@ def _savings_with_arc(conn, today: date) -> tuple[dict, dict, dict[int, dict]]:
     Home can reuse them without asking the database twice."""
     view = savings_by_account(accounts.list_accounts(conn), categories.list_categories(conn))
     arc = _arc(conn, today)
-    trajectories = _trajectories(view["accounts"], arc, today)
+    trajectories = _trajectories(view, arc, today)
     view["total_display"] = format_cents(view["total_cents"])
     for home in view["accounts"]:
         balance = home["balance_cents"]
@@ -808,8 +892,24 @@ def _savings_with_arc(conn, today: date) -> tuple[dict, dict, dict[int, dict]]:
         for goal in home["goals"]:
             _category_with_display(goal)
             goal["saved_display"] = format_cents(goal["saved_cents"])
-            goal["to_go_display"] = format_cents(goal["to_go_cents"])
+            # None for a goal in a milestone that has no amount of its own.
+            goal["to_go_display"] = _display(goal["to_go_cents"])
             goal["pace_line"] = pace_line(goal, trajectories.get(goal["id"]), today)
+    for milestone in view["milestones"]:
+        _category_with_display(milestone)
+        milestone["saved_display"] = format_cents(milestone["saved_cents"])
+        milestone["to_go_display"] = format_cents(milestone["to_go_cents"])
+        # An empty milestone has no accounts to have a pace yet.
+        milestone["pace_line"] = (
+            pace_line(milestone, trajectories.get(milestone["id"]), today)
+            if milestone["accounts"]
+            else None
+        )
+        for account in milestone["accounts"]:
+            account["balance_display"] = _display(account["balance_cents"])
+            account["saved_display"] = format_cents(account["saved_cents"])
+            account["budget_display"] = _display(account["budget_cents"])
+            account["to_go_display"] = _display(account["to_go_cents"])
     for goal in view["completed"]:
         _category_with_display(goal)
     since = (today - timedelta(days=QUESTION_WINDOW_DAYS)).isoformat()
@@ -846,12 +946,13 @@ def home() -> dict:
     card = pick(
         today=today,
         first_posted_on=arc["first_day"].isoformat() if arc["first_day"] else None,
-        reached=newly_reached(view["accounts"], arc["history"], today),
+        reached=newly_reached(view["accounts"], arc["history"], today, view["milestones"]),
         spending=spending,
         homes=view["accounts"],
         trajectories=trajectories,
         pay_first=pay_first,
         synced=synced,
+        milestones=view["milestones"],
     )
     headline, support = home_words(card, today)
     return {
@@ -864,7 +965,10 @@ def home() -> dict:
         "support": support,
         "spent_display": format_cents(spending["spent_cents"]),
         "set_aside_display": format_cents(pay_first["in_cents"]),
-        "goals_underway": sum(len(h["goals"]) for h in view["accounts"]),
+        # A milestone is one goal, however many accounts it owns.
+        "goals_underway": sum(
+            1 for h in view["accounts"] for g in h["goals"] if not in_milestone(g)
+        ) + len(view["milestones"]),
         "sync_note": sync_note,
     }
 

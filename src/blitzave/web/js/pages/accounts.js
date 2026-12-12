@@ -8,6 +8,9 @@
 // menu shows why before anyone tries, and the engine's 409 is only the
 // backstop.
 //
+// The same menu renames an account. Your name leads everywhere; SimpleFIN's
+// stays under it, since it says which account this is (account-name.js).
+//
 // This is the signature screen of the whole app: liability (credit card)
 // accounts render as Apple-Wallet-style dark cards; asset accounts stay
 // plain white cards with the same bold-ink balance treatment. The contrast
@@ -18,6 +21,14 @@
 // Versioned import: a tab left open across an update still holds the old
 // api.js, which lacks the goal and export calls (LESSONS.md 13).
 import * as api from "../api.js?v=goals";
+import {
+  accountLabel,
+  accountName,
+  accountSource,
+  bankName,
+  nameToSend,
+  simplefinName,
+} from "../components/account-name.js";
 import { navigate } from "../router.js";
 
 const ASSET_LABELS = { checking: "Checking", savings: "Savings", targeted: "Goal account" };
@@ -30,9 +41,11 @@ const ASSET_JOBS = [
   { value: "targeted", body: "Goals live here. Money for something months or years away." },
 ];
 
-// Goal accounts' goals, by account id, from GET /api/goals. Filled on each
-// render; empty if that call fails (the page still works without it).
+// Goal accounts' goals, by account id, and each milestone's name, by its id,
+// from GET /api/goals. Filled on each render; empty if that call fails (the
+// page still works without it).
 let goalsByAccount = new Map();
+let milestoneNames = new Map();
 
 function joinNames(names) {
   if (names.length <= 1) return names.join("");
@@ -43,6 +56,8 @@ function joinNames(names) {
 function goalsLine(account) {
   const goals = goalsByAccount.get(account.id) || [];
   if (!goals.length) return "No goals yet";
+  const milestone = milestoneNames.get(goals[0].milestone_id);
+  if (milestone) return `Part of ${milestone}`;
   if (goals.length === 1 && goals[0].goal_level === "critical") return `${goals[0].name}'s own account`;
   return `Shared by ${joinNames(goals.map((g) => g.name))}`;
 }
@@ -63,13 +78,6 @@ function subtypeLabel(account) {
     return ASSET_LABELS[account.asset_type] || "Account";
   }
   return LIABILITY_LABELS[account.liability_type] || "Account";
-}
-
-// Reclassifying a card as an asset makes the API echo the account's own name
-// back as its bank name — don't show the same line twice.
-function institution(account) {
-  const label = account.bank_name || account.issuer_name || "";
-  return label === account.name ? "" : label;
 }
 
 // balance_as_of is a date (sometimes date-only "YYYY-MM-DD"). Parse as UTC
@@ -127,6 +135,7 @@ export async function render(root) {
       api.listGoals().catch(() => null),
     ]);
     goalsByAccount = new Map((goalsView ? goalsView.accounts : []).map((home) => [home.id, home.goals]));
+    milestoneNames = new Map((goalsView ? goalsView.milestones : []).map((m) => [m.id, m.name]));
   } catch (err) {
     renderError(root, err, () => render(root));
     return;
@@ -269,7 +278,7 @@ function renderCard(root, account) {
     : "card card-interactive account-card";
   card.tabIndex = 0;
   card.setAttribute("role", "button");
-  card.setAttribute("aria-label", `Open ${account.name || account.display_name}`);
+  card.setAttribute("aria-label", `Open ${accountLabel(account)}`);
 
   const head = document.createElement("div");
   head.className = "account-card-head";
@@ -283,7 +292,7 @@ function renderCard(root, account) {
   const menuBtn = document.createElement("button");
   menuBtn.type = "button";
   menuBtn.className = "account-card-menu-btn";
-  menuBtn.setAttribute("aria-label", "Account options");
+  menuBtn.setAttribute("aria-label", `Options for ${accountName(account)}`);
   menuBtn.innerHTML = ICON_ELLIPSIS;
 
   const popover = buildEditPopover(root, account);
@@ -294,6 +303,17 @@ function renderCard(root, account) {
     const wasHidden = popover.hidden;
     closeAllPopovers();
     popover.hidden = !wasHidden;
+    if (wasHidden) {
+      const nameInput = popover.querySelector("input");
+      nameInput.value = accountName(account); // not what was typed and left
+      nameInput.focus();
+      nameInput.select();
+    }
+  });
+  popover.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    popover.hidden = true;
+    menuBtn.focus();
   });
 
   menuWrap.appendChild(menuBtn);
@@ -301,7 +321,16 @@ function renderCard(root, account) {
 
   const name = document.createElement("p");
   name.className = "account-card-name";
-  name.textContent = account.name || account.display_name;
+  name.textContent = accountName(account);
+
+  // A quiet line under the name; nothing at all when there's nothing to say.
+  const addLine = (className, text) => {
+    if (!text) return;
+    const line = document.createElement("p");
+    line.className = className;
+    line.textContent = text;
+    head.appendChild(line);
+  };
 
   if (isWallet) {
     // Wallet face: issuer small at top-left, ellipsis at top-right, card
@@ -310,33 +339,17 @@ function renderCard(root, account) {
     // that's already doing one thing.
     const issuer = document.createElement("span");
     issuer.className = "account-card-issuer";
-    issuer.textContent = institution(account);
+    issuer.textContent = bankName(account);
 
     top.appendChild(issuer);
     top.appendChild(menuWrap);
 
     head.appendChild(top);
     head.appendChild(name);
+    addLine("account-card-institution", simplefinName(account));
   } else {
-    // Asset face: name + institution on the left, type badge + menu on
-    // the right — the original identity block, just with the bolder
-    // balance treatment below.
-    const idBlock = document.createElement("div");
-    idBlock.appendChild(name);
-    const instLabel = institution(account);
-    if (instLabel) {
-      const inst = document.createElement("p");
-      inst.className = "account-card-institution";
-      inst.textContent = instLabel;
-      idBlock.appendChild(inst);
-    }
-    if (account.asset_type === "targeted") {
-      const goals = document.createElement("p");
-      goals.className = "account-card-goals";
-      goals.textContent = goalsLine(account);
-      idBlock.appendChild(goals);
-    }
-
+    // Asset face: name on the left, type badge + menu on the right, then the
+    // bank, SimpleFIN's name and the account's goals across the whole card.
     const actions = document.createElement("div");
     actions.className = "account-card-actions";
     const badge = document.createElement("span");
@@ -345,10 +358,12 @@ function renderCard(root, account) {
     actions.appendChild(badge);
     actions.appendChild(menuWrap);
 
-    top.appendChild(idBlock);
+    top.appendChild(name);
     top.appendChild(actions);
 
     head.appendChild(top);
+    addLine("account-card-institution", accountSource(account));
+    if (account.asset_type === "targeted") addLine("account-card-goals", goalsLine(account));
   }
 
   const bottom = document.createElement("div");
@@ -399,6 +414,27 @@ function buildEditPopover(root, account) {
   // bought (the engine refuses otherwise). Say so here, before Save.
   const heldGoals = account.asset_type === "targeted" ? goalsByAccount.get(account.id) || [] : [];
   const locked = heldGoals.length > 0;
+
+  // Emptied, the box shows SimpleFIN's name, which is what saving would use.
+  const nameField = document.createElement("div");
+  nameField.className = "field";
+  const nameLabel = document.createElement("label");
+  nameLabel.className = "field-label";
+  nameLabel.textContent = "Name";
+  nameLabel.htmlFor = `account-name-${account.id}`;
+  const nameInput = document.createElement("input");
+  nameInput.className = "input";
+  nameInput.id = nameLabel.htmlFor;
+  nameInput.setAttribute("aria-describedby", `${nameInput.id}-hint`);
+  nameInput.autocomplete = "off";
+  nameInput.maxLength = 80;
+  nameInput.value = accountName(account);
+  nameInput.placeholder = account.simplefin_name || "";
+  const nameHint = document.createElement("span");
+  nameHint.className = "account-edit-hint";
+  nameHint.id = `${nameInput.id}-hint`;
+  nameHint.textContent = `SimpleFIN calls it ${account.simplefin_name}. Leave this empty to use that.`;
+  nameField.append(nameLabel, nameInput, nameHint);
 
   const typeField = document.createElement("div");
   typeField.className = "field";
@@ -511,16 +547,24 @@ function buildEditPopover(root, account) {
   saveBtn.className = "btn btn-primary";
   saveBtn.textContent = "Save";
   saveBtn.addEventListener("click", async () => {
-    saveBtn.disabled = true;
-    saveBtn.textContent = "Saving…";
-
-    const body = { account_type: typeSelect.value };
-    if (typeSelect.value === "asset") {
-      body.asset_type = chosenJob;
-    } else {
-      body.liability_type = subtypeSelect.value;
+    // Only what changed: a new name never re-sends the account's type.
+    const body = {};
+    const newName = nameToSend(account, nameInput.value);
+    if (newName !== undefined) body.name = newName;
+    const type = typeSelect.value;
+    const subtypeKey = type === "asset" ? "asset_type" : "liability_type";
+    const subtype = type === "asset" ? chosenJob : subtypeSelect.value;
+    if (type !== account.account_type || subtype !== account[subtypeKey]) {
+      body.account_type = type;
+      body[subtypeKey] = subtype;
+    }
+    if (!Object.keys(body).length) {
+      popover.hidden = true;
+      return;
     }
 
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving…";
     try {
       await api.patchAccount(account.id, body);
       popover.hidden = true;
@@ -540,7 +584,9 @@ function buildEditPopover(root, account) {
       const message =
         err && err.status === 409
           ? "That account is already set that way."
-          : (err && err.detail) || "Couldn't save that change. Try again.";
+          : err && err.status === 422
+            ? "That name is a bit long. Try one under 80 characters."
+            : (err && err.detail) || "Couldn't save that change. Try again.";
       showToast(message, "danger");
       saveBtn.disabled = false;
       saveBtn.textContent = "Save";
@@ -549,7 +595,11 @@ function buildEditPopover(root, account) {
 
   actionsRow.appendChild(cancelBtn);
   actionsRow.appendChild(saveBtn);
+  nameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") saveBtn.click();
+  });
 
+  popover.appendChild(nameField);
   popover.appendChild(typeField);
   popover.appendChild(jobField);
   popover.appendChild(subtypeField);
