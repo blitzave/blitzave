@@ -55,7 +55,7 @@ Progress goes by balance. If interest lifts an account, the milestone moves with
 
 ## Names you'd actually use
 
-Once one goal spans two banks, "Bills Savings ...3307" stops being good enough. So accounts take your names now. Rename one from its card's menu or its page, and your name leads on every page. SimpleFIN's name stays beside it, so you always know which bank and which account it really is. Clear your name and you're back to SimpleFIN's. A sync never changes it.
+Once one goal spans two banks, "Bills Savings ...3307" stops being good enough. So accounts take your names now. Rename one from its card's menu or its page, and your name leads on every page. On Accounts and Savings, the bank and SimpleFIN's name stay beside it, so you always know which account it really is. Clear your name and you're back to SimpleFIN's. A sync never changes it.
 
 ## One honest limit
 

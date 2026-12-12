@@ -16,9 +16,10 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   what counts. This update changes how your database is laid out, so BlitZave
   saves a safety copy in `~/BlitZave/backups/` first.
 - **Your names for your accounts.** Rename an account from its card's menu or
-  its page. Your name leads on every page, and SimpleFIN's ("Chase (1234)")
-  stays beside it, so you always know which bank and account it is. Clear your
-  name to go back to SimpleFIN's. A sync never changes it.
+  its page. Your name leads on every page. On Accounts and Savings, the bank and
+  SimpleFIN's name ("Chase (1234)") stay beside it, so you always know which
+  account it is. Clear your name to go back to SimpleFIN's. A sync never
+  changes it.
 - **Does it add up?** Each account's page now says, under its balance, whether
   the transactions BlitZave has add up to what your bank reports ("Savings
   matches what the bank reports."). When they don't, one calm line says by how
