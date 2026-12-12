@@ -6,8 +6,40 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ## Unreleased
 
+### Fixed
+
+- **Transactions show the day you bought something,** as your card's app does,
+  not the day the bank posted it, which is often a day or two later. A purchase
+  on the 30th that posts on the 2nd now counts in the month you made it. The
+  posted day is kept too, and the balance check still goes by it. Fidelity and
+  Bread rows showed a day early west of Eastern time; they're on the right day
+  now. Rows you already have move to their purchase day the next time a sync
+  brings them. To move an older month, open it in Transactions and press its
+  **Sync** button (for example **Sync October 2026**).
+
+## 0.3.0 (2026-12-11)
+
 ### New
 
+- **Milestones: one big target, spread across accounts.** An emergency fund of
+  $30,000, with goal accounts at two banks both counting toward it. A milestone has
+  its own page: one bar made of its accounts, then each account's balance, its
+  part of what's saved, and how far it is toward the aim you gave it. Aims are
+  optional and only help you balance the accounts; the milestone's target is
+  what counts. This update changes how your database is laid out, so BlitZave
+  saves a safety copy in `~/BlitZave/backups/` first.
+- **Your names for your accounts.** Rename an account from its card's menu or
+  its page. Your name leads on every page. On Accounts and Savings, the bank and
+  SimpleFIN's name ("Chase (1234)") stay beside it, so you always know which
+  account it is. Clear your name to go back to SimpleFIN's. A sync never
+  changes it.
+- **Does it add up?** Each account's page now says, under its balance, whether
+  the transactions BlitZave has add up to what your bank reports ("Savings
+  matches what the bank reports."). When they don't, one calm line says by how
+  much: "Savings is $42.10 off from what the bank reports; some transactions
+  may not have come through yet." A transaction that comes through late closes
+  the gap at the next sync. The check starts with your first sync on this
+  version, counts every cent, and never shows on Home.
 - **When a bank goes quiet, BlitZave says so.** If SimpleFIN couldn't refresh one
   of your banks, or left out an account BlitZave didn't remove, Home and that
   account's card and page say it in one line: "Chase hasn't updated since
@@ -19,24 +51,18 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   includes the sync BlitZave runs as it starts. Home says "Everything's synced
   and up to date" only when the last sync finished today and every account
   came back.
-- **Does it add up?** Each account's page now says, under its balance, whether
-  the transactions BlitZave has add up to what your bank reports ("Savings
-  matches what the bank reports."). When they don't, one calm line says by how
-  much: "Savings is $42.10 off from what the bank reports; some transactions
-  may not have come through yet." A transaction that comes through late closes
-  the gap at the next sync. The check starts with your first sync on this
-  version, counts every cent, and never shows on Home.
 
 ### Fixed
 
-- **Transactions show the day you bought something,** as your card's app does,
-  not the day the bank posted it, which is often a day or two later. A purchase
-  on the 30th that posts on the 2nd now counts in the month you made it. The
-  posted day is kept too, and the balance check still goes by it. Fidelity and
-  Bread rows showed a day early west of Eastern time; they're on the right day
-  now. Rows you already have move to their purchase day the next time a sync
-  brings them. To move an older month, open it in Transactions and press its
-  **Sync** button (for example **Sync October 2026**).
+- **Reconnecting a bank no longer keeps BlitZave from opening.** Reconnecting a
+  bank at SimpleFIN gives its accounts new ids, and the old accounts clashed with
+  the new ones and stopped BlitZave as it started. Now an account SimpleFIN no
+  longer returns is removed at the next sync, with its transactions and
+  balances, after a safety copy in `~/BlitZave/backups/`. Nothing is removed
+  when SimpleFIN reports an error or returns no accounts. An account that holds
+  a goal stays; once it doesn't, **Remove account** on its page removes it. A
+  new account arrives with its history, and if the sync at startup fails,
+  BlitZave opens anyway.
 - **A split adds up to the cent.** Splitting $10.01 in half used to count $5.01
   in each category, $10.02 in all. Each part is now kept in whole cents and the
   parts always add up to the purchase: the bigger shares are rounded first and
@@ -45,6 +71,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   is laid out, so BlitZave saves a safety copy in `~/BlitZave/backups/` first;
   the splits you already have are worked out the same way. An export from an
   older version won't load into this one.
+- **Dates a goal can't have.** A goal with only pennies coming in could keep
+  Savings and Home from loading, because its date was thousands of years away.
+  Now nothing more than 50 years off gets a date: the goal says what's going in
+  instead. And after three quiet months, a goal's pace line said "$0.00 a
+  month" beside a date; it now gives the pace that date comes from.
 
 ### Good to know
 

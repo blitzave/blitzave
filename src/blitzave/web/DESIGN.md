@@ -173,6 +173,10 @@ to open pre-filtered: `#/transactions?category=ID&month=YYYY-MM` (passed to
 the table as `initialFilters`). Link to that instead of listing transactions
 inside another page.
 
+Savings uses them too: `#/savings/new?kind=milestone`, `#/savings/new?milestone=ID`
+(add an account to it) and `#/savings/ID?edit=1` (a milestone's form; without it,
+its page).
+
 **Nav-link highlighting** is automatic: any element with `data-nav-link` and an
 `href="#/section"` gets `.is-active` toggled by the router based on the current
 path (prefix match, so `#/accounts/ACT-1` still lights up the `#/accounts`
@@ -195,6 +199,18 @@ Raw cents are fine to use for geometry (a bar's width proportion) — never for
 anything a user reads as a number. And per the type-hierarchy rule above: render
 that figure through `.card-figure` / `.figure-hero`, or at minimum `font-weight:
 var(--weight-bold)` + `.u-tabular` — never through `--font-display`.
+
+**Account names on screen:** always through `js/components/account-name.js`. The
+name the user gave the account leads (`accountName`). The bank and SimpleFIN's own
+name stay beside it, quietly (`accountSource`), because they say which account it
+really is. Show last four digits only when SimpleFIN's name has them. Never fill in
+a goal's name from an account's: goal names go to a remote model with a Goose
+question, and account names never do.
+
+**A milestone's bar** is made of its accounts: steps of one color (`--progress`, or
+`--success` once it's funded), in the order they're listed, with a 2px gap and a
+matching dot on each row, so color never carries it alone. An account's own bar
+always means one thing: how far it is toward the aim beside it. No aim, no bar.
 
 ## Voice — five lines
 

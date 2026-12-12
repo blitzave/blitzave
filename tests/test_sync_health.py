@@ -286,7 +286,7 @@ def test_a_sync_records_who_updated_and_keeps_unnamed_messages_on_the_user(
 
 
 def _account(id, bank=None, issuer=None, name="Checking ...1234"):
-    return {"id": id, "name": name, "bank_name": bank, "issuer_name": issuer}
+    return {"id": id, "simplefin_name": name, "bank_name": bank, "issuer_name": issuer}
 
 
 def test_after_sync_keeps_the_last_good_day_for_an_account_that_did_not_update():
@@ -332,8 +332,10 @@ def test_a_bank_is_named_only_as_whole_words():
     assert not sync_health.names("anything", "")
 
 
-def test_an_unknown_bank_is_called_by_the_account_name():
-    unknown = {"bank_name": "Unknown", "issuer_name": None, "name": "Venture X (1863)"}
+def test_an_unknown_bank_is_called_by_simplefins_name_for_the_account():
+    # Not the user's own name: SimpleFIN's messages don't know that one.
+    unknown = {"bank_name": "Unknown", "issuer_name": None, "name": "Travel card",
+               "simplefin_name": "Venture X (1863)"}
     assert sync_health.label(unknown) == "Venture X (1863)"
     assert sync_health.label(unknown | {"issuer_name": "Capital One"}) == "Capital One"
 

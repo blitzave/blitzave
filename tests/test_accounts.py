@@ -48,7 +48,8 @@ def test_list_accounts_shows_asset_and_liability_fields(conn, user_id):
             "id": "ACT-1",  # SimpleFIN's own account id, not an internal sequential one
             "account_type": "asset",
             "account_number": "1234",
-            "name": "Checking ...1234",  # the human name from meta leads
+            "name": "Checking ...1234",  # SimpleFIN's, until the user gives it one
+            "simplefin_name": "Checking ...1234",
             "display_name": "asset-1234",
             "bank_name": "Chase",
             "asset_type": "checking",
@@ -135,6 +136,52 @@ def test_update_account_type_raises_conflict_on_display_name_collision(conn, use
         "SELECT account_type FROM accounts WHERE id = ?", (checking_id,)
     ).fetchone()[0]
     assert account_type == "asset"
+
+
+def _names(conn):
+    return [(a["name"], a["simplefin_name"]) for a in accounts.list_accounts(conn)]
+
+
+def test_the_users_own_name_leads_and_simplefins_stays(conn, user_id):
+    _make_checking_account(conn, user_id)
+    _make_checking_account(conn, user_id, external_id="ACT-2", account_number="5678")
+
+    accounts.rename_account(conn, "ACT-1", "Everyday")
+    accounts.rename_account(conn, "ACT-2", "Everyday")  # SimpleFIN's name tells them apart
+    assert _names(conn) == [("Everyday", "Checking ...1234"), ("Everyday", "Checking ...5678")]
+
+    accounts.rename_account(conn, "ACT-1", None)
+    assert _names(conn)[0] == ("Checking ...1234", "Checking ...1234")
+
+
+def test_an_account_with_no_name_at_all_can_still_be_named(conn, user_id):
+    ingest.upsert_account(conn, user_id, AccountRow(
+        external_id="ACT-1", account_type="asset", account_number="1234",
+        bank_name="Chase", asset_type="checking"))
+    assert _names(conn) == [("asset-1234", "asset-1234")]
+    accounts.rename_account(conn, "ACT-1", "Everyday")
+    assert _names(conn) == [("Everyday", "asset-1234")]
+
+
+def test_a_sync_and_a_type_change_leave_the_users_name_alone(conn, user_id):
+    account_id = _make_checking_account(conn, user_id)
+    accounts.rename_account(conn, "ACT-1", "Everyday")
+
+    _make_checking_account(conn, user_id)  # the next sync sends the same account again
+    accounts.set_sync_states(conn, {"ACT-1": {"ok_on": "2026-12-01", "problem": None}})
+    accounts.update_account_type(conn, "ACT-1", "liability", None, "credit_card")
+
+    assert _names(conn) == [("Everyday", "Checking ...1234")]
+    issuer = conn.execute(
+        "SELECT issuer_name FROM liabilities WHERE account_id = ?", (account_id,)
+    ).fetchone()[0]
+    assert issuer == "Chase"  # the bank, never the user's name
+
+
+def test_rename_raises_not_found_for_unknown_id(conn):
+    for name in ("Everyday", None):
+        with pytest.raises(accounts.AccountNotFoundError):
+            accounts.rename_account(conn, "ACT-nonexistent", name)
 
 
 def test_sync_states_are_empty_until_a_sync_records_one(conn, user_id):

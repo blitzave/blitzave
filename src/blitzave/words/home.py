@@ -8,7 +8,7 @@ from datetime import date
 from blitzave.api.money import format_cents
 from blitzave.words import day_of, month_name, ordinal
 
-MILESTONE_WORDS = {
+PROGRESS_WORDS = {
     25: "a quarter of the way there",
     50: "halfway there",
     75: "three-quarters of the way there",
@@ -40,7 +40,7 @@ def home_words(card: dict, today: date) -> tuple[str, str]:
         )
         return f"{goal['name']}: done.", support
 
-    if rule == "milestone":
+    if rule == "progress":
         goal, trajectory = card["goal"], card["trajectory"] or {}
         support = (
             f"{format_cents(goal['saved_cents'])} of {format_cents(goal['budget_cents'])} "
@@ -54,7 +54,7 @@ def home_words(card: dict, today: date) -> tuple[str, str]:
             )
         else:
             support += ", a bit at a time."
-        return f"{goal['name']}: {MILESTONE_WORDS[goal['milestone']]}.", support
+        return f"{goal['name']}: {PROGRESS_WORDS[goal['progress']]}.", support
 
     if rule == "heavier_month":
         spending = card["spending"]

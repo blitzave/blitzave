@@ -52,7 +52,8 @@ def _fill(client):
         conn.close()
 
     assert client.patch("/api/accounts/ACT-ally",
-                        json={"account_type": "asset", "asset_type": "targeted"}).status_code == 200
+                        json={"name": "Rainy day", "account_type": "asset",
+                              "asset_type": "targeted"}).status_code == 200
     coffee = client.post("/api/categories", json={
         "name": "Coffee", "kind": "expense", "budget_amount": "40",
         "schedule": "recurring", "period_months": 1}).json()
@@ -78,6 +79,7 @@ def test_a_round_trip_changes_nothing(tmp_path, monkeypatch):
         )
         document = exported.json()
         before_goals = old.get("/api/goals").json()
+    assert before_goals["accounts"][0]["name"] == "Rainy day"  # the user's own name goes too
 
     # Every table holds something, and nothing about the connection leaks.
     assert all(dump["rows"] for name, dump in document["tables"].items())
@@ -118,7 +120,7 @@ def test_an_export_from_another_version_is_refused(tmp_path, monkeypatch):
     with _client(tmp_path, monkeypatch, "old") as old:
         _fill(old)
         document = old.get("/api/export").json()
-    document["schema_version"] -= 1
+    document["schema_version"] += 1  # from a newer BlitZave
     with _client(tmp_path, monkeypatch, "new") as new:
         refused = new.post("/api/import", json=document)
         assert refused.status_code == 422

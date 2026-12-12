@@ -9,13 +9,13 @@ database enforces on its own. How the code around it fits together is in
 
 | | |
 |---|---|
-| Schema version | **12** (`PRAGMA user_version`) |
+| Schema version | **13** (`PRAGMA user_version`) |
 | Tables | 12: `users`, `accounts`, `assets`, `liabilities`, `balances`, `transactions`, `transaction_tags`, `tags`, `categories`, `category_rules`, `transfers`, `job_runs` |
 | Views | 1: `activity` |
 | Indexes | 1 of its own (`tx_posted`), plus the ones SQLite makes for primary keys and `UNIQUE` |
-| Triggers | 12 |
-| On `main` | Migrations 001–012. Treat them as frozen: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
-| Last checked | 2026-11-29, on a fresh database built from the migrations |
+| Triggers | 13 |
+| On `main` | Migrations 001–013. Treat them as frozen: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
+| Last checked | 2026-12-02, on a fresh database built from the migrations |
 
 Every table is `STRICT`, so a column only ever holds its declared type. Foreign keys are
 on for every connection.
@@ -31,6 +31,7 @@ erDiagram
   accounts ||--o{ transactions : holds
   users ||--o{ categories : has
   accounts |o--o{ categories : "home of goals"
+  categories |o--o{ categories : "milestone owns goals"
   categories ||--o{ category_rules : "chosen by"
   categories }o..o{ transactions : "split map (JSON)"
   users ||--o{ tags : has
@@ -96,6 +97,8 @@ erDiagram
     INTEGER fill_order
     TEXT completed_on
     TEXT plan_set_on
+    INTEGER is_milestone "0 or 1"
+    INTEGER milestone_id FK "owning milestone"
   }
   category_rules {
     INTEGER id PK
@@ -168,10 +171,10 @@ One row per bank account or card SimpleFIN returns that BlitZave supports.
 | `user_id` | INTEGER FK → users | |
 | `account_type` | TEXT | `asset` or `liability`. Picks which extension table the account has a row in. |
 | `account_number` | TEXT | Last 4 digits. `meta.account_number_source` says where they came from. |
-| `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.name`. |
+| `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.nickname`, or `meta.name` until there is one. |
 | `source` | TEXT | `simplefin` |
 | `external_id` | TEXT | SimpleFIN's account id: the public id. `UNIQUE (source, external_id)` |
-| `meta` | TEXT JSON | `name` (the bank's name for the account), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id}`, where the account's balance check starts. Set by the first sync that records the account's balance, then never moved. |
+| `meta` | TEXT JSON | `name` (SimpleFIN's name for the account, like "Chase (1234)"; never changed here), `nickname` (the user's own name for it; absent until they give one, and no sync touches it), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id}`, where the account's balance check starts. Set by the first sync that records the account's balance, then never moved. |
 
 ### `assets`
 The asset side of an account. A trigger allows a row only for an `asset` account.
@@ -258,7 +261,10 @@ category.
 
 ### `categories`
 Spending, income and savings categories. A **goal** is a `savings` category with an
-amount, a level and a home account. There's no separate goals table.
+amount, a level and a home account. A **milestone** (013) is a `savings` category with
+an amount and no account of its own: one big target (Retirement, an emergency fund)
+that owns whole goal accounts through their critical goals, its **children**. There's
+no separate goals table.
 
 | Column | Type | Added | Notes |
 |---|---|---|---|
@@ -266,7 +272,7 @@ amount, a level and a home account. There's no separate goals table.
 | `user_id` | INTEGER FK → users | 001 | |
 | `name` | TEXT | 001 | `UNIQUE (user_id, name)` |
 | `kind` | TEXT | 001 | `expense`, `income` or `savings` |
-| `budget_cents` | INTEGER | 005 | The amount, > 0, or NULL for none. For a goal, its target. |
+| `budget_cents` | INTEGER | 005 | The amount, > 0, or NULL for none. For a goal or a milestone, its target. A milestone's child may have none: its own amount only helps balance the accounts. |
 | `schedule` | TEXT | 008 | `once` (the amount by `target_on`, or whenever for a goal with no date) or `recurring` (the amount every `period_months`) |
 | `period_months` | INTEGER | 008 | 1, 2, 3, 4, 6 or 12. Rounds follow the calendar (a 3-month period is Jan–Mar, Apr–Jun, …), so the period divides the year. |
 | `target_on` | TEXT | 008 | ISO date. NULL for `recurring`. Required for `once`, except on a `savings` category (011): a goal like an emergency fund is an amount to hold, with no date it's due by. |
@@ -275,6 +281,8 @@ amount, a level and a home account. There's no separate goals table.
 | `account_id` | INTEGER FK → accounts | 009 | The goal's home, a `targeted` asset account. |
 | `fill_order` | INTEGER | 009 | Place in the account's line, ≥ 1. Gaps are fine; order is what counts. |
 | `completed_on` | TEXT | 009 | ISO date the goal was bought. A completed goal keeps its home for history but no longer holds the account or shares its money. |
+| `is_milestone` | INTEGER | 013 | 1 for a milestone, else 0 (`NOT NULL DEFAULT 0`). |
+| `milestone_id` | INTEGER FK → categories | 013 | The milestone a critical goal belongs to, or NULL. Only a critical goal has one; it points at an open milestone of the same user (while the goal is active). Milestones don't nest. |
 | `plan_set_on` | TEXT | 010 | ISO date the plan (amount and schedule) was last set. A round closes with a result, and only rounds since this date count, so a budget set today never reports rounds from before it existed. Any plan change resets it; a rename doesn't. Plans that existed before 010 count from the day it ran. |
 
 Every budget set before 008 became `recurring`, monthly.
@@ -290,15 +298,23 @@ Every budget set before 008 became `recurring`, monthly.
 
 **Goal shapes** (trigger `categories_goal_rules_*`):
 
-| Shape | `goal_level` | `account_id` | `fill_order` | `completed_on` | Also needs |
-|---|---|---|---|---|---|
-| Not a goal | NULL | NULL | NULL | NULL | — |
-| Active goal | set | set | set | NULL | `kind = 'savings'`, an amount, a `targeted` home, and the critical rule |
-| Completed goal | set | set | set | set | `kind = 'savings'`, an amount |
+| Shape | `is_milestone` | `goal_level` | `account_id` | `fill_order` | `milestone_id` | `completed_on` | Also needs |
+|---|---|---|---|---|---|---|---|
+| Not a goal | 0 | NULL | NULL | NULL | NULL | NULL | — |
+| Active goal | 0 | set | set | set | NULL | NULL | `kind = 'savings'`, an amount, a `targeted` home, and the critical rule |
+| Completed goal | 0 | set | set | set | NULL | set | `kind = 'savings'`, an amount |
+| Milestone | 1 | NULL | NULL | NULL | NULL | optional | `kind = 'savings'`, an amount (its target) |
+| Child, active | 0 | `critical` | set | set | set | NULL | `kind = 'savings'`, a `targeted` home, the critical rule, an open milestone of the same user. The amount is optional. |
+| Child, completed | 0 | `critical` | set | set | set | set | `kind = 'savings'` |
 
 The **critical rule**: a critical goal has its account to itself. While it's active,
 nothing else active lives there, and it can't move into an account that holds
-anything. Regular goals share an account and fill in `fill_order`.
+anything. Regular goals share an account and fill in `fill_order`. A milestone's
+children are critical goals, so each one owns its account outright.
+
+A milestone stays one while goals belong to it. It can't be completed while one of
+its goals is still open (the store completes them together, the same day), and it
+can't be deleted while any goal, open or completed, belongs to it.
 
 ### `category_rules`
 "Apply to all": when you categorize one transaction and say "all like this", the choice
@@ -344,7 +360,8 @@ Each one refuses with a plain message, which the API turns into a 409.
 | `transfers_must_balance` | transfers, insert | legs that aren't an equal debit and credit, in one currency, for the same user, matching the amount |
 | `transfers_cannot_be_updated` | transfers, update | any edit (unlink and link again) |
 | `categories_schedule_on_insert` / `_on_update` | categories | a plan that doesn't match a shape above |
-| `categories_goal_rules_on_insert` / `_on_update` | categories | a half goal, a goal outside a `targeted` account, or a broken critical rule |
+| `categories_goal_rules_on_insert` / `_on_update` | categories | a half goal, a goal outside a `targeted` account, a broken critical rule, a milestone that isn't a savings target with no account, a non-critical goal in a milestone, a goal in a milestone that isn't open or isn't the user's (013); on update also turning a milestone that holds goals back into a category, or completing it while one of its goals is open |
+| `categories_milestone_keeps_its_goals` | categories, delete | deleting a milestone that any goal belongs to |
 | `assets_goal_home_keeps_its_job` | assets, update of `asset_type` | changing the job of an account that holds active goals |
 | `assets_goal_home_stays_an_asset` | assets, delete | turning an account that holds active goals into a card |
 | `transactions_split_adds_up_on_insert` / `_on_update` | transactions, insert; update of `categories` or `amount_cents` | a `categories` map that isn't `{}` or category ids → whole cents with the row's sign (or 0), adding up to `amount_cents` |
@@ -365,6 +382,7 @@ Each one refuses with a plain message, which the API turns into a 409.
 | 010 | `010_plan_set_on.sql` | 2026-11-08 | `categories.plan_set_on`, so rounds count only from when a plan was set. |
 | 011 | `011_goals_without_a_date.sql` | 2026-11-08 | Remade the `categories_schedule_*` triggers so a one-time savings goal may have no `target_on`. |
 | 012 | `012_splits_in_cents.sql` | 2026-11-29 | `transactions.categories` holds cents, not fractions: the two `transactions_split_adds_up_*` triggers, then every existing split converted by the engine's rule. |
+| 013 | `013_milestones.sql` | 2026-12-02 | Milestones: `categories.is_milestone` and `milestone_id`; remade the `categories_goal_rules_*` triggers with the milestone rules, and added `categories_milestone_keeps_its_goals`. |
 
 ## Export and import
 
@@ -375,13 +393,16 @@ Each one refuses with a plain message, which the API turns into a 409.
 transaction. Every row goes through the same CHECKs and triggers, so an export
 that was edited into something the schema forbids is refused whole. An export from
 an older schema version is refused too, so one from before version 12 (splits as
-fractions) never loads. A new
+fractions) never loads. The one exception is listed in `ALSO_IMPORTS`: version 13
+takes an export from 12 as it is, since 013 only added two columns with defaults.
+Milestones are inserted before the other categories, so a goal that's older than its
+milestone still finds it. A new
 generated column must be added to `LEFT_OUT` in `store/export.py`; the
 round-trip test fails until it is.
 
 ## Changing the schema
 
-1. **Add a numbered file** to `store/migrations/` (`013_…sql`). Never edit one that has
+1. **Add a numbered file** to `store/migrations/` (`014_…sql`). Never edit one that has
    reached `main`; CI blocks it.
 2. **Write it to run once, as a script.** `db.migrate` runs each pending file in one
    transaction with its `user_version` bump, so don't put `BEGIN` or `COMMIT` in it, and
@@ -396,7 +417,8 @@ round-trip test fails until it is.
 5. **Don't try schema changes elsewhere.** After migrating, the connection refuses
    them.
 6. **Test the upgrade.** Build the previous version, add rows, migrate, and check
-   nothing moved. See `tests/test_goal_homes.py` and `tests/test_category_schedules.py`.
+   nothing moved. See `tests/test_goal_homes.py`, `tests/test_category_schedules.py` and
+   `tests/test_milestones.py`.
 
 ## Not in the schema yet
 

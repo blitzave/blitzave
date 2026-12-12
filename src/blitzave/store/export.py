@@ -33,6 +33,12 @@ TABLES = (
 # round-trip test fails loudly if a new generated column isn't listed here.
 LEFT_OUT = {("users", "simplefin_hash"), ("accounts", "display_name")}
 
+# Older exports this version still takes as they are, by this version. 013
+# only added two category columns with defaults (is_milestone 0, milestone_id
+# NULL), so an export from 12 means the same thing here. A migration that
+# changes what a stored value means leaves its version off this list.
+ALSO_IMPORTS = {13: (12,)}
+
 
 class ImportRefusedError(Exception):
     """The document can't go into this database: it isn't empty, the export
@@ -82,7 +88,7 @@ def import_all(conn: sqlite3.Connection, document: dict) -> dict[str, int]:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if document.get("format") != FORMAT:
         raise ImportRefusedError("this isn't a BlitZave export")
-    if document.get("schema_version") != version:
+    if document.get("schema_version") not in (version, *ALSO_IMPORTS.get(version, ())):
         raise ImportRefusedError(
             f"this export is from database version {document.get('schema_version')}; "
             f"this BlitZave is on version {version}. Update both to the same version first."
@@ -109,11 +115,17 @@ def import_all(conn: sqlite3.Connection, document: dict) -> dict[str, int]:
                     f"{table} has columns this version doesn't: "
                     f"{', '.join(sorted(set(columns) - allowed))}"
                 )
-            if dump["rows"]:
+            rows = dump["rows"]
+            if table == "categories" and "is_milestone" in columns:
+                # Milestones first: a goal in one is refused unless its
+                # milestone is already there, and it may have an older id.
+                place = columns.index("is_milestone")
+                rows = sorted(rows, key=lambda row: row[place] != 1)
+            if rows:
                 placeholders = ", ".join("?" for _ in columns)
                 conn.executemany(
                     f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders})",
-                    dump["rows"],
+                    rows,
                 )
             counts[table] = len(dump["rows"])
         # Goose's model settings belong to the laptop they were chosen on,

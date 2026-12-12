@@ -26,7 +26,7 @@ def list_accounts(conn: sqlite3.Connection) -> list[dict]:
                assets.bank_name, assets.asset_type,
                liabilities.issuer_name, liabilities.liability_type,
                b.balance_cents, b.as_of,
-               json_extract(a.meta, '$.name')
+               json_extract(a.meta, '$.name'), json_extract(a.meta, '$.nickname')
         FROM accounts a
         LEFT JOIN assets ON assets.account_id = a.id
         LEFT JOIN liabilities ON liabilities.account_id = a.id
@@ -40,10 +40,13 @@ def list_accounts(conn: sqlite3.Connection) -> list[dict]:
             "id": row[0],  # SimpleFIN's own account id — never an internal sequential one
             "account_type": row[1],
             "account_number": row[2],
-            # The human name the bank gave the account ("Platinum Card® (1002)").
-            # display_name is the schema's uniqueness key ("liability-1002"); the
-            # UI leads with `name` and keeps display_name only as a fallback.
-            "name": row[10] or row[3],
+            # `name` is what everything shows: the user's own name for the account
+            # (rename_account), or SimpleFIN's until they give it one. SimpleFIN's
+            # ("Platinum Card® (1002)") is always there too, as it says which bank
+            # and account this is. display_name is the schema's uniqueness key
+            # ("liability-1002"), only a fallback for an account with no name.
+            "name": row[11] or row[10] or row[3],
+            "simplefin_name": row[10] or row[3],
             "display_name": row[3],
             "bank_name": row[4],
             "asset_type": row[5],
@@ -157,6 +160,28 @@ def update_account_type(
         conn.rollback()
         raise
 
+    conn.commit()
+
+
+def rename_account(conn: sqlite3.Connection, external_id: str, name: str | None) -> None:
+    """Save the user's own name for an account, or with None go back to
+    SimpleFIN's. It's kept in meta.nickname, beside SimpleFIN's meta.name,
+    which is never changed. Two accounts may share a name: SimpleFIN's still
+    tells them apart."""
+    if name is None:
+        cursor = conn.execute(
+            "UPDATE accounts SET meta = json_remove(meta, '$.nickname') "
+            "WHERE source = 'simplefin' AND external_id = ?",
+            (external_id,),
+        )
+    else:
+        cursor = conn.execute(
+            "UPDATE accounts SET meta = json_set(meta, '$.nickname', ?) "
+            "WHERE source = 'simplefin' AND external_id = ?",
+            (name, external_id),
+        )
+    if cursor.rowcount == 0:
+        raise AccountNotFoundError(f"no account with id {external_id}")
     conn.commit()
 
 

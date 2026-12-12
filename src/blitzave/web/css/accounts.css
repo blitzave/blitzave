@@ -57,7 +57,8 @@
    the top, a bottom group (balance + as-of) pinned to the bottom. The
    aspect ratio is a real card's (ISO/IEC 7810 ID-1, ~1.586) — the empty
    middle it creates is what makes the face read as a card and not just a
-   stack of text. min-height keeps long names from overflowing it. */
+   stack of text. No min-height: without one, a card whose text needs more
+   room grows to fit it. */
 
 .account-card {
   position: relative;
@@ -66,7 +67,6 @@
   justify-content: space-between;
   gap: var(--space-5);
   aspect-ratio: 1.586;
-  min-height: 208px;
   padding: var(--space-5) var(--space-5) var(--space-5) var(--space-5);
 }
 
@@ -111,8 +111,8 @@
   color: var(--text-primary);
 }
 
-.account-card-institution {
-  margin-top: var(--space-1);
+.account-card-institution,
+.account-card-goals {
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
@@ -209,6 +209,13 @@
   display: none;
 }
 
+.account-edit-hint {
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .account-edit-actions {
   display: flex;
   justify-content: flex-end;
@@ -299,12 +306,6 @@
   color: var(--text-secondary);
 }
 
-.account-card-goals {
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
 /* --------------------------- Wallet face (liability) --------------------------- */
 /* The one allowed non-token decorative surface in the whole app: a
    wallet-style card face in the accent's blue family. These two hexes are
@@ -355,7 +356,8 @@
   box-shadow: var(--focus-ring), 0 14px 30px -14px rgba(12, 95, 174, 0.5);
 }
 
-.account-card--wallet .account-card-issuer {
+.account-card--wallet .account-card-issuer,
+.account-card--wallet .account-card-institution {
   color: var(--wallet-ink-soft);
 }
 
@@ -439,9 +441,32 @@
   gap: var(--space-4);
 }
 
-.account-detail-header .badge {
+.account-detail-actions {
+  display: flex;
   flex: none;
-  margin-top: var(--space-2);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Renaming in place: the box sits where the name was. */
+.account-rename {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.account-rename-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.account-rename-row .input {
+  flex: 1 1 240px;
+  max-width: 420px;
 }
 
 .account-detail-name {
@@ -529,6 +554,3 @@
     font-size: var(--text-display);
   }
 }
-
-/* a card carrying the "hasn't updated" line grows to fit it */
-.account-card:has(.account-card-sync) { aspect-ratio: auto; }

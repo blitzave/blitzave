@@ -68,7 +68,7 @@
   color: var(--text-secondary);
 }
 
-/* The milestone star: tiny, in the progress blue, shimmering three times and
+/* The progress star: tiny, in the progress blue, shimmering three times and
    then still. Reduced motion (base.css) leaves it still from the start. */
 .home-star {
   width: 18px;
