@@ -489,6 +489,11 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
             </tbody>
           </table>
         </div>
+        <figure class="shot">
+          <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
+            <img src="../assets/guide/accounts-cards.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="Two goal accounts with their balances and the goals they hold, and below them two credit cards drawn as blue card faces."></div>
+          <figcaption>A card's balance is what you owe, shown as a negative number. Paying it off is a transfer, never spending.</figcaption>
+        </figure>
 
         <h3>Mark your goal accounts</h3>
         <div class="prose">
@@ -497,22 +502,28 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         <ol class="steps">
           <li>On <span class="ui">Accounts</span>, open the <span class="ui">⋯</span> menu on the savings account you save toward goals in.</li>
           <li>Under <span class="ui">What's this account for?</span>, choose <span class="ui">Goal account</span>, then <span class="ui">Save</span>.</li>
-          <li>Do the same for any other account that holds goals. Your choice survives every sync.</li>
+          <li>Do the same for any other account that holds goals. Your choice survives every sync, and an account stays a goal account until its goals move.</li>
         </ol>
+
+        <h3>Call it by your own name</h3>
+        <div class="prose">
+          <p>Accounts arrive with the name SimpleFIN gives them, like <em>Bills Savings ...3307</em>. You can give any account a name you'd actually use.</p>
+        </div>
+        <ol class="steps">
+          <li>Open the account's <span class="ui">⋯</span> menu, or open the account and choose <span class="ui">Rename</span>.</li>
+          <li>Type your name for it under <span class="ui">Name</span>, then <span class="ui">Save</span>.</li>
+        </ol>
+        <div class="prose" style="margin-top: 18px;">
+          <p>Your name leads on every page, with the bank and SimpleFIN's name beside it, so you always know which account it is. A sync never changes it. Empty the field to go back to SimpleFIN's name.</p>
+        </div>
 
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
-            <img src="../assets/guide/accounts-menu.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Accounts page, Goal accounts group. One account's menu is open, asking What's this account for? with three choices: Checking, Savings and Goal account, which is selected."></div>
-          <figcaption>Each job says what it means. An account that holds goals says which ones, and stays a goal account until they move.</figcaption>
+            <img src="../assets/guide/accounts-menu.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Accounts page, with the menu open on Bills Savings ...3307. Its Name field says Rainy day, above a note that SimpleFIN calls it Bills Savings ...3307. What's this account for? offers Checking, Savings and Goal account, each with a line about what it means, and Goal account is chosen."></div>
+          <figcaption>One menu for both: the name you use, and the job it does. Each job says what it means.</figcaption>
         </figure>
 
         <div class="note"><b>One account per critical goal.</b> An emergency fund, a down payment, months of runway: each of these gets a goal account to itself, so its money is never mixed with a trip. If you only have one savings account, opening a second one at your bank is the usual fix. Smaller goals can share.</div>
-
-        <figure class="shot">
-          <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
-            <img src="../assets/guide/accounts-cards.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="Two goal accounts with their balances and the goals they hold, and below them two credit cards drawn as blue card faces."></div>
-          <figcaption>A card's balance is what you owe, shown as a negative number. Paying it off is a transfer, never spending.</figcaption>
-        </figure>
 
         <div class="note"><b>Does it add up?</b> Open an account, and under its balance BlitZave says whether the transactions it has add up to what the bank reports. If they're off, it says by how much. Usually a transaction just hasn't come through yet, and the next sync closes the gap on its own. If it stays, use the month's Sync button above that account's transactions.</div>
 
@@ -650,9 +661,33 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <figcaption>The emergency fund's account is greyed out: a critical goal already has it to itself.</figcaption>
         </figure>
 
+        <h3>One big goal, several accounts</h3>
+        <div class="prose">
+          <p>Some goals don't fit in one account, like an emergency fund kept at two banks. A <strong>milestone</strong> is one target that owns several goal accounts, and everything they hold counts toward it.</p>
+        </div>
+        <ol class="steps">
+          <li>On <span class="ui">Savings</span>, choose <span class="ui">New milestone</span>. Give it a <span class="ui">Name</span> and a <span class="ui">Target</span>, and untick <span class="ui">No target date</span> if you have a date in mind. Then <span class="ui">Save milestone</span>.</li>
+          <li>On its page, choose <span class="ui">Add an account</span> and pick a goal account that holds no goals yet. From then on, that account belongs to the milestone alone.</li>
+          <li>Give the account an aim if you like. Aims help you see whether to move money between accounts; the milestone's target is what counts.</li>
+          <li>Already have a critical goal that's part of it? Open the goal, choose the milestone under <span class="ui">Part of a milestone?</span>, then <span class="ui">Save changes</span>. Its amount becomes its aim. Choose <span class="ui">No, a goal of its own</span> to take it back out.</li>
+        </ol>
+        <figure class="shot">
+          <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
+            <img src="../assets/guide/milestone.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Safety net milestone's page: $9,945.16 of $15,000.00, 66%, over a bar in two parts, one per account. Below, its accounts: Rainy day at Juniper Credit Union, $1,614.96 of a $5,000.00 aim, and Emergency Savings ...6150 at Harbor Bank, $8,330.20 of a $10,000.00 aim, each with its share of what's saved so far. A panel beside them says everything its accounts hold counts, and aims are optional."></div>
+          <figcaption>Two banks, one number. The bar is made of the accounts, in the order they're listed.</figcaption>
+        </figure>
+        <div class="prose" style="margin-top: 18px;">
+          <ul>
+            <li><strong>On Savings,</strong> milestones sit above your other goals, each with one ring and its accounts underneath.</li>
+            <li><strong>On Home,</strong> a milestone counts as one goal. When it passes halfway, Home says so once, for the milestone and not for each account.</li>
+            <li><strong>When it's done,</strong> choose <span class="ui">Edit milestone</span>, then <span class="ui">Mark as complete</span>. The goals in its accounts complete with it.</li>
+          </ul>
+          <p>Investment accounts aren't brought in (chapter 2), so on your own accounts a milestone is made of savings accounts.</p>
+        </div>
+
         <h3>The Savings page</h3>
         <div class="prose">
-          <p>At the top: everything set aside across your goal accounts. Then each critical goal with its own ring (it can pass 100%, because the whole account counts toward it), then each shared account with its line of goals.</p>
+          <p>At the top: everything set aside across your goal accounts. Then your milestones, then each critical goal with a ring of its own (it can pass 100%, because the whole account counts toward it), then each shared account with its line of goals.</p>
         </div>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
@@ -662,7 +697,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         <div class="prose" style="margin-top: 18px;">
           <ul>
             <li><strong>Where each goal stands:</strong> Not started, Saving, Funded, or Completed, with how much is there and how much is still to go.</li>
-            <li><strong>When it gets there:</strong> "At about $500.00 a month, it gets there around June–July 2027." The range runs from your last three months' pace to your last six, so one light month barely moves it. With a target date, it also says what a month would take to make it.</li>
+            <li><strong>When it gets there:</strong> "At about $500.00 a month, it gets there around July–August 2027." The range runs from your last three months' pace to your last six, so one light month barely moves it. With a target date, it also says what a month would take to make it.</li>
             <li><strong>Change order</strong> puts arrows on each goal. Move one up and the money moves with it, right away, because the split comes from the account's balance.</li>
           </ul>
         </div>
@@ -719,7 +754,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </div>
         <div class="prose" style="margin-top: 22px;">
           <ul>
-            <li><strong>Milestones</strong> at 25, 50, 75 and 100% each get one moment, in words, with a tiny star. A dip is never news: nothing is ever "lost."</li>
+            <li><strong>Progress</strong> at 25, 50, 75 and 100% gets one moment each, in words, with a tiny star. A dip is never news: nothing is ever "lost."</li>
             <li><strong>Set aside</strong> means money that went into goal accounts this month, minus money that came out. Interest doesn't count; it isn't something you did.</li>
             <li><strong>The three figures</strong> under the sentence open the detail: spent so far goes to Transactions, set aside and goals underway go to Savings.</li>
           </ul>
