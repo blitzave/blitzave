@@ -370,7 +370,7 @@ function renderForm(root, view, goal, params) {
         <div class="field">
           <label class="field-label" for="goal-name">Name</label>
           <input class="input" id="goal-name" autocomplete="off" maxlength="80"
-                 placeholder="${inMilestone() ? "401(k), Roth IRA" : "PS5, Japan trip, emergency fund"}"
+                 placeholder="${inMilestone() ? "Online savings, credit union" : "PS5, Japan trip, emergency fund"}"
                  aria-describedby="goal-name-hint" value="${escapeHtml(state.name)}" />
           <span class="field-hint" id="goal-name-hint">${
             inMilestone() ? "What it's called in Transactions. The account keeps its own name." : ""
@@ -381,7 +381,7 @@ function renderForm(root, view, goal, params) {
           <span class="goal-money-input">
             <span class="goal-money-prefix" aria-hidden="true">$</span>
             <input class="input u-tabular" id="goal-amount" inputmode="decimal" autocomplete="off"
-                   placeholder="${inMilestone() ? "50,000" : "1,200"}"
+                   placeholder="${inMilestone() ? "15,000" : "1,200"}"
                    aria-describedby="goal-amount-hint" value="${escapeHtml(String(state.amount).replace(/^\$/, ""))}" />
           </span>
           <span class="field-hint" id="goal-amount-hint">${inMilestone() ? "Only helps you balance the accounts." : ""}</span>
@@ -425,7 +425,7 @@ function renderForm(root, view, goal, params) {
             ? "On its own, it needs an amount of its own. Add one above."
             : state.milestone !== null
               ? "The milestone's target is what counts."
-              : "A milestone is one big target, like retirement, spread across whole accounts."
+              : "A milestone is one big target spread across whole accounts, like an emergency fund kept at two banks."
         }</p>
       </fieldset>
     `;

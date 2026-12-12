@@ -35,7 +35,7 @@ function friendlyError(err) {
   if (Array.isArray(detail)) {
     const text = detail.map((d) => d.msg || "").join(" ");
     return /budget|amount|cents/i.test(text)
-      ? "That amount didn't read as money. Try something like 1200000 or 1,200,000."
+      ? "That amount didn't read as money. Try something like 30000 or 30,000."
       : "Something in the form didn't add up. Check each field and try again.";
   }
   const text = String(detail || "");
@@ -72,7 +72,7 @@ export function renderMilestoneForm(root, milestone) {
           ${
             editing
               ? ""
-              : `<p class="savings-intro-lede">Like retirement: a 401(k) and an IRA working toward one number. Set the target here, then add the accounts that count toward it.</p>`
+              : `<p class="savings-intro-lede">Like an emergency fund kept at two banks. Set the target here, then add the accounts that count toward it.</p>`
           }
         </header>
 
@@ -81,14 +81,14 @@ export function renderMilestoneForm(root, milestone) {
             <label class="field">
               <span class="field-label">Name</span>
               <input class="input" id="milestone-name" autocomplete="off" maxlength="80"
-                     placeholder="Retirement, a house" value="${escapeHtml(state.name)}" />
+                     placeholder="Safety net, a house" value="${escapeHtml(state.name)}" />
             </label>
             <label class="field goal-form-amount">
               <span class="field-label">Target</span>
               <span class="goal-money-input">
                 <span class="goal-money-prefix" aria-hidden="true">$</span>
                 <input class="input u-tabular" id="milestone-amount" inputmode="decimal" autocomplete="off"
-                       placeholder="1,200,000" value="${escapeHtml(state.amount)}" />
+                       placeholder="30,000" value="${escapeHtml(state.amount)}" />
               </span>
             </label>
           </div>
