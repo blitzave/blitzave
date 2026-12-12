@@ -32,11 +32,11 @@ class InvalidTransferPairError(Exception):
 
 
 def lookup(conn: sqlite3.Connection, external_id: str) -> tuple[int, int, int, str, str, int]:
-    """(internal id, account id, amount_cents, posted_on, currency, user id)
+    """(internal id, account id, amount_cents, purchased_on, currency, user id)
     for a SimpleFIN id. SimpleFIN ids are unique only within an account, so
     two matches is an error, not a guess."""
     rows = conn.execute(
-        "SELECT id, account_id, amount_cents, posted_on, currency, user_id "
+        "SELECT id, account_id, amount_cents, purchased_on, currency, user_id "
         "FROM transactions WHERE external_id = ?",
         (external_id,),
     ).fetchall()
@@ -62,7 +62,7 @@ def list_candidates(conn: sqlite3.Connection, external_id: str) -> list[dict]:
     already in a pair, in any account. Each carries `same_account`, so the
     caller can say what linking it would make. No date window — the user is
     choosing by hand, so closest date first is enough."""
-    internal_id, account_id, amount_cents, posted_on, currency, user_id = lookup(
+    internal_id, account_id, amount_cents, purchased_on, currency, user_id = lookup(
         conn, external_id
     )
     if is_linked(conn, internal_id):
@@ -74,9 +74,9 @@ def list_candidates(conn: sqlite3.Connection, external_id: str) -> list[dict]:
         {_SELECT}, a.account_id = ?
         FROM activity a JOIN accounts acc ON acc.id = a.account_id
         WHERE a.amount_cents = ? AND a.currency = ? AND a.user_id = ? AND a.id <> ?
-        ORDER BY ABS(julianday(a.posted_on) - julianday(?)), a.id
+        ORDER BY ABS(julianday(a.purchased_on) - julianday(?)), a.id
         """,
-        (account_id, -amount_cents, currency, user_id, internal_id, posted_on),
+        (account_id, -amount_cents, currency, user_id, internal_id, purchased_on),
     ).fetchall()
     tags_by_txn = _tags_for(conn, [r[0] for r in rows])
     return [
@@ -85,10 +85,14 @@ def list_candidates(conn: sqlite3.Connection, external_id: str) -> list[dict]:
     ]
 
 
+# Banks date the two legs on different days, and the money isn't fully moved
+# until the later one, so that's the pair's date. Read from the legs, never
+# stored: a sync can fill in a leg's purchase day after the pair is linked.
 PAIR_SELECT = """
-    SELECT tr.id, tr.transfer_amount_cents, tr.transfer_date, tr.matched_by,
-           d.external_id, dacc.display_name, d.posted_on, d.description, d.amount_cents,
-           c.external_id, cacc.display_name, c.posted_on, c.description, c.amount_cents,
+    SELECT tr.id, tr.transfer_amount_cents,
+           MAX(d.purchased_on, c.purchased_on) AS transfer_date, tr.matched_by,
+           d.external_id, dacc.display_name, d.purchased_on, d.description, d.amount_cents,
+           c.external_id, cacc.display_name, c.purchased_on, c.description, c.amount_cents,
            d.account_id = c.account_id
     FROM transfers tr
     JOIN transactions d ON d.id = tr.debit_transaction_id
@@ -102,7 +106,7 @@ def _leg(row: tuple) -> dict:
     return {
         "id": row[0],  # SimpleFIN's own transaction id — never the internal one
         "account_display_name": row[1],
-        "posted_on": row[2],
+        "purchased_on": row[2],
         "description": row[3],
         "amount_cents": row[4],
     }
@@ -122,7 +126,7 @@ def pair_to_dict(row: tuple) -> dict:
 
 def list_transfers(conn: sqlite3.Connection) -> list[dict]:
     """Every pair, newest first."""
-    rows = conn.execute(f"{PAIR_SELECT} ORDER BY tr.transfer_date DESC, tr.id DESC").fetchall()
+    rows = conn.execute(f"{PAIR_SELECT} ORDER BY transfer_date DESC, tr.id DESC").fetchall()
     return [pair_to_dict(r) for r in rows]
 
 
@@ -137,15 +141,14 @@ def get_transfer(conn: sqlite3.Connection, transfer_id: int) -> dict:
 def insert_pair(
     conn: sqlite3.Connection, user_id: int, debit_id: int, credit_id: int, matched_by: str
 ) -> int:
-    """One pair row; the caller commits. Banks post the two legs on different
-    days, and the money isn't fully moved until the later leg lands, so that's
-    the pair's date. The transfers_must_balance trigger is the backstop."""
+    """One pair row; the caller commits. The transfers_must_balance trigger is
+    the backstop."""
     cursor = conn.execute(
         """
         INSERT INTO transfers
           (user_id, debit_transaction_id, credit_transaction_id,
-           transfer_amount_cents, transfer_date, description, matched_by, created_at)
-        SELECT ?, d.id, c.id, -d.amount_cents, MAX(d.posted_on, c.posted_on), NULL, ?, ?
+           transfer_amount_cents, description, matched_by, created_at)
+        SELECT ?, d.id, c.id, -d.amount_cents, NULL, ?, ?
         FROM transactions d, transactions c
         WHERE d.id = ? AND c.id = ?
         """,
@@ -211,12 +214,12 @@ def delete_transfer(conn: sqlite3.Connection, transfer_id: int) -> None:
 
 
 def unlinked_legs(conn: sqlite3.Connection, start: str | None = None) -> list[dict]:
-    """Every activity row (so not yet in a pair) posted on or after start, or
+    """Every activity row (so not yet in a pair) dated on or after start, or
     all of them when start is None: what the matcher needs."""
-    where, params = ("WHERE a.posted_on >= ?", (start,)) if start else ("", ())
+    where, params = ("WHERE a.purchased_on >= ?", (start,)) if start else ("", ())
     rows = conn.execute(
         f"""
-        SELECT a.id, a.account_id, a.amount_cents, a.currency, a.posted_on, a.description,
+        SELECT a.id, a.account_id, a.amount_cents, a.currency, a.purchased_on, a.description,
                COALESCE(json_extract(a.meta, '$.no_auto_transfer'), 0),
                COALESCE(l.liability_type = 'credit_card', 0)
         FROM activity a LEFT JOIN liabilities l ON l.account_id = a.account_id
@@ -227,7 +230,7 @@ def unlinked_legs(conn: sqlite3.Connection, start: str | None = None) -> list[di
     return [
         {
             "id": r[0], "account_id": r[1], "amount_cents": r[2], "currency": r[3],
-            "posted_on": r[4], "description": r[5], "no_auto": bool(r[6]),
+            "purchased_on": r[4], "description": r[5], "no_auto": bool(r[6]),
             "is_card": bool(r[7]),
         }
         for r in rows

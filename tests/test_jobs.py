@@ -73,7 +73,7 @@ def _one_account_one_charge():
         ],
         transactions=[
             TxRow(account_external_id="chk", external_id="t1", amount_cents=-4_50,
-                  currency="USD", transaction_type="debit", posted_on="2026-11-02",
+                  currency="USD", transaction_type="debit", purchased_on="2026-11-02",
                   description="MADE-UP COFFEE"),
         ],
         balances=[],

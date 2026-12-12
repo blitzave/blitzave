@@ -1,6 +1,9 @@
 import json
-from datetime import datetime
+import time
+from datetime import date
 from pathlib import Path
+
+import pytest
 
 from blitzave.sources import simplefin
 
@@ -13,10 +16,6 @@ AMEX_PLATINUM = "ACT-6a7c0c03-a7f8-4ca4-aa2d-06b7f44ec3a1"
 AMEX_GOLD = "ACT-e8ae7e1e-05a2-4955-b472-74381d28f9b2"
 CAPITAL_ONE_VENTURE_X = "ACT-a5ec3a62-0c88-4149-88b2-505a923c64fc"
 FIDELITY_401K = "ACT-fidelity-401k"
-
-
-def _local_date(epoch_seconds: int) -> str:
-    return datetime.fromtimestamp(epoch_seconds).date().isoformat()
 
 
 def test_investment_accounts_are_skipped_entirely():
@@ -83,10 +82,52 @@ def test_refund_on_a_card_parses_as_a_credit():
     assert credit.transaction_type == "credit"
 
 
-def test_transaction_posted_date_uses_local_timezone():
+def test_a_transaction_is_dated_by_its_purchase_and_keeps_the_posted_day():
+    # the Walmart+ credit: bought 2026-10-20, posted by Amex the next day
+    fetched = simplefin.parse_fetched(FIXTURE)
+    credit = next(t for t in fetched.transactions if t.external_id == "TRN-9bf55edc-dfed-4509-bbf5-6ab68a24f652")
+    assert credit.purchased_on == "2026-10-20"
+    assert credit.bank_posted_on == "2026-10-21"
+
+
+def test_without_a_purchase_date_the_posted_day_stands_in():
     fetched = simplefin.parse_fetched(FIXTURE)
     coffee = next(t for t in fetched.transactions if t.external_id == "TXN-chase-0001")
-    assert coffee.posted_on == _local_date(1759190400)
+    assert coffee.purchased_on == coffee.bank_posted_on == "2025-09-30"
+
+
+@pytest.fixture
+def central_time(monkeypatch):
+    """The laptop on US Central time, where midnight Eastern is 11 pm the day before."""
+    monkeypatch.setenv("TZ", "America/Chicago")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_a_bank_that_stamps_midnight_eastern_keeps_its_day_on_central_time(central_time):
+    # Fidelity and Bread send 05:00 UTC in winter (04:00 in summer): midnight
+    # Eastern. Read in the laptop's time zone it was a day early (P1.17).
+    payload = {"accounts": [{
+        "id": "ACT-cash", "name": "Cash Management (6867)", "org": {"name": "Fidelity"},
+        "currency": "USD", "transactions": [
+            {"id": "T-winter", "amount": "962.00", "description": "DIRECT DEPOSIT",
+             "posted": 1796187600, "transacted_at": 1796187600},  # 2026-12-02 05:00 UTC
+            {"id": "T-summer", "amount": "962.00", "description": "DIRECT DEPOSIT",
+             "posted": 1783396800, "transacted_at": 1783396800},  # 2026-07-07 04:00 UTC
+        ],
+    }]}
+    dates = {t.external_id: t.purchased_on for t in simplefin.parse_fetched(payload).transactions}
+    assert dates == {"T-winter": "2026-12-02", "T-summer": "2026-07-07"}
+
+
+def test_a_window_holds_exactly_the_days_it_names(central_time):
+    # Midnight Eastern on Dec 2 is 11 pm on Dec 1 in Central: asked for in
+    # local time, a window starting Dec 2 would leave this Dec 2 row out.
+    stamp = 1796187600
+    assert simplefin._bank_date(stamp) == "2026-12-02"
+    assert simplefin._utc_midnight(date(2026, 12, 2)) <= stamp < simplefin._utc_midnight(date(2026, 12, 3))
 
 
 def test_balances_parsed_for_real_and_synthetic_accounts():

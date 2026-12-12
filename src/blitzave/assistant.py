@@ -376,7 +376,7 @@ def _chips(f: Filter, labels: Labels) -> list[str]:
 
 def _row(row: dict) -> dict:
     return {
-        "posted_on": row["posted_on"],
+        "purchased_on": row["purchased_on"],
         "description": row["description"],
         "amount_display": format_cents(row["amount_cents"]),
     }
@@ -420,7 +420,7 @@ def _propose(conn, intent: ProposeTag | ProposeCategory, labels: Labels) -> dict
 
 
 def _summarize(conn, turn: traces.Turn, intent: SpendingSummary, labels: Labels, question: str, today: date) -> dict:
-    first = transactions.first_posted_on(conn)
+    first = transactions.first_purchased_on(conn)
     months = spending.whole_months(today, date.fromisoformat(first) if first else None, intent.months)
     start = f"{months[0]}-01" if months else today.replace(day=1).isoformat()
     end = today.isoformat()

@@ -97,16 +97,22 @@ def remove_account(conn: sqlite3.Connection, account_id: int) -> None:
 
 
 def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, row: TxRow) -> None:
-    """Insert the transaction if it's new. Never change an existing one's
-    amount — if the bank now reports a different figure for a known id, log
-    it loudly and leave the stored row alone (a silent change could unbalance
-    a transfer)."""
+    """Insert the transaction if it's new. A stored one is final: its amount
+    and dates never change. If the bank now reports a different figure for a
+    known id, log it loudly and leave the stored row alone (a silent change
+    could unbalance a transfer).
+
+    One exception, once per row (TODOS.md P1.17): a row from before migration
+    014 has no bank_posted_on, and its date may be the posted day, not the
+    purchase. The first sync that brings it again fills in both days."""
     existing = conn.execute(
-        "SELECT amount_cents FROM transactions WHERE account_id = ? AND external_id = ?",
+        "SELECT amount_cents, bank_posted_on FROM transactions "
+        "WHERE account_id = ? AND external_id = ?",
         (account_id, row.external_id),
     ).fetchone()
     if existing is not None:
-        if existing[0] != row.amount_cents:
+        amount_cents, bank_posted_on = existing
+        if amount_cents != row.amount_cents:
             logger.warning(
                 "transaction external_id=%s on account_id=%s: bank now reports "
                 "amount_cents=%s but the stored row has amount_cents=%s — leaving "
@@ -114,16 +120,23 @@ def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, 
                 row.external_id,
                 account_id,
                 row.amount_cents,
-                existing[0],
+                amount_cents,
             )
+        elif bank_posted_on is None and row.bank_posted_on is not None:
+            conn.execute(
+                "UPDATE transactions SET purchased_on = ?, bank_posted_on = ? "
+                "WHERE account_id = ? AND external_id = ?",
+                (row.purchased_on, row.bank_posted_on, account_id, row.external_id),
+            )
+            conn.commit()
         return
 
     conn.execute(
         """
         INSERT INTO transactions
             (user_id, account_id, external_id, amount_cents, currency, transaction_type,
-             posted_on, description, merchant_name, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             purchased_on, bank_posted_on, description, merchant_name, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             user_id,
@@ -132,7 +145,8 @@ def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, 
             row.amount_cents,
             row.currency,
             row.transaction_type,
-            row.posted_on,
+            row.purchased_on,
+            row.bank_posted_on,
             row.description,
             row.merchant_name,
             int(time.time()),

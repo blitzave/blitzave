@@ -70,14 +70,14 @@ def is_interest(description: str) -> bool:
 def monthly_flows(rows: list[dict]) -> dict[str, dict]:
     """Money in and out of goal accounts, per month.
 
-    rows: transactions in goal accounts, each with account_id, posted_on,
+    rows: transactions in goal accounts, each with account_id, purchased_on,
     amount_cents and description. Per "YYYY-MM": in_cents (credits that
     aren't interest), out_cents (debits, as a positive number), net_cents,
     by_account (each account's net) and deposits (date, cents) in order."""
     flows: dict[str, dict] = {}
-    for row in sorted(rows, key=lambda r: r["posted_on"]):
+    for row in sorted(rows, key=lambda r: r["purchased_on"]):
         month = flows.setdefault(
-            row["posted_on"][:7],
+            row["purchased_on"][:7],
             {"in_cents": 0, "out_cents": 0, "net_cents": 0, "by_account": {}, "deposits": []},
         )
         amount = row["amount_cents"]
@@ -85,7 +85,7 @@ def monthly_flows(rows: list[dict]) -> dict[str, dict]:
             continue
         if amount > 0:
             month["in_cents"] += amount
-            month["deposits"].append((row["posted_on"], amount))
+            month["deposits"].append((row["purchased_on"], amount))
         else:
             month["out_cents"] -= amount
         month["net_cents"] += amount
@@ -115,7 +115,7 @@ def pay_yourself_first(
 ) -> dict:
     """This month's facts, and what's usual.
 
-    spending: debits that count as spending (posted_on, amount_cents as a
+    spending: debits that count as spending (purchased_on, amount_cents as a
     positive number), this month and the months before it."""
     key = month_key(today)
     month = flows.get(key, _empty_month())
@@ -125,16 +125,16 @@ def pay_yourself_first(
     first_in_on = deposits[0][0] if deposits else None
     half_in_on = None
     running = 0
-    for posted_on, cents in deposits:
+    for purchased_on, cents in deposits:
         running += cents
         if running * 2 >= in_cents:
-            half_in_on = posted_on
+            half_in_on = purchased_on
             break
 
-    this_month = [s for s in spending if s["posted_on"][:7] == key]
+    this_month = [s for s in spending if s["purchased_on"][:7] == key]
     spent = sum(s["amount_cents"] for s in this_month)
     spent_before = (
-        sum(s["amount_cents"] for s in this_month if s["posted_on"] < half_in_on)
+        sum(s["amount_cents"] for s in this_month if s["purchased_on"] < half_in_on)
         if half_in_on
         else spent
     )
@@ -171,7 +171,7 @@ def spending_pace(spending: list[dict], today: date, first_day: date | None) -> 
     """This month's spending so far against the usual for the same point in
     the month: the average of the last 3 whole months up to the same day."""
     key = month_key(today)
-    this_month = [s for s in spending if s["posted_on"][:7] == key]
+    this_month = [s for s in spending if s["purchased_on"][:7] == key]
     so_far = sum(s["amount_cents"] for s in this_month)
     past = complete_months(today, first_day, 3)
     usual_parts = []
@@ -179,8 +179,8 @@ def spending_pace(spending: list[dict], today: date, first_day: date | None) -> 
         year, month = int(k[:4]), int(k[5:])
         cutoff = f"{k}-{min(today.day, monthrange(year, month)[1]):02d}"
         usual_parts.append(
-            sum(s["amount_cents"] for s in spending if s["posted_on"][:7] == k
-                and s["posted_on"] <= cutoff)
+            sum(s["amount_cents"] for s in spending if s["purchased_on"][:7] == k
+                and s["purchased_on"] <= cutoff)
         )
     usual = round(sum(usual_parts) / len(usual_parts)) if usual_parts else 0
     largest = max(this_month, key=lambda s: s["amount_cents"], default=None)
