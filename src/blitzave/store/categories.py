@@ -289,18 +289,18 @@ def goal_withdrawals(conn: sqlite3.Connection, since: str) -> list[dict]:
     and account ids."""
     rows = conn.execute(
         """
-        SELECT t.external_id, a.external_id, t.posted_on, t.amount_cents
+        SELECT t.external_id, a.external_id, t.purchased_on, t.amount_cents
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         JOIN assets s ON s.account_id = a.id AND s.asset_type = 'targeted'
-        WHERE t.amount_cents < 0 AND t.posted_on >= ?
+        WHERE t.amount_cents < 0 AND t.purchased_on >= ?
           AND json_extract(t.meta, '$.goal_question') IS NULL
-        ORDER BY t.posted_on DESC, t.id DESC
+        ORDER BY t.purchased_on DESC, t.id DESC
         """,
         (since,),
     ).fetchall()
     return [
-        {"transaction_id": r[0], "account_id": r[1], "posted_on": r[2], "amount_cents": r[3]}
+        {"transaction_id": r[0], "account_id": r[1], "purchased_on": r[2], "amount_cents": r[3]}
         for r in rows
     ]
 
@@ -312,14 +312,14 @@ def answer_goal_question(
     never asked again. Yes also completes the goal, on the day the money
     left. Both happen together or not at all."""
     rows = conn.execute(
-        "SELECT id, account_id, amount_cents, posted_on,"
+        "SELECT id, account_id, amount_cents, purchased_on,"
         " json_extract(meta, '$.goal_question') IS NOT NULL"
         " FROM transactions WHERE external_id = ?",
         (transaction_id,),
     ).fetchall()
     if len(rows) != 1:
         raise GoalQuestionError(f"no single transaction with id {transaction_id}")
-    tx_id, account, amount, posted_on, answered = rows[0]
+    tx_id, account, amount, purchased_on, answered = rows[0]
     goal = conn.execute(
         "SELECT account_id, budget_cents, completed_on FROM categories"
         " WHERE id = ? AND goal_level IS NOT NULL",
@@ -340,7 +340,7 @@ def answer_goal_question(
         )
         if bought:
             conn.execute(
-                "UPDATE categories SET completed_on = ? WHERE id = ?", (posted_on, goal_id)
+                "UPDATE categories SET completed_on = ? WHERE id = ?", (purchased_on, goal_id)
             )
     except sqlite3.Error:
         conn.rollback()
@@ -445,10 +445,10 @@ def monthly_totals(conn: sqlite3.Connection, start: str, end: str) -> dict[int, 
     totals: dict[int, dict[str, int]] = {}
     for category_id, month, total_cents in conn.execute(
         """
-        SELECT CAST(je.key AS INTEGER), substr(a.posted_on, 1, 7),
+        SELECT CAST(je.key AS INTEGER), substr(a.purchased_on, 1, 7),
                SUM(je.value)
         FROM activity a, json_each(a.categories) je
-        WHERE a.posted_on >= ? AND a.posted_on <= ?
+        WHERE a.purchased_on >= ? AND a.purchased_on <= ?
         GROUP BY 1, 2
         """,
         (start, end),
@@ -467,7 +467,7 @@ def summary(conn: sqlite3.Connection, start: str, end: str) -> tuple[list[dict],
         """
         SELECT CAST(je.key AS INTEGER), SUM(je.value)
         FROM activity a, json_each(a.categories) je
-        WHERE a.posted_on >= ? AND a.posted_on <= ?
+        WHERE a.purchased_on >= ? AND a.purchased_on <= ?
         GROUP BY 1
         """,
         (start, end),
@@ -477,7 +477,7 @@ def summary(conn: sqlite3.Connection, start: str, end: str) -> tuple[list[dict],
     uncategorized = conn.execute(
         """
         SELECT COALESCE(SUM(amount_cents), 0) FROM activity
-        WHERE categories = '{}' AND posted_on >= ? AND posted_on <= ?
+        WHERE categories = '{}' AND purchased_on >= ? AND purchased_on <= ?
         """,
         (start, end),
     ).fetchone()[0]

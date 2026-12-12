@@ -237,7 +237,7 @@ def test_home_counts_a_milestone_once_and_never_its_accounts():
         [_account("A1", 80000), _account("A2", 4000)],
         [_milestone(amount=100000), _child(1, "401k", "A1", amount=81000), _child(2, "IRA", "A2")],
     )
-    facts = {"today": TODAY, "first_posted_on": "2026-05-01", "reached": [],
+    facts = {"today": TODAY, "first_purchased_on": "2026-05-01", "reached": [],
              "spending": {"heavier": False, "usual_to_date_cents": 0}, "trajectories": {},
              "pay_first": {"went_first": False, "in_cents": 0, "usual_in_cents": 0,
                            "usual_day": None}, "synced": True}
@@ -248,7 +248,7 @@ def test_home_counts_a_milestone_once_and_never_its_accounts():
 
 def test_a_child_with_no_amount_is_never_asked_about():
     [home] = savings_by_account([_account("A2", 0)], [_child(2, "IRA", "A2")])["accounts"]
-    withdrawal = {"transaction_id": "T1", "account_id": "A2", "posted_on": "2026-12-01",
+    withdrawal = {"transaction_id": "T1", "account_id": "A2", "purchased_on": "2026-12-01",
                   "amount_cents": -25000}
     assert goal_questions([home], [withdrawal]) == []
 
@@ -508,7 +508,7 @@ def test_upgrade_keeps_every_goal_as_it_was(tmp_path, monkeypatch):
     with TestClient(create_app(), base_url=URL) as client:
         view = client.get("/api/goals").json()
     conn = sqlite3.connect(tmp_path / "blitzave.db")
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 13
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 14
     conn.close()
 
     # The same figures 012 showed, plus the two new, empty fields.
@@ -562,7 +562,7 @@ def test_an_export_from_before_milestones_still_imports(tmp_path, monkeypatch):
     dump["columns"] = [dump["columns"][i] for i in keep]
     dump["rows"] = [[row[i] for i in keep] for row in dump["rows"]]
     document["schema_version"] = 12
-    assert 12 in export.ALSO_IMPORTS[13]
+    assert 12 in export.ALSO_IMPORTS[14]
 
     monkeypatch.setenv("BLITZAVE_HOME", str(tmp_path / "new"))
     (tmp_path / "new").mkdir()

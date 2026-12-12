@@ -592,7 +592,7 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
       <tr class="txn-group-row${open ? " is-open" : ""}" data-group-id="${esc(group.id)}"
         tabindex="0" role="button" aria-expanded="${open ? "true" : "false"}"
         aria-label="${esc(kindName)}: ${esc(title)}. ${open ? "Hide" : "Show"} both transactions">
-        <td class="txn-date-cell u-tabular">${esc(formatDate(group.posted_on))}</td>
+        <td class="txn-date-cell u-tabular">${esc(formatDate(group.purchased_on))}</td>
         <td class="txn-desc-cell">
           <div class="txn-desc-row">
             <span class="txn-avatar ${isTransfer ? "txn-avatar-transfer" : "txn-avatar-refund"}" aria-hidden="true">${isTransfer ? ICON_TRANSFER : ICON_REFUND}</span>
@@ -620,7 +620,7 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
     const legAttrs = groupId ? ` data-group-id="${esc(groupId)}"` : "";
     return `
       <tr class="txn-row${groupId ? " txn-leg-row" : ""}" data-id="${esc(tx.id)}"${legAttrs} tabindex="0" role="button" aria-expanded="false">
-        <td class="txn-date-cell u-tabular">${esc(formatDate(tx.posted_on))}</td>
+        <td class="txn-date-cell u-tabular">${esc(formatDate(tx.purchased_on))}</td>
         <td class="txn-desc-cell">
           <div class="txn-desc-row">
             ${avatarHtml(identityLabel)}
@@ -1056,7 +1056,7 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
     return `
       <button type="button" class="txn-adjustment-candidate${selected ? " is-selected" : ""}"
         data-candidate-id="${esc(c.id)}" aria-pressed="${selected ? "true" : "false"}">
-        <span class="txn-adjustment-cand-date u-tabular">${esc(formatDate(c.posted_on))}</span>
+        <span class="txn-adjustment-cand-date u-tabular">${esc(formatDate(c.purchased_on))}</span>
         <span class="txn-adjustment-cand-main">
           <span class="txn-adjustment-cand-account">${esc(accountLabel(c.account_display_name))}</span>
           <span class="txn-adjustment-cand-desc">${esc(c.description || "")}</span>
@@ -1105,7 +1105,7 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
       <p class="txn-adjustment-linked-label">Linked to</p>
       <div class="txn-adjustment-candidates">
         <div class="txn-adjustment-candidate txn-adjustment-linked">
-          <span class="txn-adjustment-cand-date u-tabular">${esc(formatDate(other.posted_on))}</span>
+          <span class="txn-adjustment-cand-date u-tabular">${esc(formatDate(other.purchased_on))}</span>
           <span class="txn-adjustment-cand-main">
             <span class="txn-adjustment-cand-account">${esc(accountLabel(other.account_display_name))}</span>
             <span class="txn-adjustment-cand-desc">${esc(other.description || "")}</span>
@@ -1195,7 +1195,7 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
       const matches = await api.adjustmentCandidates(txId);
       if (!editorState || editorState.adjustment !== picker) return; // picker closed meanwhile
       picker.status = "ready";
-      picker.candidates = [...(matches || [])].sort((a, b) => daysApart(a.posted_on, tx.posted_on) - daysApart(b.posted_on, tx.posted_on));
+      picker.candidates = [...(matches || [])].sort((a, b) => daysApart(a.purchased_on, tx.purchased_on) - daysApart(b.purchased_on, tx.purchased_on));
     } catch (err) {
       if (!editorState || editorState.adjustment !== picker) return;
       picker.status = "error";

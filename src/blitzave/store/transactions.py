@@ -7,7 +7,7 @@ from blitzave.store.categories import upsert_rule
 # Whitelisted sort columns — the API's sort param maps here, so user input
 # never reaches the ORDER BY clause as raw SQL.
 _SORT_COLUMNS = {
-    "date": "a.posted_on",
+    "date": "a.purchased_on",
     "amount": "a.amount_cents",
     "description": "a.description COLLATE NOCASE",
 }
@@ -54,7 +54,7 @@ def _row_to_dict(row: tuple, tags: list[dict]) -> dict:
         "id": row[1],  # SimpleFIN's own transaction id — never the internal one
         "account_id": row[2],
         "account_display_name": row[3],
-        "posted_on": row[4],
+        "purchased_on": row[4],
         "amount_cents": row[5],
         "currency": row[6],
         "transaction_type": row[7],
@@ -98,7 +98,7 @@ def _pair_kind(same_account: int, description: str, other_description: str) -> s
     return kind_of(bool(same_account), description, other_description)
 
 _SELECT = f"""
-    SELECT a.id, a.external_id, acc.external_id, acc.display_name, a.posted_on,
+    SELECT a.id, a.external_id, acc.external_id, acc.display_name, a.purchased_on,
            a.amount_cents, a.currency, a.transaction_type, a.description,
            a.merchant_name, a.categories, a.categories_set_by,
            {_other_leg_sql("tr.id")},
@@ -139,10 +139,10 @@ def list_transactions(
         where.append("acc.external_id = ?")
         params.append(account_external_id)
     if start:
-        where.append("a.posted_on >= ?")
+        where.append("a.purchased_on >= ?")
         params.append(start)
     if end:
-        where.append("a.posted_on <= ?")
+        where.append("a.purchased_on <= ?")
         params.append(end)
     if q:
         where.append("(a.description LIKE ? OR COALESCE(a.merchant_name, '') LIKE ?)")
@@ -226,7 +226,7 @@ def _list_grouped(
         ),
         sortable AS (
             SELECT i.txn_id, i.pair_id,
-                   COALESCE(t.posted_on, MAX(d.posted_on, c.posted_on)) AS s_date,
+                   COALESCE(t.purchased_on, MAX(d.purchased_on, c.purchased_on)) AS s_date,
                    COALESCE(t.amount_cents, d.amount_cents + c.amount_cents) AS s_amount,
                    COALESCE(t.description, d.description || ' + ' || c.description)
                        AS s_description,
@@ -297,7 +297,7 @@ def _pair_group(transfer_id: int, debit: dict, credit: dict) -> dict:
         "transfer_kind": debit["transfer_kind"],
         "account_id": debit["account_id"],
         "account_display_name": debit["account_display_name"],
-        "posted_on": max(debit["posted_on"], credit["posted_on"]),
+        "purchased_on": max(debit["purchased_on"], credit["purchased_on"]),
         "amount_cents": debit["amount_cents"] + credit["amount_cents"],
         "currency": debit["currency"],
         "description": f"{debit['description']} + {credit['description']}",
@@ -476,22 +476,22 @@ def restore_categories(
 
 
 def goal_account_rows(conn: sqlite3.Connection, since: str) -> list[dict]:
-    """Every transaction in a goal account (asset_type 'targeted') posted on
+    """Every transaction in a goal account (asset_type 'targeted') dated on
     or after `since`, transfer legs included: a transfer in is exactly how
     money gets set aside. account_id is the public id."""
     rows = conn.execute(
         """
-        SELECT a.external_id, t.posted_on, t.amount_cents, t.description
+        SELECT a.external_id, t.purchased_on, t.amount_cents, t.description
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         JOIN assets s ON s.account_id = a.id AND s.asset_type = 'targeted'
-        WHERE t.posted_on >= ?
-        ORDER BY t.posted_on, t.id
+        WHERE t.purchased_on >= ?
+        ORDER BY t.purchased_on, t.id
         """,
         (since,),
     ).fetchall()
     return [
-        {"account_id": r[0], "posted_on": r[1], "amount_cents": r[2], "description": r[3]}
+        {"account_id": r[0], "purchased_on": r[1], "amount_cents": r[2], "description": r[3]}
         for r in rows
     ]
 
@@ -502,9 +502,9 @@ def spending_rows(conn: sqlite3.Connection, since: str) -> list[dict]:
     moved to an account BlitZave can't see). amount_cents is positive."""
     rows = conn.execute(
         """
-        SELECT t.posted_on, -t.amount_cents, t.description
+        SELECT t.purchased_on, -t.amount_cents, t.description
         FROM activity t
-        WHERE t.amount_cents < 0 AND t.posted_on >= ?
+        WHERE t.amount_cents < 0 AND t.purchased_on >= ?
           AND NOT EXISTS (
             SELECT 1 FROM assets s WHERE s.account_id = t.account_id AND s.asset_type = 'targeted'
           )
@@ -513,13 +513,13 @@ def spending_rows(conn: sqlite3.Connection, since: str) -> list[dict]:
             JOIN categories c ON c.id = CAST(je.key AS INTEGER)
             WHERE c.kind = 'savings'
           )
-        ORDER BY t.posted_on, t.id
+        ORDER BY t.purchased_on, t.id
         """,
         (since,),
     ).fetchall()
-    return [{"posted_on": r[0], "amount_cents": r[1], "description": r[2]} for r in rows]
+    return [{"purchased_on": r[0], "amount_cents": r[1], "description": r[2]} for r in rows]
 
 
-def first_posted_on(conn: sqlite3.Connection) -> str | None:
+def first_purchased_on(conn: sqlite3.Connection) -> str | None:
     """The date the data starts: the oldest transaction BlitZave has."""
-    return conn.execute("SELECT MIN(posted_on) FROM transactions").fetchone()[0]
+    return conn.execute("SELECT MIN(purchased_on) FROM transactions").fetchone()[0]

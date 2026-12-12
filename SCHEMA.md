@@ -9,13 +9,13 @@ database enforces on its own. How the code around it fits together is in
 
 | | |
 |---|---|
-| Schema version | **13** (`PRAGMA user_version`) |
+| Schema version | **14** (`PRAGMA user_version`) |
 | Tables | 12: `users`, `accounts`, `assets`, `liabilities`, `balances`, `transactions`, `transaction_tags`, `tags`, `categories`, `category_rules`, `transfers`, `job_runs` |
 | Views | 1: `activity` |
-| Indexes | 1 of its own (`tx_posted`), plus the ones SQLite makes for primary keys and `UNIQUE` |
+| Indexes | 1 of its own (`tx_purchased`), plus the ones SQLite makes for primary keys and `UNIQUE` |
 | Triggers | 13 |
-| On `main` | Migrations 001–013. Treat them as frozen: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
-| Last checked | 2026-12-02, on a fresh database built from the migrations |
+| On `main` | Migrations 001–014. Treat them as frozen: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
+| Last checked | 2026-12-11, on a fresh database built from the migrations |
 
 Every table is `STRICT`, so a column only ever holds its declared type. Foreign keys are
 on for every connection.
@@ -77,7 +77,8 @@ erDiagram
     INTEGER account_id FK
     TEXT external_id
     INTEGER amount_cents "sign = direction"
-    TEXT posted_on
+    TEXT purchased_on
+    TEXT bank_posted_on
     TEXT description
     TEXT categories "JSON split map, cents"
     TEXT categories_set_by "rule or user"
@@ -119,7 +120,6 @@ erDiagram
     INTEGER debit_transaction_id UK
     INTEGER credit_transaction_id UK
     INTEGER transfer_amount_cents
-    TEXT transfer_date
     TEXT matched_by "rule or user"
   }
   job_runs {
@@ -226,11 +226,12 @@ next sync that brings it).
 | `amount_cents` | INTEGER | Negative: money left the account. Positive: it arrived. |
 | `currency` | TEXT | 3 letters, default `USD` |
 | `transaction_type` | TEXT | `debit` or `credit`. A CHECK keeps it agreeing with the sign of `amount_cents`. |
-| `posted_on` | TEXT | ISO date of the purchase (SimpleFIN's `transacted_at`), or of the posting when the bank sends no purchase date. Every date shown, month and total uses it. The name is older than the rule. Indexed (`tx_posted`). |
+| `purchased_on` | TEXT | ISO date of the purchase (SimpleFIN's `transacted_at`), or of the posting when the bank sends no purchase date. The day is read from the bank's stamp in UTC, never in the laptop's time zone. Every date shown, month and total uses it. Called `posted_on` before 014. Indexed (`tx_purchased`). |
+| `bank_posted_on` | TEXT | ISO date the bank posted it (014). Detail: only the balance check uses it. Empty on rows from before 014, whose `purchased_on` may be the posted day; the first sync that brings such a row again fills in both, once. Always empty in Demo. |
 | `description`, `merchant_name` | TEXT | As the bank sent them. |
 | `categories` | TEXT JSON | `{category_id: cents}`, so one purchase can be split across categories. Each part is in whole cents, signed like `amount_cents`, and the parts add up to it exactly (trigger, 012). A part may be 0. `{}` means uncategorized. How shares become cents is in `refine/splits.py`. |
 | `categories_set_by` | TEXT | `rule` or `user`. A sync never overwrites a row that's already set. |
-| `meta` | TEXT JSON | `no_auto_transfer: true` after you unlink a pair, so the matcher leaves it alone. `goal_question: {goal_id, answer}` once "was that the goal?" is answered (`bought` or `other`), so it's never asked again. `bank_posted_on`: the ISO date the bank posted it, which the balance check uses. Absent on rows stored before it was kept, until a sync brings them again, and in Demo. |
+| `meta` | TEXT JSON | `no_auto_transfer: true` after you unlink a pair, so the matcher leaves it alone. `goal_question: {goal_id, answer}` once "was that the goal?" is answered (`bought` or `other`), so it's never asked again. |
 | `created_at` | INTEGER | unix seconds |
 
 ### `transfers`
@@ -243,6 +244,9 @@ decided when it's shown, never stored:
 | one account, same merchant | refund |
 | one account, different merchant | credit |
 
+A pair's date is its later leg's `purchased_on`, read when it's shown. It had its own
+`transfer_date` column before 014.
+
 | Column | Type | Notes |
 |---|---|---|
 | `id` | INTEGER PK | |
@@ -250,7 +254,6 @@ decided when it's shown, never stored:
 | `debit_transaction_id` | INTEGER, UNIQUE, FK → transactions | A transaction is a leg of at most one pair. |
 | `credit_transaction_id` | INTEGER, UNIQUE, FK → transactions | |
 | `transfer_amount_cents` | INTEGER | Equals both legs' unsigned amount (trigger). |
-| `transfer_date` | TEXT | |
 | `description` | TEXT | |
 | `matched_by` | TEXT | `rule` (the sync's matcher) or `user` |
 | `meta` | TEXT JSON | |
@@ -383,6 +386,7 @@ Each one refuses with a plain message, which the API turns into a 409.
 | 011 | `011_goals_without_a_date.sql` | 2026-11-08 | Remade the `categories_schedule_*` triggers so a one-time savings goal may have no `target_on`. |
 | 012 | `012_splits_in_cents.sql` | 2026-11-29 | `transactions.categories` holds cents, not fractions: the two `transactions_split_adds_up_*` triggers, then every existing split converted by the engine's rule. |
 | 013 | `013_milestones.sql` | 2026-12-02 | Milestones: `categories.is_milestone` and `milestone_id`; remade the `categories_goal_rules_*` triggers with the milestone rules, and added `categories_milestone_keeps_its_goals`. |
+| 014 | `014_purchase_dates.sql` | 2026-12-11 | `transactions.posted_on` became `purchased_on` (index `tx_purchased`), plus `bank_posted_on`; dropped `transfers.transfer_date`. Every row keeps the date it had. |
 
 ## Export and import
 
@@ -393,8 +397,9 @@ Each one refuses with a plain message, which the API turns into a 409.
 transaction. Every row goes through the same CHECKs and triggers, so an export
 that was edited into something the schema forbids is refused whole. An export from
 an older schema version is refused too, so one from before version 12 (splits as
-fractions) never loads. The one exception is listed in `ALSO_IMPORTS`: version 13
-takes an export from 12 as it is, since 013 only added two columns with defaults.
+fractions) never loads. The exceptions are listed in `ALSO_IMPORTS`: version 14
+takes an export from 12 or 13, since 013 only added two columns with defaults and
+014 only renamed, added and dropped one (`RENAMED` and `DROPPED` say which).
 Milestones are inserted before the other categories, so a goal that's older than its
 milestone still finds it. A new
 generated column must be added to `LEFT_OUT` in `store/export.py`; the

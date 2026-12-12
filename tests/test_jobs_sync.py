@@ -1,6 +1,6 @@
 import json
 import sqlite3
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import httpx
@@ -112,8 +112,8 @@ def test_sync_month_fetches_exactly_that_month(monkeypatch):
 
     result = jobs.sync_month(2025, 12)
 
-    assert captured[0]["start-date"] == int(datetime(2025, 12, 1).timestamp())
-    assert captured[0]["end-date"] == int(datetime(2026, 1, 1).timestamp())  # December rolls into the next year
+    assert captured[0]["start-date"] == int(datetime(2025, 12, 1, tzinfo=UTC).timestamp())
+    assert captured[0]["end-date"] == int(datetime(2026, 1, 1, tzinfo=UTC).timestamp())  # December rolls into the next year
     assert result["month"] == "2025-12"
     assert result["transactions"] == 10
 
@@ -166,7 +166,7 @@ def _card_and_checking(transactions):
         transactions=[
             TxRow(account_external_id=account, external_id=ext, amount_cents=cents,
                   currency="USD", transaction_type="debit" if cents < 0 else "credit",
-                  posted_on=posted, description=description)
+                  purchased_on=posted, description=description)
             for account, ext, cents, posted, description in transactions
         ],
         balances=[],
@@ -430,20 +430,21 @@ def test_a_new_account_gets_the_first_sync_window(monkeypatch):
 
     first_window = date.today() - timedelta(days=jobs.INITIAL_LOOKBACK_DAYS)
     assert len(captured) == 2  # the usual fetch, then the wider one
-    assert captured[1]["start-date"] == int(datetime.combine(first_window, datetime.min.time()).timestamp())
+    assert captured[1]["start-date"] == int(datetime.combine(first_window, time.min, UTC).timestamp())
     assert result["since"] == first_window.isoformat()
 
 
 def test_the_first_sync_stays_inside_simplefins_90_days(monkeypatch):
     # SimpleFIN serves 90 days and notes "date range was capped" on a request
-    # that reaches further, which Home would quote. So: today and the 89 before.
+    # that reaches further, which Home would quote. The window starts at
+    # midnight UTC, so even at the very end of the laptop's day it's inside.
     simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
     captured = []
     _serve_payload(monkeypatch, FIXTURE, captured)
     jobs.sync()
 
-    first_day = date.today() - timedelta(days=89)
-    assert captured[0]["start-date"] == int(datetime.combine(first_day, datetime.min.time()).timestamp())
+    last_moment = datetime.combine(date.today(), time.max).timestamp()
+    assert last_moment - captured[0]["start-date"] < 90 * 24 * 60 * 60
 
 
 def test_no_new_account_means_one_fetch(monkeypatch):

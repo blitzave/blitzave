@@ -1,5 +1,6 @@
 import json
 import time
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -85,14 +86,14 @@ def test_a_transaction_is_dated_by_its_purchase_and_keeps_the_posted_day():
     # the Walmart+ credit: bought 2026-10-20, posted by Amex the next day
     fetched = simplefin.parse_fetched(FIXTURE)
     credit = next(t for t in fetched.transactions if t.external_id == "TRN-9bf55edc-dfed-4509-bbf5-6ab68a24f652")
-    assert credit.posted_on == "2026-10-20"
+    assert credit.purchased_on == "2026-10-20"
     assert credit.bank_posted_on == "2026-10-21"
 
 
 def test_without_a_purchase_date_the_posted_day_stands_in():
     fetched = simplefin.parse_fetched(FIXTURE)
     coffee = next(t for t in fetched.transactions if t.external_id == "TXN-chase-0001")
-    assert coffee.posted_on == coffee.bank_posted_on == "2025-09-30"
+    assert coffee.purchased_on == coffee.bank_posted_on == "2025-09-30"
 
 
 @pytest.fixture
@@ -117,8 +118,16 @@ def test_a_bank_that_stamps_midnight_eastern_keeps_its_day_on_central_time(centr
              "posted": 1783396800, "transacted_at": 1783396800},  # 2026-07-07 04:00 UTC
         ],
     }]}
-    dates = {t.external_id: t.posted_on for t in simplefin.parse_fetched(payload).transactions}
+    dates = {t.external_id: t.purchased_on for t in simplefin.parse_fetched(payload).transactions}
     assert dates == {"T-winter": "2026-12-02", "T-summer": "2026-07-07"}
+
+
+def test_a_window_holds_exactly_the_days_it_names(central_time):
+    # Midnight Eastern on Dec 2 is 11 pm on Dec 1 in Central: asked for in
+    # local time, a window starting Dec 2 would leave this Dec 2 row out.
+    stamp = 1796187600
+    assert simplefin._bank_date(stamp) == "2026-12-02"
+    assert simplefin._utc_midnight(date(2026, 12, 2)) <= stamp < simplefin._utc_midnight(date(2026, 12, 3))
 
 
 def test_balances_parsed_for_real_and_synthetic_accounts():

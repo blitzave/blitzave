@@ -132,7 +132,7 @@ def test_show_lists_the_rows_and_reads_the_question_back_as_chips(client, fake):
     assert card["chips"] == ["May 13, 2026 – May 27, 2026"]
     assert card["text"] == "5 transactions."  # the trip, and both legs of the card payment
     assert card["rows"][0] == {
-        "posted_on": "2026-05-26",
+        "purchased_on": "2026-05-26",
         "description": "CANARY T3 Coffee and things",
         "amount_display": "-$30.00",
     }

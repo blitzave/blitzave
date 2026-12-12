@@ -13,9 +13,15 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   on the 30th that posts on the 2nd now counts in the month you made it. The
   posted day is kept too, and the balance check still goes by it. Fidelity and
   Bread rows showed a day early west of Eastern time; they're on the right day
-  now. Rows you already have move to their purchase day the next time a sync
-  brings them. To move an older month, open it in Transactions and press its
-  **Sync** button (for example **Sync October 2026**).
+  now. This update changes how your database is laid out, so BlitZave saves a
+  safety copy in `~/BlitZave/backups/` first. An export from 0.3.0 still loads.
+- **The transactions you already have** keep everything, and move to their
+  purchase day the first time a sync brings them again. Each moves once; after
+  that its amount and dates never change. A normal sync reaches back about a
+  week. To move an older month, open it in Transactions and press its **Sync**
+  button (for example **Sync October 2026**).
+- **Syncing one month gets all of it.** A Fidelity or Bread transaction on the 1st
+  could be left out west of Eastern time.
 
 ## 0.3.0 (2026-12-11)
 

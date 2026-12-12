@@ -1,7 +1,7 @@
 """Find the other side of a transaction automatically. Pure: legs in, pairs out.
 
 A pair is a debit and a credit of exactly opposite amount, in the same
-currency, posted at most WINDOW_DAYS apart. Every pair is stored the same way
+currency, dated at most WINDOW_DAYS apart. Every pair is stored the same way
 (one `transfers` row) and both legs leave activity. What it's called is
 decided only when it's shown (kind_of):
 
@@ -50,7 +50,7 @@ class Leg:
     account_id: int
     amount_cents: int  # negative = debit, positive = credit
     currency: str
-    posted_on: str  # ISO date
+    purchased_on: str  # ISO date
     description: str
     no_auto: bool = False  # the user unlinked it once; never link it automatically
     is_card: bool = False  # the leg is in a credit card account
@@ -74,7 +74,7 @@ def kind_of(same_account: bool, debit_description: str, credit_description: str)
 
 
 def _days_apart(a: Leg, b: Leg) -> int:
-    return abs((date.fromisoformat(a.posted_on) - date.fromisoformat(b.posted_on)).days)
+    return abs((date.fromisoformat(a.purchased_on) - date.fromisoformat(b.purchased_on)).days)
 
 
 def _only(items: list[Leg]) -> Leg | None:
@@ -124,7 +124,7 @@ def find_pairs(
 def _candidates(bucket: list[Leg], window_days: int) -> dict[int, list[Leg]]:
     """Each leg's opposite-sign legs within the window. Sorted by date, each
     leg looks back only, and stops at the first leg that's too old."""
-    ordered = sorted(bucket, key=lambda x: (x.posted_on, x.id))
+    ordered = sorted(bucket, key=lambda x: (x.purchased_on, x.id))
     near: dict[int, list[Leg]] = {leg.id: [] for leg in ordered}
     for i, leg in enumerate(ordered):
         for j in range(i - 1, -1, -1):

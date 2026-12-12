@@ -29,9 +29,11 @@ SYNC_JOB = "ingest"
 MATCH_JOB = "match_transfers"  # its watermark only records that the one full pass ran
 WATERMARK_OVERLAP_DAYS = 7  # banks post late; re-fetching the overlap is safe, upserts are idempotent
 # How far back the very first sync reaches, before any watermark exists: today
-# and the 89 days before it. SimpleFIN serves 90 days and adds a "date range was
-# capped" note to a request that reaches further, which Home would quote.
-INITIAL_LOOKBACK_DAYS = 89
+# and the 88 days before it. SimpleFIN serves 90 days and adds a "date range was
+# capped" note to a request that reaches further, which Home would quote. The
+# window starts at midnight UTC, up to half a day before the laptop's, so the
+# 89th day back could go over.
+INITIAL_LOOKBACK_DAYS = 88
 
 DEMO_ONLY = "This demo can't hold your data. Stop it and run `blitzave` instead."
 
@@ -229,7 +231,7 @@ def _match_pairs(conn, user_id: int, fetched: Fetched) -> dict:
     if ingest.get_watermark(conn, MATCH_JOB) is None:
         start = None
     elif fetched.transactions:
-        earliest = min(date.fromisoformat(t.posted_on) for t in fetched.transactions)
+        earliest = min(date.fromisoformat(t.purchased_on) for t in fetched.transactions)
         start = (earliest - timedelta(days=2 * match.WINDOW_DAYS)).isoformat()
     else:
         return {"transfers_matched": 0, "refunds_matched": 0}

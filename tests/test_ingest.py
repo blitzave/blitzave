@@ -137,7 +137,7 @@ def test_upsert_transaction_inserts_new_row(conn, user_id):
         amount_cents=-450,
         currency="USD",
         transaction_type="debit",
-        posted_on="2026-01-15",
+        purchased_on="2026-01-15",
         description="Coffee",
     )
 
@@ -157,7 +157,7 @@ def test_upsert_transaction_never_changes_an_existing_amount(conn, user_id, capl
         amount_cents=-450,
         currency="USD",
         transaction_type="debit",
-        posted_on="2026-01-15",
+        purchased_on="2026-01-15",
         description="Coffee",
     )
     ingest.upsert_transaction(conn, user_id, account_id, original)
@@ -168,7 +168,7 @@ def test_upsert_transaction_never_changes_an_existing_amount(conn, user_id, capl
         amount_cents=-999,
         currency="USD",
         transaction_type="debit",
-        posted_on="2026-01-15",
+        purchased_on="2026-01-15",
         description="Coffee",
     )
     with caplog.at_level("WARNING"):
@@ -181,14 +181,14 @@ def test_upsert_transaction_never_changes_an_existing_amount(conn, user_id, capl
     assert any("TXN-1" in record.message for record in caplog.records)
 
 
-def _coffee(posted_on, bank_posted_on=None, amount_cents=-450):
+def _coffee(purchased_on, bank_posted_on=None, amount_cents=-450):
     return TxRow(
         account_external_id="ACT-1",
         external_id="TXN-1",
         amount_cents=amount_cents,
         currency="USD",
         transaction_type="debit",
-        posted_on=posted_on,
+        purchased_on=purchased_on,
         description="Coffee",
         bank_posted_on=bank_posted_on,
     )
@@ -196,7 +196,7 @@ def _coffee(posted_on, bank_posted_on=None, amount_cents=-450):
 
 def _dates(conn):
     return conn.execute(
-        "SELECT posted_on, json_extract(meta, '$.bank_posted_on') FROM transactions "
+        "SELECT purchased_on, bank_posted_on FROM transactions "
         "WHERE external_id = 'TXN-1'"
     ).fetchone()
 
@@ -207,13 +207,17 @@ def test_a_new_row_keeps_both_its_purchase_and_posted_days(conn, user_id):
     assert _dates(conn) == ("2026-12-04", "2026-12-06")
 
 
-def test_a_row_stored_by_its_posted_day_moves_to_its_purchase_day_on_the_next_sync(conn, user_id):
-    # stored before P1.17: the posted day, and a day early (local time zone)
+def test_a_row_from_before_both_days_were_kept_gets_them_filled_in_once(conn, user_id):
+    # What migration 014 leaves: the date it had, and no posted day.
     account_id = ingest.upsert_account(conn, user_id, CHECKING_ROW)
     ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-05"))
     assert _dates(conn) == ("2026-12-05", None)
 
     ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-04", "2026-12-06"))
+    assert _dates(conn) == ("2026-12-04", "2026-12-06")
+
+    # From here on it's final, whatever the bank sends.
+    ingest.upsert_transaction(conn, user_id, account_id, _coffee("2026-12-01", "2026-12-09"))
     assert _dates(conn) == ("2026-12-04", "2026-12-06")
     assert conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] == 1
 

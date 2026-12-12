@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import httpx
@@ -67,5 +67,5 @@ def test_fetch_sends_end_date_only_when_until_is_given(monkeypatch):
     simplefin.fetch(date(2026, 10, 1), date(2026, 11, 1))
 
     assert "end-date" not in captured[0]
-    assert captured[1]["start-date"] == int(datetime(2026, 10, 1).timestamp())  # local midnight
-    assert captured[1]["end-date"] == int(datetime(2026, 11, 1).timestamp())
+    assert captured[1]["start-date"] == int(datetime(2026, 10, 1, tzinfo=UTC).timestamp())
+    assert captured[1]["end-date"] == int(datetime(2026, 11, 1, tzinfo=UTC).timestamp())

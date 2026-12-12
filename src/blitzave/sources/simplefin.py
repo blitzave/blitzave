@@ -199,13 +199,12 @@ def _local_date(epoch_seconds: int) -> str:
 
 
 def _bank_date(epoch_seconds: int) -> str:
-    """The day a SimpleFIN timestamp names, read in UTC. Banks send a day,
-    not a moment: Amex and Capital One stamp noon UTC, Fidelity and Bread
-    midnight Eastern (04:00 or 05:00 UTC). In the laptop's own time zone
-    the second kind lands a day early west of Eastern; in UTC both land on
-    the bank's day (checked on 90 days of real data, 2026-12-11). Chase
-    sometimes sends a real time of day; one after 7 pm Eastern would land a
-    day late here, and none did (TODOS.md P1.17)."""
+    """The day a bank's stamp names: its date in UTC, never in the laptop's
+    time zone. Banks send a day, not a moment: Amex and Capital One stamp
+    noon UTC, Fidelity and Bread midnight Eastern, and Chase its own Eastern
+    clock written as if it were UTC. In UTC each one lands on the bank's day
+    (checked on 90 days of real rows, TODOS.md P1.17); west of Eastern,
+    local time puts some a day early. So there's no time of day to keep."""
     return datetime.fromtimestamp(epoch_seconds, UTC).date().isoformat()
 
 
@@ -251,10 +250,9 @@ def parse_fetched(payload: dict) -> Fetched:
                     amount_cents=amount_cents,
                     currency=currency,
                     transaction_type="debit" if amount_cents < 0 else "credit",
-                    # The day of the purchase (P1.17, maintainer call): what card
-                    # apps list. It's optional in SimpleFIN, so the day the bank
-                    # posted it stands in. The posted day is kept as well.
-                    posted_on=_bank_date(txn.get("transacted_at") or txn["posted"]),
+                    # transacted_at is optional in SimpleFIN; the day the bank
+                    # posted it stands in.
+                    purchased_on=_bank_date(txn.get("transacted_at") or txn["posted"]),
                     bank_posted_on=_bank_date(txn["posted"]),
                     description=txn.get("description") or "",
                     merchant_name=txn.get("payee"),
@@ -278,22 +276,24 @@ def parse_fetched(payload: dict) -> Fetched:
     )
 
 
-def _local_midnight(day: date) -> int:
-    return int(datetime(day.year, day.month, day.day).timestamp())
+def _utc_midnight(day: date) -> int:
+    """Where a day starts on the banks' stamps (_bank_date), so a window holds
+    exactly the rows dated inside it. SimpleFIN picks rows by purchase date."""
+    return int(datetime(day.year, day.month, day.day, tzinfo=UTC).timestamp())
 
 
 def fetch(since: date, until: date | None = None) -> Fetched:
-    """Posted transactions from local midnight on `since` up to, but not
-    including, local midnight on `until` (no `until`: up to now)."""
+    """Posted transactions bought from `since` up to, but not including,
+    `until` (no `until`: up to now)."""
     access_url = load_access_url()
     if access_url is None:
         raise NotConnectedError("not connected to SimpleFIN yet")
 
     _require_https(access_url, "The saved SimpleFIN connection isn't https. Reconnect with a new setup token.")
     base_url, username, password = _split_credentials(access_url)
-    params = {"start-date": _local_midnight(since)}
+    params = {"start-date": _utc_midnight(since)}
     if until is not None:
-        params["end-date"] = _local_midnight(until)
+        params["end-date"] = _utc_midnight(until)
 
     try:
         response = httpx.get(

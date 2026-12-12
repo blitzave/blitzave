@@ -65,8 +65,8 @@ def reconciliation_facts(conn: sqlite3.Connection) -> dict[str, dict]:
     every transaction that arrived after that (a higher id than the newest
     one then), oldest first. Each is dated by the day the bank posted it,
     not the purchase (P1.17): the check is about when a row reached the
-    balance, and a purchase can be days earlier. A row stored before the
-    posted day was kept has only its column date."""
+    balance, and a purchase can be days earlier. A row whose
+    posted day isn't filled in yet goes by the date it has."""
     facts = {}
     for account_id, external_id, start_json in conn.execute(
         """
@@ -79,8 +79,7 @@ def reconciliation_facts(conn: sqlite3.Connection) -> dict[str, dict]:
         start = json.loads(start_json)
         arrived = conn.execute(
             """
-            SELECT COALESCE(json_extract(meta, '$.bank_posted_on'), posted_on) AS posted,
-                   amount_cents
+            SELECT COALESCE(bank_posted_on, purchased_on) AS posted, amount_cents
             FROM transactions
             WHERE account_id = ? AND id > ?
             ORDER BY posted, id
@@ -89,7 +88,7 @@ def reconciliation_facts(conn: sqlite3.Connection) -> dict[str, dict]:
         ).fetchall()
         facts[external_id] = {
             "start": {"as_of": start["as_of"], "balance_cents": start["balance_cents"]},
-            "arrived": [{"posted_on": p, "amount_cents": c} for p, c in arrived],
+            "arrived": [{"bank_posted_on": p, "amount_cents": c} for p, c in arrived],
         }
     return facts
 

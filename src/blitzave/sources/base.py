@@ -22,11 +22,11 @@ class TxRow:
     amount_cents: int  # negative = money left the account; positive = arrived
     currency: str
     transaction_type: str  # 'debit' | 'credit'
-    posted_on: str  # ISO date of the purchase; the bank's posted date when it gives none
+    purchased_on: str  # ISO date of the purchase; the bank's posted date when it gives none
     description: str
     merchant_name: str | None = None
     meta: dict = field(default_factory=dict)
-    bank_posted_on: str | None = None  # ISO date the bank posted it; kept in transactions.meta
+    bank_posted_on: str | None = None  # ISO date the bank posted it
 
 
 @dataclass(frozen=True)

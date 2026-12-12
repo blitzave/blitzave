@@ -19,12 +19,12 @@ FIRST = date(2026, 1, 1)
 
 
 def _in(day, cents, account="ALLY", description="Transfer from Chase"):
-    return {"account_id": account, "posted_on": day, "amount_cents": cents,
+    return {"account_id": account, "purchased_on": day, "amount_cents": cents,
             "description": description}
 
 
 def _spend(day, cents, description="Store"):
-    return {"posted_on": day, "amount_cents": cents, "description": description}
+    return {"purchased_on": day, "amount_cents": cents, "description": description}
 
 
 # --- P0.4 savings flow ----------------------------------------------------------
@@ -96,7 +96,7 @@ def test_spending_pace_against_the_same_point_in_usual_months():
     facts = spending_pace(heavy, TODAY, FIRST)
     assert (facts["spent_cents"], facts["usual_to_date_cents"]) == (50000, 30000)
     assert facts["heavier"] and facts["one_charge_explains_it"]
-    assert facts["largest"]["posted_on"] == "2026-11-02"
+    assert facts["largest"]["purchased_on"] == "2026-11-02"
     calm = spending_pace(usual + [_spend("2026-11-02", 31000)], TODAY, FIRST)
     assert not calm["heavier"] and not calm["lighter"]
 
@@ -227,7 +227,7 @@ def test_spending_leaves_out_goal_accounts_transfers_and_savings(tmp_path):
             for r in transactions.goal_account_rows(conn, "2026-11-01")] == [
         ("ALLY", 64000), ("ALLY", -30000)
     ]
-    assert transactions.first_posted_on(conn) == "2026-11-02"
+    assert transactions.first_purchased_on(conn) == "2026-11-02"
     ingest.upsert_balance(conn, ids["ALLY"], BalanceRow("ALLY", "2026-11-02", 34000))
     assert accounts.goal_balance_history(conn, "2026-11-01") == {"ALLY": [("2026-11-02", 34000)]}
     conn.close()

@@ -62,7 +62,7 @@ def home_words(card: dict, today: date) -> tuple[str, str]:
         if spending["one_charge_explains_it"] and largest:
             support = (
                 f"Most of it is one {format_cents(largest['amount_cents'])} charge on "
-                f"{day_of(largest['posted_on'])}. Your three-month average hasn't moved."
+                f"{day_of(largest['purchased_on'])}. Your three-month average hasn't moved."
             )
         else:
             support = "It's spread across a few days. Your three-month average hasn't moved."

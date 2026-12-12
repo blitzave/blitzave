@@ -124,7 +124,7 @@ function rows(card, checkable) {
       (row, i) => `
         <li><label class="goose-row">
           ${checkable ? `<input type="checkbox" checked data-row="${i}" />` : ""}
-          <span class="goose-row-date">${esc(shortDate(row.posted_on))}</span>
+          <span class="goose-row-date">${esc(shortDate(row.purchased_on))}</span>
           <span class="goose-row-desc">${esc(row.description)}</span>
           <span class="goose-row-amount u-tabular">${esc(row.amount_display)}</span>
         </label></li>`,

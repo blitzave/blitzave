@@ -22,8 +22,8 @@ def _home(balance, goals, account_id="A1"):
             "goals": filled}
 
 
-def _withdrawal(tx_id, cents, account_id="A1", posted_on="2026-12-14"):
-    return {"transaction_id": tx_id, "account_id": account_id, "posted_on": posted_on,
+def _withdrawal(tx_id, cents, account_id="A1", purchased_on="2026-12-14"):
+    return {"transaction_id": tx_id, "account_id": account_id, "purchased_on": purchased_on,
             "amount_cents": -cents}
 
 
@@ -83,8 +83,8 @@ def test_a_goal_lower_in_line_that_was_funded_counts_too():
 def test_one_question_per_goal_newest_first():
     home = _home(0, [_goal(1, "PS5", 30000)])
     questions = goal_questions(
-        [home], [_withdrawal("NEW", 30000, posted_on="2026-12-14"),
-                 _withdrawal("OLD", 30000, posted_on="2026-12-01")])
+        [home], [_withdrawal("NEW", 30000, purchased_on="2026-12-14"),
+                 _withdrawal("OLD", 30000, purchased_on="2026-12-01")])
     assert [q["transaction_id"] for q in questions] == ["NEW"]
 
 
@@ -120,7 +120,7 @@ def _account_with_history(client, balance_cents, withdrawals):
             ingest.upsert_transaction(conn, user_id, row_id, TxRow(
                 account_external_id="ACT-marcus", external_id=tx_id, amount_cents=-cents,
                 currency="USD", transaction_type="debit",
-                posted_on=(TODAY - timedelta(days=days_ago)).isoformat(),
+                purchased_on=(TODAY - timedelta(days=days_ago)).isoformat(),
                 description="Transfer to checking"))
     finally:
         conn.close()
