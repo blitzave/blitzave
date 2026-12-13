@@ -51,6 +51,25 @@ jobs:
           done
           exit $failed
 
+  engine:
+    name: Engine tests (${{ matrix.os }}, Python 3.15)
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux too, so a failure says whether it's the OS or the Python.
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      UV_PYTHON: "3.15" # over .python-version, which says 3.12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3 # exact pin: setup-uv stopped publishing @vN tags in v8
+      - name: Install
+        run: uv sync --locked
+      - name: Test
+        # -rs lists what was skipped: a few checks can't run on Windows.
+        run: uv run --locked pytest -q -rs
+
   install:
     name: Install and start like a friend (${{ matrix.os }})
     strategy:

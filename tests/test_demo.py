@@ -342,7 +342,8 @@ def test_goose_settings_are_shared_by_live_and_demo(home):
 
     assert in_demo["model"] == after_restart["model"] == "qwen3:8b"
     path = home / "settings.json"
-    assert path.stat().st_mode & 0o777 == 0o600
+    if sys.platform != "win32":  # Windows has no mode bits
+        assert path.stat().st_mode & 0o777 == 0o600
     assert not (home / "demo" / "settings.json").exists()
 
 
@@ -488,6 +489,7 @@ def test_the_demo_flags_goose_settings_say_the_key_stays_in_memory(throwaway):
     assert goose_words.DEMO_DISCLOSURE != goose_words.DISCLOSURE  # the replace found its sentence
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows can't send these: its kill gives no chance to tidy up")
 @pytest.mark.parametrize("stop", [signal.SIGINT, signal.SIGTERM], ids=["ctrl-c", "kill"])
 def test_stopping_the_demo_flag_deletes_its_folder(tmp_path, stop):
     try:
