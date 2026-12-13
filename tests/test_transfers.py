@@ -34,7 +34,7 @@ ACCOUNTS = [
     ),
 ]
 TXNS = [
-    # account, external id, cents, posted_on, description
+    # account, external id, cents, purchased_on, description
     ("ACT-checking", "TXN-pay", -50000, "2026-03-10", "AMEX EPAYMENT"),
     ("ACT-card", "TXN-paid", 50000, "2026-03-12", "PAYMENT THANK YOU"),
     ("ACT-savings", "TXN-save-in", 50000, "2026-03-01", "TRANSFER IN"),
@@ -63,7 +63,7 @@ def _seed(conn: sqlite3.Connection) -> None:
                 amount_cents=cents,
                 currency="USD",
                 transaction_type="debit" if cents < 0 else "credit",
-                posted_on=posted,
+                purchased_on=posted,
                 description=desc,
                 merchant_name=None,
             ),
@@ -303,7 +303,7 @@ def test_api_card_payment_counts_the_purchase_once(client):
     try:
         spending = conn.execute(
             "SELECT SUM(amount_cents) FROM activity "
-            "WHERE amount_cents < 0 AND posted_on BETWEEN ? AND ?",
+            "WHERE amount_cents < 0 AND purchased_on BETWEEN ? AND ?",
             (april["start"], april["end"]),
         ).fetchone()[0]
     finally:

@@ -57,7 +57,7 @@ def seeded(conn):
                 amount_cents=cents,
                 currency="USD",
                 transaction_type="debit" if cents < 0 else "credit",
-                posted_on=posted,
+                purchased_on=posted,
                 description=desc,
                 merchant_name=merchant,
             ),
@@ -131,7 +131,7 @@ def test_update_metadata_rejects_ambiguous_external_id(conn):
                 amount_cents=-100,
                 currency="USD",
                 transaction_type="debit",
-                posted_on="2026-01-01",
+                purchased_on="2026-01-01",
                 description="dup",
             ),
         )

@@ -79,9 +79,9 @@ def monthly_totals(conn: sqlite3.Connection, tag_id: int, start: str, end: str) 
     rows (never a transfer leg) in the date range."""
     rows = conn.execute(
         """
-        SELECT substr(a.posted_on, 1, 7), SUM(a.amount_cents)
+        SELECT substr(a.purchased_on, 1, 7), SUM(a.amount_cents)
         FROM activity a JOIN transaction_tags tt ON tt.transaction_id = a.id
-        WHERE tt.tag_id = ? AND a.posted_on >= ? AND a.posted_on <= ?
+        WHERE tt.tag_id = ? AND a.purchased_on >= ? AND a.purchased_on <= ?
         GROUP BY 1
         """,
         (tag_id, start, end),

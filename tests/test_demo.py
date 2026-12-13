@@ -181,7 +181,7 @@ def test_home_on_a_bad_month_still_reads_as_an_ally(home):
     good = demo.build(today)
     kept = [
         t for t in good.transactions
-        if not (t.description.startswith("Online Transfer") and t.posted_on >= recent)
+        if not (t.description.startswith("Online Transfer") and t.purchased_on >= recent)
     ]
     splurge = [
         TxRow(demo.CEDAR, f"demo-bad-{i}", -350_00, "USD", "debit",

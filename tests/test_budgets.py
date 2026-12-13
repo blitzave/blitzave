@@ -30,15 +30,16 @@ def test_upgrade_preserves_existing_categories_and_bank_rows(tmp_path):
             "INSERT INTO transactions (user_id, account_id, external_id, amount_cents, transaction_type, posted_on, description, categories, categories_set_by, created_at) VALUES (1, 1, 'charge', -12345, 'debit', '2026-10-01', 'Demo purchase', '{\"1\":1.0}', 'user', 0)"
         )
         conn.commit()
-        # Every column but categories, which 012 converts to cents.
+        # Every column but categories, which 012 converts to cents. 014 renames
+        # the date's column.
         bank_row = (
             "SELECT id, user_id, account_id, external_id, amount_cents, transaction_type, "
-            "posted_on, description, categories_set_by FROM transactions"
+            "{date}, description, categories_set_by FROM transactions"
         )
-        before = conn.execute(bank_row).fetchall()
+        before = conn.execute(bank_row.format(date="posted_on")).fetchall()
         db.migrate(conn)
         db.migrate(conn)
-        assert conn.execute(bank_row).fetchall() == before
+        assert conn.execute(bank_row.format(date="purchased_on")).fetchall() == before
         # 012: the old fraction is now the row's cents
         assert conn.execute("SELECT categories FROM transactions").fetchall() == [
             ('{"1": -12345}',)
@@ -157,7 +158,7 @@ def test_refund_net_spending_and_budget_summary_are_formatted(client):
         ):
             conn.execute(
                 "INSERT INTO transactions (user_id, account_id, external_id, amount_cents, "
-                "transaction_type, posted_on, description, categories, created_at) "
+                "transaction_type, purchased_on, description, categories, created_at) "
                 "VALUES (?, 1, ?, ?, ?, '2026-10-01', 'Travel', ?, 0)",
                 (user_id, ext, cents, kind, json.dumps({str(row["id"]): cents})),
             )

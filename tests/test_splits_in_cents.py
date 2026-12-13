@@ -170,7 +170,7 @@ def conn(tmp_path):
 def _insert(conn, ext, cents, categories):
     conn.execute(
         "INSERT INTO transactions (user_id, account_id, external_id, amount_cents, "
-        "transaction_type, posted_on, description, categories, created_at) "
+        "transaction_type, purchased_on, description, categories, created_at) "
         "VALUES (1, 1, ?, ?, 'debit', '2026-10-05', ?, ?, 0)",
         (ext, cents, ext, categories),
     )

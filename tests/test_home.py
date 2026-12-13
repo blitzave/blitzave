@@ -44,7 +44,7 @@ QUIET_SPENDING = {"spent_cents": 41200, "usual_to_date_cents": 40000, "heavier":
                   "lighter": False, "largest": None, "one_charge_explains_it": False}
 HEAVY_SPENDING = {"spent_cents": 96800, "usual_to_date_cents": 40000, "heavier": True,
                   "lighter": False, "one_charge_explains_it": True,
-                  "largest": {"posted_on": "2026-11-02", "amount_cents": 48000}}
+                  "largest": {"purchased_on": "2026-11-02", "amount_cents": 48000}}
 SAVED_FIRST = {"in_cents": 64000, "first_in_on": "2026-11-01", "single_day": True,
                "went_first": True, "usual_in_cents": 64000, "usual_day": 1}
 NOTHING_YET = {"in_cents": 0, "first_in_on": None, "single_day": False,
@@ -52,7 +52,7 @@ NOTHING_YET = {"in_cents": 0, "first_in_on": None, "single_day": False,
 
 
 def _pick(**overrides):
-    facts = {"today": TODAY, "first_posted_on": "2026-05-01", "reached": [],
+    facts = {"today": TODAY, "first_purchased_on": "2026-05-01", "reached": [],
              "spending": QUIET_SPENDING, "homes": [], "trajectories": {},
              "pay_first": NOTHING_YET | {"usual_in_cents": 0}, "synced": True}
     return pick(**(facts | overrides))
@@ -62,8 +62,8 @@ def _pick(**overrides):
 
 
 def test_less_than_a_month_of_history_is_getting_started():
-    assert _pick(first_posted_on="2026-10-20")["rule"] == "getting_started"
-    assert _pick(first_posted_on=None)["rule"] == "getting_started"
+    assert _pick(first_purchased_on="2026-10-20")["rule"] == "getting_started"
+    assert _pick(first_purchased_on=None)["rule"] == "getting_started"
 
 
 def test_a_win_shows_before_a_heavy_month():

@@ -209,3 +209,42 @@ def test_an_export_with_a_split_that_doesnt_add_up_is_refused(tmp_path, monkeypa
         assert refused.status_code == 422
         assert "refused" in refused.json()["detail"]
         assert new.get("/api/accounts").json() == []
+
+
+def test_an_export_from_before_purchase_dates_still_imports(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch, "old") as old:
+        _fill(old)
+        document = old.get("/api/export").json()
+        before = old.get("/api/transactions").json()
+        pairs = old.get("/api/transfers").json()
+    assert before and pairs
+    # What 0.3.0 exported: the date under its old name, no posted day, and a
+    # copy of each pair's date.
+    document["schema_version"] = 13
+    dump = document["tables"]["transactions"]
+    posted = dump["columns"].index("bank_posted_on")
+    for listed in (dump["columns"], *dump["rows"]):
+        del listed[posted]
+    dump["columns"][dump["columns"].index("purchased_on")] = "posted_on"
+    document["tables"]["transfers"]["columns"].append("transfer_date")
+    for row in document["tables"]["transfers"]["rows"]:
+        row.append("1999-01-01")
+
+    with _client(tmp_path, monkeypatch, "new") as new:
+        assert new.post("/api/import", json=document).status_code == 200
+        assert new.get("/api/transactions").json() == before
+        assert new.get("/api/transfers").json() == pairs
+
+
+def test_a_row_that_doesnt_match_its_columns_is_refused(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch, "old") as old:
+        _fill(old)
+        document = old.get("/api/export").json()
+    row = document["tables"]["transactions"]["rows"][0]
+    with _client(tmp_path, monkeypatch, "new") as new:
+        for bad in (row[:-1], [*row, "extra"]):
+            document["tables"]["transactions"]["rows"][0] = bad
+            refused = new.post("/api/import", json=document)
+            assert refused.status_code == 422
+            assert "transactions" in refused.json()["detail"]
+            assert new.get("/api/accounts").json() == []

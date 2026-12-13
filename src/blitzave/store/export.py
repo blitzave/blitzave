@@ -33,11 +33,14 @@ TABLES = (
 # round-trip test fails loudly if a new generated column isn't listed here.
 LEFT_OUT = {("users", "simplefin_hash"), ("accounts", "display_name")}
 
-# Older exports this version still takes as they are, by this version. 013
-# only added two category columns with defaults (is_milestone 0, milestone_id
-# NULL), so an export from 12 means the same thing here. A migration that
-# changes what a stored value means leaves its version off this list.
-ALSO_IMPORTS = {13: (12,)}
+# Older exports this version still takes, by this version. 013 only added two
+# category columns with defaults (is_milestone 0, milestone_id NULL). 014
+# renamed one column and dropped one (below), and added bank_posted_on, empty
+# on an old row just as the migration leaves it. A migration that changes
+# what a stored value means leaves its version off this list.
+ALSO_IMPORTS = {14: (12, 13)}
+RENAMED = {("transactions", "posted_on"): "purchased_on"}
+DROPPED = {("transfers", "transfer_date")}
 
 
 class ImportRefusedError(Exception):
@@ -109,13 +112,17 @@ def import_all(conn: sqlite3.Connection, document: dict) -> dict[str, int]:
         for table in TABLES:
             dump = tables.get(table, {"columns": [], "rows": []})
             allowed = set(_columns(conn, table))
-            columns = dump["columns"]
+            kept = [i for i, c in enumerate(dump["columns"]) if (table, c) not in DROPPED]
+            columns = [dump["columns"][i] for i in kept]
+            columns = [RENAMED.get((table, c), c) for c in columns]
             if not set(columns) <= allowed:
                 raise ImportRefusedError(
                     f"{table} has columns this version doesn't: "
                     f"{', '.join(sorted(set(columns) - allowed))}"
                 )
-            rows = dump["rows"]
+            if any(len(row) != len(dump["columns"]) for row in dump["rows"]):
+                raise ImportRefusedError(f"a row in {table} doesn't match its columns")
+            rows = [[row[i] for i in kept] for row in dump["rows"]]
             if table == "categories" and "is_milestone" in columns:
                 # Milestones first: a goal in one is refused unless its
                 # milestone is already there, and it may have an older id.

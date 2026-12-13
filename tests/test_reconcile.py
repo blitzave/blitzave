@@ -27,9 +27,9 @@ CHECKING = AccountRow(
 )
 
 
-def _tx(ext, cents, posted_on, description="MADE-UP SHOP", account="sav"):
+def _tx(ext, cents, purchased_on, description="MADE-UP SHOP", account="sav"):
     kind = "debit" if cents < 0 else "credit"
-    return TxRow(account, ext, cents, "USD", kind, posted_on, description)
+    return TxRow(account, ext, cents, "USD", kind, purchased_on, description)
 
 
 def _answer(balance_cents, as_of, *rows, accounts=(ACCOUNT,)):
@@ -89,8 +89,8 @@ def _latest(cents, as_of="2026-11-22"):
     return {"as_of": as_of, "balance_cents": cents}
 
 
-def _row(posted_on, cents):
-    return {"posted_on": posted_on, "amount_cents": cents}
+def _row(bank_posted_on, cents):
+    return {"bank_posted_on": bank_posted_on, "amount_cents": cents}
 
 
 def test_rows_that_arrived_since_the_start_add_up_to_the_new_balance():
@@ -231,7 +231,7 @@ def test_only_rows_that_arrived_after_the_start_are_listed(conn, started):
     assert accounts.reconciliation_facts(conn) == {
         "sav": {
             "start": {"as_of": "2026-11-20", "balance_cents": 100000},
-            "arrived": [{"posted_on": "2026-11-21", "amount_cents": -4500}],
+            "arrived": [{"bank_posted_on": "2026-11-21", "amount_cents": -4500}],
         }
     }
 
@@ -308,6 +308,16 @@ def test_two_syncs_on_one_day_still_add_up(bank):
 def test_a_row_the_bank_dates_before_the_last_balance_still_adds_up(bank):
     _sync(bank, SYNC_A)
     _sync(bank, _answer(980_00, "2026-11-22", T1, _tx("t6", -20_00, "2026-11-17", "MADE-UP PHARMACY")))
+    assert _check()["status"] == "matches"
+
+
+def test_a_purchase_long_before_the_start_that_posts_after_it_still_adds_up(bank):
+    # Bought 11-10, more than LATE_DAYS before the 11-20 start, posted 11-21:
+    # it reached the balance after the start, so it counts (P1.17).
+    _sync(bank, SYNC_A)
+    hotel = TxRow("sav", "t7", -200_00, "USD", "debit", "2026-11-10", "MADE-UP HOTEL",
+                  bank_posted_on="2026-11-21")
+    _sync(bank, _answer(800_00, "2026-11-22", T1, hotel))
     assert _check()["status"] == "matches"
 
 

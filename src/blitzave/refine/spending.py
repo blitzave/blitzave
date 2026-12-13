@@ -24,10 +24,10 @@ def whole_months(today: date, first_day: date | None, count: int) -> list[str]:
 
 
 def by_month(rows: list[dict]) -> dict[str, int]:
-    """Rows with posted_on and amount_cents, totaled per "YYYY-MM"."""
+    """Rows with purchased_on and amount_cents, totaled per "YYYY-MM"."""
     totals: dict[str, int] = {}
     for row in rows:
-        key = row["posted_on"][:7]
+        key = row["purchased_on"][:7]
         totals[key] = totals.get(key, 0) + row["amount_cents"]
     return totals
 

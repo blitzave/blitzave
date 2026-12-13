@@ -105,7 +105,7 @@ def newly_reached(homes: list[dict], history: dict[str, list[tuple[str, int]]],
 def pick(
     *,
     today: date,
-    first_posted_on: str | None,
+    first_purchased_on: str | None,
     reached: list[dict],
     spending: dict,
     homes: list[dict],
@@ -117,7 +117,7 @@ def pick(
     """The first rule that matches, with what its words need. milestones:
     the open ones, from refine.goals.milestones; their trajectories are in
     trajectories, by milestone id."""
-    if first_posted_on is None or (today - date.fromisoformat(first_posted_on)).days < (
+    if first_purchased_on is None or (today - date.fromisoformat(first_purchased_on)).days < (
         GETTING_STARTED_DAYS
     ):
         return {"rule": "getting_started"}

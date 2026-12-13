@@ -30,10 +30,10 @@ LATE_DAYS = 7
 def reconcile(start: dict, latest: dict, arrived: list[dict]) -> dict:
     """start and latest: {"as_of": ISO date, "balance_cents": int}, the
     balance the check started at and the latest recorded one. arrived: every
-    row of the account that came in after the start, each {"posted_on",
+    row of the account that came in after the start, each {"bank_posted_on",
     "amount_cents"}. Facts only; words/reconcile.py says them."""
     filled_in = (date.fromisoformat(start["as_of"]) - timedelta(days=LATE_DAYS)).isoformat()
-    moved = sum(row["amount_cents"] for row in arrived if row["posted_on"] >= filled_in)
+    moved = sum(row["amount_cents"] for row in arrived if row["bank_posted_on"] >= filled_in)
     expected = start["balance_cents"] + moved
     gap = abs(latest["balance_cents"] - expected)
     return {

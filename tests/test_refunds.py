@@ -52,7 +52,7 @@ def conn(tmp_path):
             TxRow(
                 account_external_id=account, external_id=ext, amount_cents=cents,
                 currency=currency, transaction_type="debit" if cents < 0 else "credit",
-                posted_on=posted, description=f"Synthetic {ext}", merchant_name=None,
+                purchased_on=posted, description=f"Synthetic {ext}", merchant_name=None,
             ),
         )
     connection.commit()
@@ -149,7 +149,7 @@ def test_a_leg_can_be_in_only_one_pair(conn):
 
 def test_unlink_sticks_and_never_changes_bank_fields(conn):
     user_id = users.get_or_create_user(conn)
-    bank_fields = "SELECT id, account_id, external_id, amount_cents, posted_on, description " \
+    bank_fields = "SELECT id, account_id, external_id, amount_cents, purchased_on, description " \
         "FROM transactions ORDER BY id"
     before = conn.execute(bank_fields).fetchall()
     created = transfers.create_transfer(conn, user_id, "charge", "full-credit")
@@ -171,8 +171,8 @@ def test_unlink_sticks_and_never_changes_bank_fields(conn):
 def _insert_pair(conn, user_id, debit, credit, amount_cents=10000):
     conn.execute(
         "INSERT INTO transfers (user_id, debit_transaction_id, credit_transaction_id, "
-        "transfer_amount_cents, transfer_date, matched_by, created_at) "
-        "VALUES (?, ?, ?, ?, '2026-10-04', 'user', 0)",
+        "transfer_amount_cents, matched_by, created_at) "
+        "VALUES (?, ?, ?, ?, 'user', 0)",
         (user_id, _internal_id(conn, debit), _internal_id(conn, credit), amount_cents),
     )
 
@@ -366,7 +366,7 @@ def test_grouped_list_collapses_a_same_account_pair_into_one_zero_net_item(conn)
     assert group["transfer_id"] == pair["id"]
     assert group["transfer_kind"] == "credit"
     assert group["amount_cents"] == 0
-    assert group["posted_on"] == "2026-10-04"  # the later of the two
+    assert group["purchased_on"] == "2026-10-04"  # the later of the two
     assert group["description"] == "Synthetic charge + Synthetic full-credit"
     assert [leg["id"] for leg in group["legs"]] == ["charge", "full-credit"]
     assert {"charge", "full-credit"}.isdisjoint(standalone)
@@ -470,11 +470,11 @@ def test_migration_007_moves_exact_refunds_into_transfers_and_drops_partial_ones
         ("a", -10000, "2026-10-03"), ("a-back", 10000, "2026-10-05"),
         ("b", -10000, "2026-10-03"), ("b-part", 3500, "2026-10-03"),
     ]:
-        ingest.upsert_transaction(connection, user_id, account_id, TxRow(
-            account_external_id="card", external_id=ext, amount_cents=cents, currency="USD",
-            transaction_type="debit" if cents < 0 else "credit", posted_on=posted,
-            description=ext, merchant_name=None,
-        ))
+        connection.execute(
+            "INSERT INTO transactions (user_id, account_id, external_id, amount_cents, "
+            "transaction_type, posted_on, description, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+            (user_id, account_id, ext, cents, "debit" if cents < 0 else "credit", posted, ext),
+        )
         ids[ext] = _internal_id(connection, ext)
     for debit, credit in [("a", "a-back"), ("b", "b-part")]:
         connection.execute(
@@ -487,8 +487,9 @@ def test_migration_007_moves_exact_refunds_into_transfers_and_drops_partial_ones
 
     assert connection.execute(
         "SELECT debit_transaction_id, credit_transaction_id, transfer_amount_cents, "
-        "transfer_date, matched_by, created_at FROM transfers"
-    ).fetchall() == [(ids["a"], ids["a-back"], 10000, "2026-10-05", "user", 7)]
+        "matched_by, created_at FROM transfers"
+    ).fetchall() == [(ids["a"], ids["a-back"], 10000, "user", 7)]
+    assert transfers.list_transfers(connection)[0]["transfer_date"] == "2026-10-05"
     assert connection.execute(
         "SELECT name FROM sqlite_master WHERE name = 'refunds'"
     ).fetchall() == []

@@ -844,7 +844,7 @@ def _arc(conn, today: date) -> dict:
     """The rows the Savings arc is computed from: six whole months back,
     plus this one."""
     since = f"{add_months(month_key(today), -6)}-01"
-    first = transactions.first_posted_on(conn)
+    first = transactions.first_purchased_on(conn)
     return {
         "first_day": date.fromisoformat(first) if first else None,
         "flows": monthly_flows(transactions.goal_account_rows(conn, since)),
@@ -945,7 +945,7 @@ def home() -> dict:
     spending = spending_pace(arc["spending"], today, arc["first_day"])
     card = pick(
         today=today,
-        first_posted_on=arc["first_day"].isoformat() if arc["first_day"] else None,
+        first_purchased_on=arc["first_day"].isoformat() if arc["first_day"] else None,
         reached=newly_reached(view["accounts"], arc["history"], today, view["milestones"]),
         spending=spending,
         homes=view["accounts"],

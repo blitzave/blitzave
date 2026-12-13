@@ -110,7 +110,7 @@ def test_transaction_sign_must_match_type(seeded_conn):
     seeded_conn.execute(
         """
         INSERT INTO transactions
-            (id, user_id, account_id, external_id, amount_cents, transaction_type, posted_on, description, created_at)
+            (id, user_id, account_id, external_id, amount_cents, transaction_type, purchased_on, description, created_at)
         VALUES (1, 1, 1, 'tx-1', -500, 'debit', '2026-10-01', 'coffee', 0)
         """
     )
@@ -118,7 +118,7 @@ def test_transaction_sign_must_match_type(seeded_conn):
         seeded_conn.execute(
             """
             INSERT INTO transactions
-                (id, user_id, account_id, external_id, amount_cents, transaction_type, posted_on, description, created_at)
+                (id, user_id, account_id, external_id, amount_cents, transaction_type, purchased_on, description, created_at)
             VALUES (2, 1, 1, 'tx-2', 500, 'debit', '2026-10-01', 'bad sign', 0)
             """
         )
@@ -128,7 +128,7 @@ def test_transfer_must_balance_and_leaves_activity_empty(seeded_conn):
     seeded_conn.executescript(
         """
         INSERT INTO transactions
-            (id, user_id, account_id, external_id, amount_cents, transaction_type, posted_on, description, created_at)
+            (id, user_id, account_id, external_id, amount_cents, transaction_type, purchased_on, description, created_at)
         VALUES
             (1, 1, 1, 'tx-debit', -5000, 'debit', '2026-10-01', 'to savings', 0),
             (2, 1, 2, 'tx-credit', 5000, 'credit', '2026-10-01', 'from checking', 0);
@@ -137,8 +137,8 @@ def test_transfer_must_balance_and_leaves_activity_empty(seeded_conn):
     seeded_conn.execute(
         """
         INSERT INTO transfers
-            (id, user_id, debit_transaction_id, credit_transaction_id, transfer_amount_cents, transfer_date, matched_by, created_at)
-        VALUES (1, 1, 1, 2, 5000, '2026-10-01', 'rule', 0)
+            (id, user_id, debit_transaction_id, credit_transaction_id, transfer_amount_cents, matched_by, created_at)
+        VALUES (1, 1, 1, 2, 5000, 'rule', 0)
         """
     )
     assert seeded_conn.execute("SELECT COUNT(*) FROM activity").fetchone()[0] == 0
@@ -148,7 +148,7 @@ def test_transfer_rejects_mismatched_amount(seeded_conn):
     seeded_conn.executescript(
         """
         INSERT INTO transactions
-            (id, user_id, account_id, external_id, amount_cents, transaction_type, posted_on, description, created_at)
+            (id, user_id, account_id, external_id, amount_cents, transaction_type, purchased_on, description, created_at)
         VALUES
             (1, 1, 1, 'tx-debit', -2000, 'debit', '2026-10-02', 'to savings', 0),
             (2, 1, 2, 'tx-credit', 2000, 'credit', '2026-10-02', 'from checking', 0);
@@ -158,8 +158,8 @@ def test_transfer_rejects_mismatched_amount(seeded_conn):
         seeded_conn.execute(
             """
             INSERT INTO transfers
-                (id, user_id, debit_transaction_id, credit_transaction_id, transfer_amount_cents, transfer_date, matched_by, created_at)
-            VALUES (1, 1, 1, 2, 9999, '2026-10-02', 'rule', 0)
+                (id, user_id, debit_transaction_id, credit_transaction_id, transfer_amount_cents, matched_by, created_at)
+            VALUES (1, 1, 1, 2, 9999, 'rule', 0)
             """
         )
 

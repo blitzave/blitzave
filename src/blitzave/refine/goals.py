@@ -189,7 +189,7 @@ def goal_questions(homes: list[dict], withdrawals: list[dict]) -> list[dict]:
 
     homes: savings_by_account(...)["accounts"]. withdrawals: unanswered
     debits from goal accounts in the window, newest first, each with
-    transaction_id, account_id, posted_on and amount_cents (negative).
+    transaction_id, account_id, purchased_on and amount_cents (negative).
 
     The balance already reflects the withdrawal, so a goal it paid for no
     longer looks funded. Each withdrawal is checked against the split as it
@@ -222,7 +222,7 @@ def goal_questions(homes: list[dict], withdrawals: list[dict]) -> list[dict]:
                 "transaction_id": withdrawal["transaction_id"],
                 "account_id": home["id"],
                 "account_name": home["name"],
-                "posted_on": withdrawal["posted_on"],
+                "purchased_on": withdrawal["purchased_on"],
                 "amount_cents": spent,
                 "goal_id": goal["id"],
                 "goal_name": goal["name"],

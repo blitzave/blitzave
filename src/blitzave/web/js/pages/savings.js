@@ -492,7 +492,7 @@ function questionCard(root, question) {
   card.className = "card goal-question";
   card.setAttribute("aria-label", `Was that the ${question.goal_name}?`);
   card.innerHTML = `
-    <p class="goal-question-where">${escapeHtml(question.account_name)} · ${escapeHtml(longDate(question.posted_on))}</p>
+    <p class="goal-question-where">${escapeHtml(question.account_name)} · ${escapeHtml(longDate(question.purchased_on))}</p>
     <p class="goal-question-text">
       <span class="u-tabular">${escapeHtml(question.amount_display)}</span> left this account.
       Was that the ${escapeHtml(question.goal_name)}?

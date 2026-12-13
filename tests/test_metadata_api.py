@@ -205,7 +205,7 @@ def test_patch_transaction_cannot_touch_the_banks_record(client):
             "tags": [],
             "amount_cents": 1,
             "description": "hacked",
-            "posted_on": "1999-01-01",
+            "purchased_on": "1999-01-01",
         },
     )
     after = next(
@@ -215,7 +215,7 @@ def test_patch_transaction_cannot_touch_the_banks_record(client):
     )
     assert after["amount_cents"] == before["amount_cents"]
     assert after["description"] == before["description"]
-    assert after["posted_on"] == before["posted_on"]
+    assert after["purchased_on"] == before["purchased_on"]
 
 
 # --- category summary ---------------------------------------------------------

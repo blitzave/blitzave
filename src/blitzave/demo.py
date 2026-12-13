@@ -303,9 +303,9 @@ def build(today: date) -> Fetched:
     # Balances on every day something moved, from the opening balances.
     running = dict(OPENING)
     by_day: dict[str, dict[str, int]] = {}
-    for row in sorted(txs, key=lambda r: r.posted_on):
+    for row in sorted(txs, key=lambda r: r.purchased_on):
         running[row.account_external_id] += row.amount_cents
-        by_day[row.posted_on] = dict(running)
+        by_day[row.purchased_on] = dict(running)
     by_day[today.isoformat()] = dict(running)
     balances = [
         BalanceRow(account, day, amounts[account])
