@@ -120,7 +120,7 @@ def test_transactions_list_has_display_money_and_sorts_by_amount(client):
     body = client.get(
         "/api/transactions", params={"sort": "amount", "order": "asc"}
     ).json()
-    assert body["total"] == 10
+    assert body["total"] == 11  # 10 posted, 1 pending
     amounts = [t["amount_cents"] for t in body["transactions"]]
     assert amounts == sorted(amounts)
     first = body["transactions"][0]
@@ -241,12 +241,13 @@ def test_category_summary_math_with_splits(client):
     assert totals["Food"] == -7261
     assert totals["Fun"] == -4840
     assert totals["Food"] + totals["Fun"] == -12101
-    # everything else is uncategorized: full fixture sum minus the H-E-B txn
-    all_cents = sum(
+    # everything else is uncategorized: every posted row minus the H-E-B txn
+    posted_cents = sum(
         t["amount_cents"]
         for t in client.get("/api/transactions").json()["transactions"]
+        if t["status"] == "posted"
     )
-    assert body["uncategorized_cents"] == all_cents - (-12101)
+    assert body["uncategorized_cents"] == posted_cents - (-12101)
 
 
 # --- accounts: balances -------------------------------------------------------

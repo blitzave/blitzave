@@ -238,11 +238,16 @@ def parse_fetched(payload: dict) -> Fetched:
 
         currency = account.get("currency") or "USD"
         for txn in account.get("transactions", []):
-            if txn.get("pending"):
-                continue
             amount_cents = parse_amount(txn["amount"])
             if amount_cents == 0:
                 continue  # transactions table requires a nonzero signed amount
+            # A pending row has no posted day: SimpleFIN sends 0 for it.
+            pending = bool(txn.get("pending")) or not txn["posted"]
+            # transacted_at is optional in SimpleFIN; the day the bank
+            # posted it stands in.
+            purchased_at = txn.get("transacted_at") or txn["posted"]
+            if not purchased_at:
+                continue  # pending with no day at all: it comes in once it posts
             tx_rows.append(
                 TxRow(
                     account_external_id=external_id,
@@ -250,10 +255,9 @@ def parse_fetched(payload: dict) -> Fetched:
                     amount_cents=amount_cents,
                     currency=currency,
                     transaction_type="debit" if amount_cents < 0 else "credit",
-                    # transacted_at is optional in SimpleFIN; the day the bank
-                    # posted it stands in.
-                    purchased_on=_bank_date(txn.get("transacted_at") or txn["posted"]),
-                    bank_posted_on=_bank_date(txn["posted"]),
+                    purchased_on=_bank_date(purchased_at),
+                    bank_posted_on=None if pending else _bank_date(txn["posted"]),
+                    status="pending" if pending else "posted",
                     description=txn.get("description") or "",
                     merchant_name=txn.get("payee"),
                 )
@@ -283,15 +287,15 @@ def _utc_midnight(day: date) -> int:
 
 
 def fetch(since: date, until: date | None = None) -> Fetched:
-    """Posted transactions bought from `since` up to, but not including,
-    `until` (no `until`: up to now)."""
+    """Transactions, posted and pending, bought from `since` up to, but not
+    including, `until` (no `until`: up to now)."""
     access_url = load_access_url()
     if access_url is None:
         raise NotConnectedError("not connected to SimpleFIN yet")
 
     _require_https(access_url, "The saved SimpleFIN connection isn't https. Reconnect with a new setup token.")
     base_url, username, password = _split_credentials(access_url)
-    params = {"start-date": _utc_midnight(since)}
+    params = {"start-date": _utc_midnight(since), "pending": 1}
     if until is not None:
         params["end-date"] = _utc_midnight(until)
 

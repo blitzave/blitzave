@@ -210,7 +210,9 @@ def _meta(conn, account_id):
 
 def test_the_check_starts_once_at_the_balance_just_recorded(conn, started):
     user_id, account_id = started
-    expected = {"as_of": "2026-11-20", "balance_cents": 100000, "last_transaction_id": 1}
+    expected = {
+        "as_of": "2026-11-20", "balance_cents": 100000, "last_transaction_id": 1, "pending_ids": []
+    }
     assert _meta(conn, account_id)["reconciliation_start"] == expected
 
     ingest.upsert_transaction(conn, user_id, account_id, T2)

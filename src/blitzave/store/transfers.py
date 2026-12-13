@@ -26,6 +26,11 @@ class AlreadyTransferLegError(Exception):
     """The transaction is already one leg of a pair; it can't be in two."""
 
 
+class PendingTransactionError(Exception):
+    """Only posted transactions are linked: a pending one may still change
+    or vanish."""
+
+
 class InvalidTransferPairError(Exception):
     """The two transactions can't be a pair: the amounts don't cancel, or the
     currencies or users differ."""
@@ -33,10 +38,11 @@ class InvalidTransferPairError(Exception):
 
 def lookup(conn: sqlite3.Connection, external_id: str) -> tuple[int, int, int, str, str, int]:
     """(internal id, account id, amount_cents, purchased_on, currency, user id)
-    for a SimpleFIN id. SimpleFIN ids are unique only within an account, so
-    two matches is an error, not a guess."""
+    for the SimpleFIN id of a transaction that's to be linked, so a posted
+    one. SimpleFIN ids are unique only within an account, so two matches is
+    an error, not a guess."""
     rows = conn.execute(
-        "SELECT id, account_id, amount_cents, purchased_on, currency, user_id "
+        "SELECT id, account_id, amount_cents, purchased_on, currency, user_id, status "
         "FROM transactions WHERE external_id = ?",
         (external_id,),
     ).fetchall()
@@ -46,7 +52,10 @@ def lookup(conn: sqlite3.Connection, external_id: str) -> tuple[int, int, int, s
         raise AmbiguousTransactionError(
             f"transaction id {external_id} exists in more than one account"
         )
-    return rows[0]
+    *found, status = rows[0]
+    if status == "pending":
+        raise PendingTransactionError("this one is still pending; it can be linked once it posts")
+    return tuple(found)
 
 
 def is_linked(conn: sqlite3.Connection, internal_id: int) -> bool:

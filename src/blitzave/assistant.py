@@ -377,6 +377,7 @@ def _chips(f: Filter, labels: Labels) -> list[str]:
 def _row(row: dict) -> dict:
     return {
         "purchased_on": row["purchased_on"],
+        "status": row["status"],
         "description": row["description"],
         "amount_display": format_cents(row["amount_cents"]),
     }

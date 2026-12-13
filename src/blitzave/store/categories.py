@@ -284,8 +284,8 @@ def reorder_goals(conn: sqlite3.Connection, account_id: str, goal_ids: list[int]
 
 
 def goal_withdrawals(conn: sqlite3.Connection, since: str) -> list[dict]:
-    """Money that left a goal account on or after `since` and hasn't been
-    asked about yet, newest first. Ids are public: SimpleFIN's transaction
+    """Posted money that left a goal account on or after `since` and hasn't
+    been asked about yet, newest first. Ids are public: SimpleFIN's transaction
     and account ids."""
     rows = conn.execute(
         """
@@ -293,7 +293,7 @@ def goal_withdrawals(conn: sqlite3.Connection, since: str) -> list[dict]:
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         JOIN assets s ON s.account_id = a.id AND s.asset_type = 'targeted'
-        WHERE t.amount_cents < 0 AND t.purchased_on >= ?
+        WHERE t.status = 'posted' AND t.amount_cents < 0 AND t.purchased_on >= ?
           AND json_extract(t.meta, '$.goal_question') IS NULL
         ORDER BY t.purchased_on DESC, t.id DESC
         """,
@@ -314,11 +314,11 @@ def answer_goal_question(
     rows = conn.execute(
         "SELECT id, account_id, amount_cents, purchased_on,"
         " json_extract(meta, '$.goal_question') IS NOT NULL"
-        " FROM transactions WHERE external_id = ?",
+        " FROM transactions WHERE external_id = ? AND status = 'posted'",
         (transaction_id,),
     ).fetchall()
     if len(rows) != 1:
-        raise GoalQuestionError(f"no single transaction with id {transaction_id}")
+        raise GoalQuestionError(f"no single posted transaction with id {transaction_id}")
     tx_id, account, amount, purchased_on, answered = rows[0]
     goal = conn.execute(
         "SELECT account_id, budget_cents, completed_on FROM categories"
@@ -417,7 +417,7 @@ def list_rules(conn: sqlite3.Connection, user_id: int) -> list[dict]:
 
 def apply_rules(conn: sqlite3.Connection, assignments: dict[int, int]) -> int:
     """Write {transaction_id: category_id} pairs the caller matched against
-    the rules. Still only touches activity rows nobody has categorized yet,
+    the rules. Still only touches unpaired rows nobody has categorized yet,
     even if the caller asks for more, so re-running is safe and user
     corrections always win. A rule files the row's whole amount: a
     one-category split is the row's own amount_cents. Returns how many rows
@@ -429,7 +429,7 @@ def apply_rules(conn: sqlite3.Connection, assignments: dict[int, int]) -> int:
             UPDATE transactions SET categories = json_object(?, amount_cents),
                                     categories_set_by = 'rule'
             WHERE id = ? AND categories_set_by IS NULL
-              AND id IN (SELECT id FROM activity)
+              AND id IN (SELECT id FROM unpaired)
             """,
             (str(category_id), txn_id),
         )

@@ -26,7 +26,8 @@ class TxRow:
     description: str
     merchant_name: str | None = None
     meta: dict = field(default_factory=dict)
-    bank_posted_on: str | None = None  # ISO date the bank posted it
+    bank_posted_on: str | None = None  # ISO date the bank posted it; None while pending
+    status: str = "posted"  # 'pending' | 'posted'
 
 
 @dataclass(frozen=True)

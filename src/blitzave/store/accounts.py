@@ -62,8 +62,9 @@ def list_accounts(conn: sqlite3.Connection) -> list[dict]:
 def reconciliation_facts(conn: sqlite3.Connection) -> dict[str, dict]:
     """What each account's balance check needs (TODOS.md P0.11), by public
     id, for accounts where a sync has started one: where it started, and
-    every transaction that arrived after that (a higher id than the newest
-    one then), oldest first. Each is dated by the day the bank posted it,
+    every posted transaction that arrived after that (a higher id than the
+    newest posted one then, or one that was still pending then), oldest
+    first. Each is dated by the day the bank posted it,
     not the purchase (P1.17): the check is about when a row reached the
     balance, and a purchase can be days earlier. A row whose
     posted day isn't filled in yet goes by the date it has."""
@@ -81,10 +82,11 @@ def reconciliation_facts(conn: sqlite3.Connection) -> dict[str, dict]:
             """
             SELECT COALESCE(bank_posted_on, purchased_on) AS posted, amount_cents
             FROM transactions
-            WHERE account_id = ? AND id > ?
+            WHERE account_id = ? AND status = 'posted'
+              AND (id > ? OR id IN (SELECT value FROM json_each(?)))
             ORDER BY posted, id
             """,
-            (account_id, start["last_transaction_id"]),
+            (account_id, start["last_transaction_id"], json.dumps(start.get("pending_ids", []))),
         ).fetchall()
         facts[external_id] = {
             "start": {"as_of": start["as_of"], "balance_cents": start["balance_cents"]},

@@ -115,7 +115,7 @@ def test_post_sync_after_connecting_ingests_the_fixture(client, monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body["accounts"] == 4
-    assert body["transactions"] == 10
+    assert body["transactions"] == 11  # 10 posted, 1 pending
     assert body["balances"] == 4
 
 

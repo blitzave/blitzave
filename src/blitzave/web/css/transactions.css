@@ -313,6 +313,12 @@
   color: var(--text-secondary);
 }
 
+/* Not posted yet: said quietly, under the day. A fact, not a warning. */
+.txn-pending {
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+}
+
 .txn-desc-row {
   display: flex;
   align-items: center;

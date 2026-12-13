@@ -52,12 +52,12 @@ def test_account_number_extracted_from_parenthesized_digits_in_name():
     assert card.meta["account_number_source"] == "name"
 
 
-def test_pending_transactions_are_skipped():
+def test_a_pending_transaction_comes_in_as_pending():
     fetched = simplefin.parse_fetched(FIXTURE)
-    external_ids = {t.external_id for t in fetched.transactions}
-    assert "TXN-chase-0003" not in external_ids  # the pending one
-    # chase: 3 - 1 pending = 2; amex platinum: 2; amex gold: 3; capital one: 3
-    assert len(fetched.transactions) == 10
+    pending = [t for t in fetched.transactions if t.status == "pending"]
+    assert [t.external_id for t in pending] == ["TXN-chase-0003"]
+    # chase: 3, one of them pending; amex platinum: 2; amex gold: 3; capital one: 3
+    assert len(fetched.transactions) == 11
 
 
 def test_transaction_amounts_and_sign_derived_type():

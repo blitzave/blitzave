@@ -36,9 +36,10 @@ LEFT_OUT = {("users", "simplefin_hash"), ("accounts", "display_name")}
 # Older exports this version still takes, by this version. 013 only added two
 # category columns with defaults (is_milestone 0, milestone_id NULL). 014
 # renamed one column and dropped one (below), and added bank_posted_on, empty
-# on an old row just as the migration leaves it. A migration that changes
-# what a stored value means leaves its version off this list.
-ALSO_IMPORTS = {14: (12, 13)}
+# on an old row just as the migration leaves it. 015 only added status, and
+# every older row is posted, its default. A migration that changes what a
+# stored value means leaves its version off this list.
+ALSO_IMPORTS = {15: (12, 13, 14)}
 RENAMED = {("transactions", "posted_on"): "purchased_on"}
 DROPPED = {("transfers", "transfer_date")}
 

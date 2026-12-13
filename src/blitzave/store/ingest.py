@@ -3,6 +3,7 @@ import logging
 import sqlite3
 import time
 
+from blitzave.refine.splits import resplit
 from blitzave.sources.base import AccountRow, BalanceRow, TxRow
 
 logger = logging.getLogger(__name__)
@@ -97,22 +98,25 @@ def remove_account(conn: sqlite3.Connection, account_id: int) -> None:
 
 
 def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, row: TxRow) -> None:
-    """Insert the transaction if it's new. A stored one is final: its amount
-    and dates never change. If the bank now reports a different figure for a
-    known id, log it loudly and leave the stored row alone (a silent change
-    could unbalance a transfer).
+    """Insert the transaction if it's new. A stored pending one takes
+    whatever the bank says now (_update_pending). A stored posted one is
+    final: its amount and dates never change. If the bank now reports a
+    different figure for a known id, log it loudly and leave the stored row
+    alone (a silent change could unbalance a transfer).
 
     One exception, once per row (TODOS.md P1.17): a row from before migration
     014 has no bank_posted_on, and its date may be the posted day, not the
     purchase. The first sync that brings it again fills in both days."""
     existing = conn.execute(
-        "SELECT amount_cents, bank_posted_on FROM transactions "
+        "SELECT id, amount_cents, bank_posted_on, status FROM transactions "
         "WHERE account_id = ? AND external_id = ?",
         (account_id, row.external_id),
     ).fetchone()
     if existing is not None:
-        amount_cents, bank_posted_on = existing
-        if amount_cents != row.amount_cents:
+        txn_id, amount_cents, bank_posted_on, status = existing
+        if status == "pending":
+            _update_pending(conn, txn_id, row)
+        elif amount_cents != row.amount_cents:
             logger.warning(
                 "transaction external_id=%s on account_id=%s: bank now reports "
                 "amount_cents=%s but the stored row has amount_cents=%s — leaving "
@@ -135,8 +139,8 @@ def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, 
         """
         INSERT INTO transactions
             (user_id, account_id, external_id, amount_cents, currency, transaction_type,
-             purchased_on, bank_posted_on, description, merchant_name, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             purchased_on, bank_posted_on, status, description, merchant_name, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             user_id,
@@ -147,12 +151,93 @@ def upsert_transaction(conn: sqlite3.Connection, user_id: int, account_id: int, 
             row.transaction_type,
             row.purchased_on,
             row.bank_posted_on,
+            row.status,
             row.description,
             row.merchant_name,
             int(time.time()),
         ),
     )
     conn.commit()
+
+
+def _update_pending(conn: sqlite3.Connection, txn_id: int, row: TxRow) -> None:
+    """A stored pending row becomes what the bank sent this time: still
+    pending, or posted, which makes it final. It's the same row either way,
+    so its tags and the user's own category stay. A split is cut again on the
+    new amount, in the same shares. A rule's category was chosen by the old
+    description, so a new one clears it and the rules run again."""
+    amount_cents, description, categories, set_by = conn.execute(
+        "SELECT amount_cents, description, categories, categories_set_by "
+        "FROM transactions WHERE id = ?",
+        (txn_id,),
+    ).fetchone()
+    if set_by == "rule" and row.description != description:
+        categories, set_by = "{}", None
+    elif row.amount_cents != amount_cents:
+        parts = {int(c): cents for c, cents in json.loads(categories).items()}
+        categories = json.dumps(resplit(parts, row.amount_cents))
+    conn.execute(
+        """
+        UPDATE transactions
+        SET amount_cents = ?, currency = ?, transaction_type = ?, purchased_on = ?,
+            bank_posted_on = ?, status = ?, description = ?, merchant_name = ?,
+            categories = ?, categories_set_by = ?
+        WHERE id = ?
+        """,
+        (
+            row.amount_cents,
+            row.currency,
+            row.transaction_type,
+            row.purchased_on,
+            row.bank_posted_on,
+            row.status,
+            row.description,
+            row.merchant_name,
+            categories,
+            set_by,
+            txn_id,
+        ),
+    )
+    conn.commit()
+
+
+def oldest_pending(conn: sqlite3.Connection, since: str) -> str | None:
+    """The earliest purchase day of a pending row bought on or after `since`."""
+    return conn.execute(
+        "SELECT MIN(purchased_on) FROM transactions WHERE status = 'pending' AND purchased_on >= ?",
+        (since,),
+    ).fetchone()[0]
+
+
+def remove_vanished_pending(
+    conn: sqlite3.Connection,
+    account_external_id: str,
+    sent: set[str],
+    since: str,
+    until: str | None,
+) -> int:
+    """Delete this account's pending rows bought from `since` up to, but not
+    including, `until` that the bank no longer sends (`sent`: the transaction
+    ids it did), with their tags. A posted row is never deleted here. Returns
+    how many went."""
+    gone = [
+        txn_id
+        for txn_id, external_id in conn.execute(
+            """
+            SELECT t.id, t.external_id
+            FROM transactions t JOIN accounts a ON a.id = t.account_id
+            WHERE a.external_id = ? AND t.status = 'pending'
+              AND t.purchased_on >= ? AND (? IS NULL OR t.purchased_on < ?)
+            """,
+            (account_external_id, since, until, until),
+        ).fetchall()
+        if external_id not in sent
+    ]
+    for txn_id in gone:
+        conn.execute("DELETE FROM transaction_tags WHERE transaction_id = ?", (txn_id,))
+        conn.execute("DELETE FROM transactions WHERE id = ?", (txn_id,))
+    conn.commit()
+    return len(gone)
 
 
 def upsert_balance(conn: sqlite3.Connection, account_id: int, row: BalanceRow) -> None:
@@ -173,10 +258,11 @@ def upsert_balance(conn: sqlite3.Connection, account_id: int, row: BalanceRow) -
 def start_reconciling(conn: sqlite3.Connection, account_ids: set[int]) -> None:
     """Start each account's balance check (TODOS.md P0.11) at its latest
     recorded balance, unless it has started already. The start keeps that
-    balance, its day, and the newest transaction id: every row up to that id
-    came in with or before the balance, so it's already in it. Set once and
-    never moved, so a row that comes through late still counts."""
-    newest = conn.execute("SELECT COALESCE(MAX(id), 0) FROM transactions").fetchone()[0]
+    balance, its day, and the account's newest posted transaction id: every
+    posted row up to that id came in with or before the balance, so it's
+    already in it. A row still pending then isn't, so those ids are kept too:
+    they count once they post. Set once and never moved, so a row that comes
+    through late still counts."""
     for account_id in account_ids:
         row = conn.execute(
             """
@@ -191,7 +277,20 @@ def start_reconciling(conn: sqlite3.Connection, account_ids: set[int]) -> None:
         ).fetchone()
         if row is None:
             continue  # started already
-        start = {"as_of": row[0], "balance_cents": row[1], "last_transaction_id": newest}
+        newest = conn.execute(
+            "SELECT COALESCE(MAX(id), 0) FROM transactions WHERE account_id = ? AND status = 'posted'",
+            (account_id,),
+        ).fetchone()[0]
+        pending = conn.execute(
+            "SELECT id FROM transactions WHERE account_id = ? AND status = 'pending' ORDER BY id",
+            (account_id,),
+        ).fetchall()
+        start = {
+            "as_of": row[0],
+            "balance_cents": row[1],
+            "last_transaction_id": newest,
+            "pending_ids": [txn_id for (txn_id,) in pending],
+        }
         conn.execute(
             "UPDATE accounts SET meta = json_set(meta, '$.reconciliation_start', json(?)) WHERE id = ?",
             (json.dumps(start), account_id),

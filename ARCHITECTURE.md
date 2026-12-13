@@ -124,8 +124,8 @@ flowchart TB
 | `sources/github.py` | One bare GET for the latest release, when the update check is on. |
 | `sources/models.py` | Goose's model adapters: `Ollama` and `Claude`, each one `chat(system, messages, schema)` returning a `Reply`: the text, and the usage the response already carries (tokens in and out; Ollama's load, prompt and output seconds; the model that answered). `make_model()` picks one from `ADAPTERS`. `is_remote()` decides by host. The Claude API key lives in the keychain. An Ollama model that can think (Ollama's `/api/show` lists the capability; asked once per model) is sent `think: false`: qwen3 thinks by default, which only costs time on a short JSON plan, and takes no level in between. |
 | `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations (each file in one transaction with its version bump), and then denies schema changes for the rest of the connection. |
-| `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. `start_reconciling` starts an account's balance check at its first recorded balance. |
-| `store/accounts.py` | Lists accounts with their names, job and latest balance; renames one (`meta.nickname`, beside SimpleFIN's `meta.name`); corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). `reconciliation_facts` gathers what each balance check needs: its start, and every row that arrived since. |
+| `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. Updates a pending row in place until it posts, and deletes one the bank stops sending. `start_reconciling` starts an account's balance check at its first recorded balance. |
+| `store/accounts.py` | Lists accounts with their names, job and latest balance; renames one (`meta.nickname`, beside SimpleFIN's `meta.name`); corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). `reconciliation_facts` gathers what each balance check needs: its start, and every posted row that arrived since. |
 | `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line, milestone), milestones (completing one completes its goals), goal reordering, and "apply to all" rules. |
 | `store/transactions.py` | The transaction list (filters, sort, paging), split categories, tags, and the category summary. Goose's category Apply and Undo (`set_category`, `restore_categories`). |
 | `store/transfers.py` | Matched pairs: list, link, unlink, and the unlinked legs the matcher looks at. |
@@ -201,17 +201,18 @@ open it. A failed or skipped sync only logs; the API still starts.
 
 ```mermaid
 flowchart TD
-  start(["startup, or POST /api/sync"]) --> since["since = last watermark minus 7 days<br/>(first run: the last 90 days)"]
-  since --> fetch["sources/simplefin.fetch(since)<br/>accounts, balances, transactions"]
+  start(["startup, or POST /api/sync"]) --> since["since = last watermark minus 7 days, or the oldest<br/>pending row up to 43 days back (first run: 88 days)"]
+  since --> fetch["sources/simplefin.fetch(since)<br/>accounts, balances, transactions (pending too)"]
   fetch --> acc["store/ingest.upsert_account<br/>new account: store the guessed job<br/>known account: keep your correction"]
-  acc --> tx["store/ingest.upsert_transaction<br/>unique per (account, SimpleFIN id), so re-fetching never duplicates"]
+  acc --> tx["store/ingest.upsert_transaction<br/>unique per (account, SimpleFIN id), so re-fetching never duplicates<br/>pending: updated in place; posted: final"]
   tx --> bal["store/ingest.upsert_balance<br/>one row per account per day"]
   bal --> recon["store/ingest.start_reconciling<br/>an account's first balance on this version:<br/>where its balance check starts"]
   recon --> match["refine/transfers.find_pairs<br/>exactly opposite legs, 2-day window<br/>skips legs you unlinked"]
   match --> pairs["store/transfers.create_rule_pairs<br/>matched_by = 'rule'"]
   pairs --> cat["refine/categorize + category_rules<br/>only rows nobody has categorized yet"]
   cat --> health["refine/sync_health.after_sync → store/accounts.set_sync_states<br/>missing from the answer, or named in a message: didn't update"]
-  health --> wm["store/ingest.set_watermark"]
+  health --> gone["store/ingest.remove_vanished_pending<br/>pending rows in the window the bank no longer sends"]
+  gone --> wm["store/ingest.set_watermark"]
 ```
 
 Every step is safe to run again, and your corrections survive it:
@@ -219,6 +220,15 @@ Every step is safe to run again, and your corrections survive it:
 - an account type you corrected;
 - a category you chose;
 - a pair you unlinked.
+
+**Pending rows** come in under the id they'll post with, so there's no matching one row
+to another. They're listed and marked, and take a category and tags, but `activity`
+leaves them out, so no total counts one until it posts. A pending row that was bought
+inside the window and isn't in the answer was canceled (or posted under another id), so
+it's deleted. Only from an account that came back with no problem, and from none when
+SimpleFIN reports a problem without naming a bank: then a missing row may only mean a
+broken connection. A sync reaches back to the oldest pending row so it's seen posting,
+however late; 43 days at most, since SimpleFIN warns past 45.
 
 `POST /api/sync/month` runs the same steps for one calendar month, but records no
 balance. It leaves the watermark and sync health alone: re-fetching a month says
@@ -339,15 +349,17 @@ failure state.
 
 **The rule** (`refine/reconcile.py`), in integer cents with no tolerance:
 
-    latest balance == starting balance + every row that arrived since
+    latest balance == starting balance + every posted row that arrived since
 
 - **The start** is the first balance a sync records for the account, kept in
-  `accounts.meta.reconciliation_start` with the newest transaction id at that moment.
+  `accounts.meta.reconciliation_start` with the account's newest posted transaction id
+  at that moment, and the ids of any rows still pending.
   It is set once, by `store/ingest.start_reconciling`, and never moved. No result is
   stored: it is worked out on every read, so a late row or an import shows at once.
 - **Arrival, not date.** A SimpleFIN answer carries the balance and its transactions
   from the same refresh, so a balance already holds every row BlitZave had when it came
-  in. "Arrived since" means a higher transaction `id` than the start's. Dates can't say:
+  in. "Arrived since" means a higher transaction `id` than the start's, or a row that was
+  pending then and has posted. Dates can't say:
   a balance is a moment and a row is only a day, and a bank may date a row earlier than
   the day it sends it.
 - **The week guard.** A row that arrives later but is dated more than 7 days before the
@@ -370,8 +382,8 @@ failure state.
 `sentence`). It is null until a sync starts
 the check. The page shows only the sentence: "Savings matches what the bank reports." or
 "Savings is $42.10 off from what the bank reports; some transactions may not have come
-through yet." Pending transactions aren't asked for, so one a bank counts early closes
-the gap when it posts.
+through yet." Pending rows don't count here, so one a bank counts early closes the gap
+when it posts.
 
 ## Goose
 
