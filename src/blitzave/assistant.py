@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     Field,
     StringConstraints,
     ValidationError,
@@ -36,7 +37,7 @@ from pydantic import (
 )
 
 from blitzave import jobs, traces
-from blitzave.api.money import format_cents
+from blitzave.api.money import format_cents, parse_amount
 from blitzave.refine import spending
 from blitzave.refine.savings import month_key
 from blitzave.sources import models
@@ -96,15 +97,64 @@ Tag = Annotated[str, _label("tag")]
 Account = Annotated[str, _label("account")]
 
 
+def _several(value):
+    """A list of labels. Null means none, and a lone label is a list of one."""
+    if value is None:
+        return []
+    return [value] if isinstance(value, str) else value
+
+
+def _amount(value: str) -> str:
+    """A dollar amount the question named, written one way: "1200.00". How big
+    a transaction is has no sign; which way it went is `direction`."""
+    cents = parse_amount(value)
+    if cents < 0:
+        raise ValueError("write the amount without a minus sign")
+    return f"{cents // 100}.{cents % 100:02d}"
+
+
+def _blank_is_null(value):
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+def _zero_is_null(value: str | None) -> str | None:
+    """Every transaction is $0.00 or more, so that's no minimum at all."""
+    return None if value == "0.00" else value
+
+
+Amount = Annotated[str, AfterValidator(_amount)]
+
+
 class Filter(BaseModel):
-    """Which transactions: whatever list_transactions() can narrow by."""
+    """Which transactions: whatever list_transactions() can narrow by. Every
+    field given has to match; a list matches any of its labels. The order is
+    the order a model writes them in, and qwen3:8b does worse when text isn't
+    last (evals/prompts.toml, v2)."""
 
     start: date | None = None
     end: date | None = None
-    category: Category | None = None
+    category: Annotated[list[Category], BeforeValidator(_several)] = []
+    not_category: Annotated[list[Category], BeforeValidator(_several)] = []
     tag: Tag | None = None
-    account: Account | None = None
-    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] | None = None
+    account: Annotated[list[Account], BeforeValidator(_several)] = []
+    direction: Literal["in", "out"] | None = None
+    min_amount: Annotated[Amount | None, BeforeValidator(_blank_is_null), AfterValidator(_zero_is_null)] = None
+    max_amount: Annotated[Amount | None, BeforeValidator(_blank_is_null)] = None
+    text: Annotated[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] | None,
+        BeforeValidator(_blank_is_null),
+    ] = None
+
+    @model_validator(mode="after")
+    def _low_to_high(self) -> "Filter":
+        low, high = _cents(self.min_amount), _cents(self.max_amount)
+        if low is not None and high is not None and low > high:
+            raise ValueError("min_amount can't be more than max_amount")
+        return self
+
+
+def _cents(amount: str | None) -> int | None:
+    return None if amount is None else parse_amount(amount)
 
 
 class ShowTransactions(BaseModel):
@@ -192,13 +242,17 @@ _UNPORTABLE = {
     "title", "default", "discriminator",
     "minLength", "maxLength", "minItems", "maxItems", "minimum", "maximum",
 }
-LABELLED = ("category", "tag", "account")
+LABELLED = {"category": "category", "not_category": "category", "tag": "tag", "account": "account"}
 
 
 def plan_schema(names: dict[str, list[str]]) -> dict:
     """The Plan's JSON schema in the subset both providers accept (every
     object closed and fully required, unions as anyOf), with the user's
-    labels as the only values a category, tag or account can take."""
+    labels as the only values a category, tag or account can take.
+
+    Required matters: a field nobody asked about gets a null. When the
+    newer ones could be left out instead, qwen3:8b made values up for them.
+    Claude allows 16 fields that can be null in one schema."""
 
     def portable(node):
         if isinstance(node, list):
@@ -210,14 +264,15 @@ def plan_schema(names: dict[str, list[str]]) -> dict:
             node["anyOf"] = node.pop("oneOf")
         if node.get("type") == "object":
             properties = node.get("properties", {})
-            for name in LABELLED:
-                if name in properties:
-                    labels = names[name]
-                    properties[name] = (
-                        {"anyOf": [{"type": "string", "enum": labels}, {"type": "null"}]}
-                        if labels
-                        else {"type": "null"}
-                    )
+            for name in properties.keys() & LABELLED.keys():
+                labels = names[LABELLED[name]]
+                one = {"type": "string", "enum": labels}
+                if not labels:
+                    properties[name] = {"type": "null"}
+                elif properties[name].get("type") == "array":
+                    properties[name] = {"type": "array", "items": one}
+                else:
+                    properties[name] = {"anyOf": [one, {"type": "null"}]}
             node["required"] = list(properties)
             node["additionalProperties"] = False
         return node
@@ -245,10 +300,25 @@ null, over the last `months` whole months. It can only use a tag that exists alr
 anything no intent covers (not_supported). clarify and decline stand alone.
 
 A filter narrows transactions. start and end are dates, YYYY-MM-DD, both inclusive. \
-category, tag and account must be labels listed below. text matches words in the \
-description or merchant. Leave null what the question doesn't say. A word that \
-matches no label goes in text. A date with no year is the most recent one that has \
-passed. "Last month" is the previous calendar month.
+category, not_category, tag and account must be labels listed below. category and \
+account are lists: a transaction in any of them matches. not_category lists the \
+categories to leave out. min_amount and max_amount are dollars, like "100.00", for \
+"over", "under" or "between". direction is "in" for deposits, income and money \
+received, "out" only for "money out", and null otherwise. text matches words in the \
+description or merchant. Leave null what the question doesn't say, and a list empty. \
+A word that matches no label goes in text. A date with no year is the most recent \
+one that has passed. "Last month" is the previous calendar month.
+
+Most fields stay null or [] for most questions. Three examples of a whole filter:
+"Anything from Target over 40 dollars, but not gifts"
+{{"start": null, "end": null, "category": [], "not_category": ["Gifts"], "tag": null, \
+"account": [], "direction": null, "min_amount": "40.00", "max_amount": null, "text": "Target"}}
+"Show travel and health"
+{{"start": null, "end": null, "category": ["Travel", "Health"], "not_category": [], \
+"tag": null, "account": [], "direction": null, "min_amount": null, "max_amount": null, "text": null}}
+"Money received in 2025"
+{{"start": "2025-01-01", "end": "2025-12-31", "category": [], "not_category": [], \
+"tag": null, "account": [], "direction": "in", "min_amount": null, "max_amount": null, "text": null}}
 
 The user's labels:
 Categories: {categories}
@@ -363,33 +433,53 @@ def _query(f: Filter, labels: Labels) -> dict:
         "start": f.start.isoformat() if f.start else None,
         "end": f.end.isoformat() if f.end else None,
         "q": f.text,
-        "category_id": labels.categories[f.category]["id"] if f.category else None,
+        "category_ids": [labels.categories[name]["id"] for name in f.category],
+        "not_category_ids": [labels.categories[name]["id"] for name in f.not_category],
         "tag_id": labels.tags[f.tag] if f.tag else None,
-        "account_external_id": labels.accounts[f.account]["id"] if f.account else None,
+        "account_external_ids": [labels.accounts[alias]["id"] for alias in f.account],
+        "direction": f.direction,
+        "min_cents": _cents(f.min_amount),
+        "max_cents": _cents(f.max_amount),
     }
 
 
 def _chips(f: Filter, labels: Labels) -> list[str]:
-    account = labels.accounts[f.account]["name"] if f.account else None
-    return words.filter_chips(f.start, f.end, f.category, f.tag, account, f.text)
+    return words.filter_chips(
+        f.start, f.end, f.category, f.not_category, f.tag,
+        [labels.accounts[alias]["name"] for alias in f.account],
+        f.direction, _cents(f.min_amount), _cents(f.max_amount), f.text,
+    )
 
 
-def _row(row: dict) -> dict:
-    return {
-        "purchased_on": row["purchased_on"],
-        "status": row["status"],
-        "description": row["description"],
-        "amount_display": format_cents(row["amount_cents"]),
-    }
+def _rows(rows: list[dict], labels: Labels) -> list[dict]:
+    """A card's rows, each with its account's name as every page shows it."""
+    account_names = {a["id"]: a["name"] for a in labels.accounts.values()}
+    return [
+        {
+            "purchased_on": row["purchased_on"],
+            "status": row["status"],
+            "description": row["description"],
+            "account": account_names[row["account_id"]],
+            "amount_display": format_cents(row["amount_cents"]),
+        }
+        for row in rows
+    ]
 
 
 def _show(conn, f: Filter, labels: Labels) -> dict:
-    total, rows = transactions.list_transactions(conn, **_query(f, labels), limit=SHOW_LIMIT)
+    """Money in, money out and "everything but rent" are about the user's
+    money as a whole, so a transfer between their own accounts isn't either.
+    One account's question gets that account's own rows, transfers too."""
+    pairs_out = bool(f.direction or f.not_category) and not f.account
+    total, rows = transactions.list_transactions(
+        conn, **_query(f, labels), kind="transaction" if pairs_out else None, limit=SHOW_LIMIT
+    )
+    chips = _chips(f, labels)
     return {
         "type": "transactions",
-        "chips": _chips(f, labels),
+        "chips": [*chips, words.PAIRS_LEFT_OUT] if pairs_out else chips,
         "text": words.found(total, len(rows)),
-        "rows": [_row(r) for r in rows],
+        "rows": _rows(rows, labels),
     }
 
 
@@ -416,7 +506,7 @@ def _propose(conn, intent: ProposeTag | ProposeCategory, labels: Labels) -> dict
         "proposal_id": _hold({**change, "keys": [(r["account_id"], r["id"]) for r in rows]}),
         "chips": chips,
         "text": text,
-        "rows": [_row(r) for r in rows],  # Apply sends back positions in this list
+        "rows": _rows(rows, labels),  # Apply sends back positions in this list
     }
 
 

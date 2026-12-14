@@ -168,10 +168,20 @@ export function categorySummary(start, end) {
   return request(`/api/categories/summary${query({ start, end })}`);
 }
 
+// What each goal, category and tag adds up to (components/category-totals.js).
+export function categoryTotals(start, end) {
+  return request(`/api/categories/totals${query({ start, end })}`);
+}
+
+export function tagSummary() {
+  return request("/api/tags/summary");
+}
+
 // -------------------------------- Home --------------------------------
 
 // Home's one card: { rule, headline, support, month_label, day,
-//   days_in_month, spent_display, set_aside_display, goals_underway }.
+//   days_in_month, spent_display, set_aside_display, goals_underway,
+//   daily_spending: [{ day, spent_display, height }] for each day so far }.
 export function home() {
   return request("/api/home");
 }

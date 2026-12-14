@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave.__main__ import URL, create_app
+from blitzave.api.money import format_cents
 from blitzave.refine.goals import fill
 from blitzave.refine.home import newly_reached, pick
 from blitzave.refine.savings import add_months, month_key
@@ -326,6 +327,10 @@ def test_home_and_savings_read_real_history(client):
     assert home["rule"] in {"saved_first", "steady"}
     assert home["set_aside_display"] == "$500.00"
     assert home["goals_underway"] == 1
+    # A bar for each day so far, adding up to "spent so far".
+    days = home["daily_spending"]
+    assert [d["day"] for d in days] == list(range(1, today.day + 1))
+    assert format_cents(sum(d["spent_cents"] for d in days)) == home["spent_display"]
     _assert_ally(home["headline"], home["support"])
 
     [fund] = client.get("/api/goals").json()["accounts"][0]["goals"]

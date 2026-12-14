@@ -8,6 +8,7 @@ from blitzave.refine.savings import (
     account_pace,
     add_months,
     complete_months,
+    daily_spending,
     goal_trajectories,
     monthly_flows,
     pay_yourself_first,
@@ -112,6 +113,26 @@ def _home(balance, goals):
 def _goal(goal_id, amount, level="regular", target_on=None):
     return {"id": goal_id, "name": f"Goal {goal_id}", "budget_cents": amount,
             "goal_level": level, "target_on": target_on}
+
+
+def test_each_day_so_far_gets_a_bar_and_a_big_day_stops_at_full():
+    """August to October came to $2,760.00 over 92 days, $30.00 a day, so a
+    $60.00 day is a full bar and a $15.00 day is half of one."""
+    usual = [_spend(f"2026-{m:02d}-05", 92000) for m in (8, 9, 10)]
+    today = date(2026, 11, 4)
+    days = daily_spending(
+        usual + [_spend("2026-11-01", 165000), _spend("2026-11-02", 1000), _spend("2026-11-02", 500)], today, FIRST)
+    assert [(d["day"], d["spent_cents"], d["height"]) for d in days] == [
+        (1, 165000, 1.0), (2, 1500, 0.5), (3, 0, 0.0), (4, 0, 0.0)]
+    assert sum(d["spent_cents"] for d in days) == spending_pace(
+        usual + [_spend("2026-11-01", 165000), _spend("2026-11-02", 1500)], today, FIRST)["spent_cents"]
+
+
+def test_the_first_month_is_measured_against_itself_and_no_spending_has_no_bars():
+    today = date(2026, 11, 2)
+    first = daily_spending([_spend("2026-11-01", 4000)], today, date(2026, 11, 1))
+    assert [d["height"] for d in first] == [1.0, 0.0]  # $20.00 a day so far, full at $40.00
+    assert [d["height"] for d in daily_spending([], today, None)] == [0.0, 0.0]
 
 
 def test_a_steady_saver_gets_a_tight_range():

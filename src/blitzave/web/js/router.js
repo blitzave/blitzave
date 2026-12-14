@@ -88,8 +88,12 @@ async function renderCurrentRoute() {
   try {
     const mod = await matched.route.load();
     if (token !== renderToken) return; // a newer navigation started while this one loaded
-    rootEl.innerHTML = "";
-    mod.render(rootEl, { ...currentQuery(), ...matched.params });
+    // Each visit gets an element of its own. A page left while it was still
+    // loading finishes into one that's gone, never over the page after it.
+    const pageEl = document.createElement("div");
+    pageEl.className = "content-page";
+    rootEl.replaceChildren(pageEl);
+    mod.render(pageEl, { ...currentQuery(), ...matched.params });
   } catch (err) {
     if (token !== renderToken) return;
     console.error("BlitZave: page failed to load", err);

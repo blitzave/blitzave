@@ -134,8 +134,101 @@ def test_show_lists_the_rows_and_reads_the_question_back_as_chips(client, fake):
     assert card["rows"][0] == {
         "purchased_on": "2026-05-26", "status": "posted",
         "description": "CANARY T3 Coffee and things",
+        "account": "CANARY Platinum (2222)",
         "amount_display": "-$30.00",
     }
+
+
+def _show(client, fake, **filter_fields):
+    """The chips after the dates, and the rows' ids, newest first."""
+    [card] = _ask(client, fake, "show me", _plan({"intent": "show_transactions", "filter": filter_fields}))
+    assert card["chips"][0] == "All dates"
+    return card["chips"][1:], [row["description"].split()[1] for row in card["rows"]]
+
+
+def test_show_by_how_big_a_transaction_is_whichever_way_it_went(client, fake):
+    assert _show(client, fake, min_amount="120") == (["$120.00 or more"], ["G10", "T2", "P2", "P1"])
+    assert _show(client, fake, max_amount="$40.00") == (["$40.00 or less"], ["G11", "T3"])
+    assert _show(client, fake, min_amount="40", max_amount="45") == (["$40.00 to $45.00"], ["G11", "T1"])
+
+
+def test_money_in_and_out_leaves_the_card_payment_out_unless_one_account_is_asked_about(client, fake):
+    """Paying the card isn't money in or out for the user, but it did leave
+    checking (A1) and reach the card (A2)."""
+    assert _show(client, fake, direction="in") == (["Money in", words.PAIRS_LEFT_OUT], [])
+    assert _show(client, fake, direction="out", min_amount="120") == (
+        ["Money out", "$120.00 or more", words.PAIRS_LEFT_OUT], ["G10", "T2"])
+    assert _show(client, fake, direction="out", account=["A1"]) == (
+        ["Account: CANARY Checking (1111)", "Money out"], ["P1"])
+
+
+def test_show_several_categories_or_accounts_and_all_but_one(client, fake):
+    dining = next(c for c in client.get("/api/categories").json() if c["name"] == "Dining")
+    client.patch("/api/transactions/T1", json={"categories": {dining["id"]: 100}})
+    assert _show(client, fake, category=["Groceries", "Dining"], max_amount="45") == (
+        ["Category: Groceries or Dining", "$45.00 or less"], ["G11", "T1"])
+    assert _show(client, fake, not_category=["Groceries"]) == (
+        ["Not Groceries", words.PAIRS_LEFT_OUT], ["T3", "T2", "T1"])
+    chips, rows = _show(client, fake, account=["A1", "A2"], min_amount="300")
+    assert (chips[0], rows) == ("Account: CANARY Checking (1111) or CANARY Platinum (2222)", ["P2", "P1"])
+
+
+def test_a_preview_takes_the_same_filters(client, fake):
+    [card] = _ask(client, fake, "tag big ones", _plan(
+        {"intent": "propose_tag", "tag_name": "Big", "filter": {"min_amount": "120", "not_category": ["Groceries"]}}
+    ))
+    assert [row["description"].split()[1] for row in card["rows"]] == ["T2"]
+
+
+@pytest.mark.parametrize("fields", [
+    {"min_amount": "lots"}, {"min_amount": "-20"}, {"min_amount": "50", "max_amount": "20"},
+    {"direction": "sideways"}, {"category": ["Rent"]}, {"not_category": ["Rent"]}, {"account": ["A9"]},
+])
+def test_a_filter_the_engine_cant_run_is_refused(fields):
+    labels = {"category": ["Groceries"], "tag": [], "account": ["A1"]}
+    with pytest.raises(ValidationError):
+        assistant.Filter.model_validate(fields, context=labels)
+
+
+def test_a_filter_takes_one_label_several_or_none_and_writes_amounts_one_way():
+    labels = {"category": ["Groceries", "Dining"], "tag": [], "account": ["A1"]}
+    f = assistant.Filter.model_validate(
+        {"category": "Dining", "not_category": None, "account": ["A1"], "min_amount": "$1,200"}, context=labels)
+    assert (f.category, f.not_category, f.account, f.min_amount) == (["Dining"], [], ["A1"], "1200.00")
+
+
+def test_a_blank_field_or_a_minimum_of_zero_is_no_filter():
+    """Small models write these for "not asked". Every transaction is $0.00 or more."""
+    labels = {"category": [], "tag": [], "account": []}
+    f = assistant.Filter.model_validate({"text": " ", "min_amount": "0", "max_amount": ""}, context=labels)
+    assert (f.text, f.min_amount, f.max_amount) == (None, None, None)
+
+
+def test_the_examples_in_the_prompt_are_filters_the_engine_takes():
+    """Each example has every field, in the order the schema asks for them."""
+    labels = {"category": ["Gifts", "Travel", "Health"], "tag": [], "account": []}
+    examples = [json.loads(line) for line in assistant.PLANNER.replace("{{", "{").replace("}}", "}").splitlines()
+                if line.startswith('{"start"')]
+    assert len(examples) == 3
+    for example in examples:
+        assert list(example) == list(assistant.Filter.model_fields)
+        assistant.Filter.model_validate(example, context=labels)
+
+
+def test_the_schema_offers_only_the_users_labels_for_every_label_field():
+    """A list takes labels, a single field takes one or null, and a kind of
+    label the user has none of can only be null."""
+    schema = assistant.plan_schema({"category": ["Groceries"], "tag": [], "account": ["A1", "A2"]})
+    fields = schema["$defs"]["Filter"]["properties"]
+    assert fields["category"] == fields["not_category"] == {
+        "type": "array", "items": {"type": "string", "enum": ["Groceries"]}}
+    assert fields["account"]["items"]["enum"] == ["A1", "A2"]
+    assert fields["tag"] == {"type": "null"}
+    assert schema["$defs"]["Filter"]["required"] == list(fields)
+    # Claude takes 16 fields with more than one type in a schema, at most.
+    assert json.dumps(schema).count('"anyOf"') <= 16
+    assert schema["$defs"]["SpendingSummary"]["properties"]["category"] == {
+        "anyOf": [{"type": "string", "enum": ["Groceries"]}, {"type": "null"}]}
 
 
 def test_g4_a_tag_is_written_only_on_apply_and_undo_takes_it_back(client, fake):

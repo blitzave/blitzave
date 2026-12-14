@@ -1,6 +1,7 @@
 // BlitZave — categories page.
 // One list of every category: monthly budget figures for expense categories,
 // and rename / type / delete tucked into each row's expanded panel.
+// Its other view, Totals (?view=totals), is components/category-totals.js.
 // "Transactions" links out to the transactions page, filtered to the
 // category and month — this page never lists transactions itself.
 //
@@ -8,6 +9,7 @@
 // the API. Budget inputs remain strings for the API to parse and validate.
 
 import * as api from "../api.js";
+import { renderCategoryTotals } from "../components/category-totals.js";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -56,12 +58,10 @@ const ICON_ARROW_RIGHT = `
 `;
 
 // ----------------------------------------------------------------------
-// Module state. `root` is the same DOM node across every visit to this
-// page (the router clears its innerHTML but never replaces the element),
-// so listeners are wired once onto it and state is rebuilt fresh on each
-// render() call. `token` guards against a late-resolving request from a
-// visit the user has already navigated away from writing stale markup
-// into whatever page is on screen now.
+// Module state, rebuilt fresh on each render() call. The router gives every
+// visit its own `root`. `token` guards against a late-resolving request from
+// a visit the user has already navigated away from writing its figures into
+// the state of the one on screen now.
 // ----------------------------------------------------------------------
 
 let rootEl = null;
@@ -101,12 +101,17 @@ function stale(myToken) {
   return myToken !== token || !rootEl.querySelector(".categories-page");
 }
 
-export function render(root) {
+export function render(root, params = {}) {
   rootEl = root;
   state = freshState();
   token += 1;
   const myToken = token;
   wireEvents(root);
+  if (params.view === "totals") {
+    root.innerHTML = pageHtml("totals", '<section class="categories-section"></section>');
+    renderCategoryTotals(root.querySelector(".categories-section"), { period: params.period });
+    return;
+  }
   mount(myToken);
 }
 
@@ -650,14 +655,25 @@ function errorDetail(err, fallback) {
 }
 
 function paint() {
-  rootEl.innerHTML = `
+  rootEl.innerHTML = pageHtml("budgets", renderCategoriesSection());
+}
+
+/** The heading and the two views, with the one showing under them. */
+function pageHtml(view, body) {
+  const tab = (key, label, href) =>
+    `<a href="${href}"${key === view ? ' aria-current="page"' : ""}>${label}</a>`;
+  return `
     <div class="categories-page">
       <header class="categories-intro">
-        <p class="eyebrow">Budgets</p>
+        <p class="eyebrow">${view === "totals" ? "Totals" : "Budgets"}</p>
         <h1 class="categories-intro-title">Categories</h1>
         <p class="categories-intro-lede">A little context for your spending, with room to adjust.</p>
+        <nav class="totals-switch categories-views" aria-label="View">
+          ${tab("budgets", "Budgets", "#/categories")}
+          ${tab("totals", "Totals", "#/categories?view=totals")}
+        </nav>
       </header>
-      ${renderCategoriesSection()}
+      ${body}
     </div>
   `;
 }

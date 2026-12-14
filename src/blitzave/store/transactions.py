@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from collections.abc import Sequence
 
 from blitzave.refine.transfers import kind_of
 from blitzave.store.categories import upsert_rule
@@ -109,15 +110,31 @@ _SELECT = f"""
 """
 
 
+def _marks(values: Sequence) -> str:
+    return ",".join("?" * len(values))
+
+
+def _filed_under_sql(category_ids: Sequence[int]) -> str:
+    """True when any part of row `a`'s split is in one of the categories."""
+    return (
+        "EXISTS (SELECT 1 FROM json_each(a.categories) je"
+        f" WHERE CAST(je.key AS INTEGER) IN ({_marks(category_ids)}))"
+    )
+
+
 def list_transactions(
     conn: sqlite3.Connection,
     *,
-    account_external_id: str | None = None,
+    account_external_ids: Sequence[str] = (),
     start: str | None = None,
     end: str | None = None,
     q: str | None = None,
-    category_id: int | None = None,
+    category_ids: Sequence[int] = (),
+    not_category_ids: Sequence[int] = (),
     tag_id: int | None = None,
+    min_cents: int | None = None,
+    max_cents: int | None = None,
+    direction: str | None = None,
     sort: str = "date",
     order: str = "desc",
     limit: int = 100,
@@ -130,6 +147,11 @@ def list_transactions(
     Transfer legs are labelled with transfer_id and pending rows with status;
     totals and analysis still read activity, so neither counts as spending.
 
+    Accounts and categories match any of the ones given; not_category_ids
+    leaves out a row with any part in one of them. min_cents and max_cents
+    are how big the transaction is, whichever way the money went; direction
+    is which way ("in" or "out").
+
     kind narrows to one sort of row: "transaction" (not in any pair), or
     "transfer" / "refund" / "credit" (a leg of that kind of pair).
 
@@ -137,9 +159,9 @@ def list_transactions(
     _list_grouped)."""
     where = []
     params: list = []
-    if account_external_id:
-        where.append("acc.external_id = ?")
-        params.append(account_external_id)
+    if account_external_ids:
+        where.append(f"acc.external_id IN ({_marks(account_external_ids)})")
+        params.extend(account_external_ids)
     if start:
         where.append("a.purchased_on >= ?")
         params.append(start)
@@ -150,11 +172,20 @@ def list_transactions(
         where.append("(a.description LIKE ? OR COALESCE(a.merchant_name, '') LIKE ?)")
         like = f"%{q}%"
         params.extend([like, like])
-    if category_id is not None:
-        where.append(
-            "EXISTS (SELECT 1 FROM json_each(a.categories) je WHERE CAST(je.key AS INTEGER) = ?)"
-        )
-        params.append(category_id)
+    if min_cents is not None:
+        where.append("ABS(a.amount_cents) >= ?")
+        params.append(min_cents)
+    if max_cents is not None:
+        where.append("ABS(a.amount_cents) <= ?")
+        params.append(max_cents)
+    if direction is not None:
+        where.append("a.amount_cents > 0" if direction == "in" else "a.amount_cents < 0")
+    if not_category_ids:
+        where.append(f"NOT {_filed_under_sql(not_category_ids)}")
+        params.extend(not_category_ids)
+    if category_ids:
+        where.append(_filed_under_sql(category_ids))
+        params.extend(category_ids)
         # A transfer or refund leg doesn't count toward its category's total,
         # so it mustn't be listed under that category either. A pending row is
         # listed, marked as pending: it will count once it posts.
@@ -178,7 +209,7 @@ def list_transactions(
     if group_pairs:
         # Scoped to one account, only that account's side of a transfer is
         # listed, so only same-account pairs (refunds, credits) collapse.
-        pair_id_sql = SAME_ACCOUNT_PAIR_ID_SQL if account_external_id else PAIR_ID_SQL
+        pair_id_sql = SAME_ACCOUNT_PAIR_ID_SQL if account_external_ids else PAIR_ID_SQL
         return _list_grouped(conn, base, params, pair_id_sql, sort, direction, limit, offset)
 
     total = conn.execute(f"SELECT COUNT(*) {base}", params).fetchone()[0]

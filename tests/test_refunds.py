@@ -348,7 +348,7 @@ def test_old_refund_endpoints_are_gone(client):
 
 def _card_items(conn, **kwargs):
     return transactions.list_transactions(
-        conn, account_external_id="card", group_pairs=True, limit=500, **kwargs
+        conn, account_external_ids=["card"], group_pairs=True, limit=500, **kwargs
     )
 
 
@@ -409,7 +409,7 @@ def test_kind_narrows_the_list_to_one_sort_of_row(conn):
     paired = {"card-payment", "full-credit", "charge", "other-account-credit"}
 
     assert _ids(conn, kind="transfer") == paired
-    assert _ids(conn, kind="transfer", account_external_id="card") == {"full-credit", "charge"}
+    assert _ids(conn, kind="transfer", account_external_ids=["card"]) == {"full-credit", "charge"}
     assert _ids(conn, kind="refund") == set()
     assert _ids(conn, kind="transaction") == _ids(conn) - paired
 
@@ -424,7 +424,7 @@ def test_kind_tells_a_refund_from_a_credit(conn):
 def test_grouping_is_opt_in(conn):
     user_id = users.get_or_create_user(conn)
     transfers.create_transfer(conn, user_id, "charge", "full-credit")
-    total, rows = transactions.list_transactions(conn, account_external_id="card", limit=500)
+    total, rows = transactions.list_transactions(conn, account_external_ids=["card"], limit=500)
     assert total == 6
     assert all("kind" not in row for row in rows)
 
@@ -437,7 +437,7 @@ def test_a_pair_never_splits_across_pages(conn):
     seen = []
     for offset in range(8):
         total, items = transactions.list_transactions(
-            conn, account_external_id="card", group_pairs=True,
+            conn, account_external_ids=["card"], group_pairs=True,
             sort="amount", order="asc", limit=1, offset=offset,
         )
         seen.extend(item["id"] for item in items)

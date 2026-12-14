@@ -16,7 +16,8 @@ const ICON_ADJUSTMENT = `
 `;
 
 // Other pages can link in pre-filtered, e.g. the categories page's
-// "October transactions": #/transactions?category=5&month=2026-10
+// "October transactions": #/transactions?category=5&month=2026-10. Its totals
+// link by tag and account too.
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function render(root, params = {}) {
@@ -42,6 +43,8 @@ export function render(root, params = {}) {
   const table = renderTransactionsTable(root.querySelector(".txns-table-mount"), {
     initialFilters: {
       categoryId: params.category || "",
+      tagId: params.tag || "",
+      accountId: params.account || "",
       month: MONTH_RE.test(params.month || "") ? params.month : "",
     },
     onAdjustmentsChanged: () => {

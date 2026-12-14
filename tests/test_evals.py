@@ -62,6 +62,16 @@ def test_an_end_of_today_counts_as_no_end_and_months_are_the_models_pick():
     assert run.run_case(Scripted(summary, "No."), _case("summary-category"), SUITE)["outcome"] == "pass"
 
 
+def test_a_filter_with_several_labels_needs_all_of_them_in_any_order():
+    def outcome(category):
+        show = {"intents": [{"intent": "show_transactions", "filter": {"category": category, "min_amount": "$75"}}]}
+        return run.run_case(Scripted(show), _case("show-two-categories"), SUITE)["outcome"]
+
+    assert outcome(["Dining", "Groceries"]) == "pass"
+    assert outcome(["Dining"]) == "wrong"
+    assert outcome(["Dining", "Groceries", "Coffee"]) == "wrong"
+
+
 def test_clarify_passes_when_the_expected_labels_are_among_the_options():
     extra = {"intents": [{"intent": "clarify", "field": "category", "options": ["Groceries", "Dining", "Coffee"]}]}
     assert run.run_case(Scripted(extra), _case("clarify-food"), SUITE)["outcome"] == "pass"
@@ -212,7 +222,8 @@ def test_the_report_names_cases_that_score_differently_today(tmp_path):
     text = run.report([path], edited)
     assert "| 0/1 (0%) |" in text
     assert "- m (ollama): 1 passed at run time, 0 today; scored differently: show-merchant" in text
-    assert f"v1 ({run.prompt_version()})" in text
+    today = run.prompt_version()
+    assert f"{run.prompt_log()[today]['name']} ({today})" in text
 
 
 def _run_file(path: Path, stamp: dict, results: list[dict]) -> Path:

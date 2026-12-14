@@ -30,6 +30,7 @@ from blitzave.refine.rounds import category_rounds
 from blitzave.refine.savings import (
     account_pace,
     add_months,
+    daily_spending,
     goal_trajectories,
     milestone_trajectories,
     month_key,
@@ -39,6 +40,7 @@ from blitzave.refine.savings import (
 )
 from blitzave.refine.splits import percents, split_cents, whole_shares
 from blitzave.refine.sync_health import label, quiet
+from blitzave.refine.totals import set_aside_by_account, total_row, with_bars
 from blitzave.refine.transfers import kind_of
 from blitzave.store import (
     accounts,
@@ -710,6 +712,65 @@ def category_summary(start: date | None = None, end: date | None = None) -> dict
     }
 
 
+def _totals_with_display(rows: list[dict]) -> list[dict]:
+    for row in rows:
+        row["total_display"] = format_cents(row["total_cents"])
+        for month in row["months"]:
+            month["total_display"] = format_cents(month["total_cents"])
+    return rows
+
+
+@router.get("/categories/totals")
+def category_totals(start: date, end: date) -> dict:
+    """What everything adds up to from start to end: goals first, then where
+    the rest went, then what came in. Goals and spending share one scale for
+    their bars (refine/totals.py)."""
+    if end < start:
+        raise HTTPException(status_code=422, detail="end must be on or after start")
+    first, last = start.isoformat(), end.isoformat()
+    conn = db.connect()
+    try:
+        kinds = {c["id"]: c for c in categories.list_categories(conn)}
+        by_month = categories.monthly_totals(conn, first, last)
+        elsewhere = categories.saved_elsewhere(conn, first, last)
+        loose_out, loose_in = categories.uncategorized_by_month(conn, first, last)
+        deposits = set_aside_by_account(transactions.goal_account_rows(conn, first), last)
+        names = {a["id"]: a["name"] for a in accounts.list_accounts(conn)}
+    finally:
+        conn.close()
+    goals = [total_row(names[id], months, account_id=id) for id, months in deposits.items()]
+    goals += [total_row(kinds[id]["name"], months, category_id=id) for id, months in elsewhere.items()]
+    spending = [total_row("Not sorted yet", loose_out)]
+    income = [total_row("Not sorted yet", loose_in)]
+    for id, months in by_month.items():
+        kind, name = kinds[id]["kind"], kinds[id]["name"]
+        if kind == "expense":
+            out = {month: -cents for month, cents in months.items()}
+            spending.append(total_row(name, out, category_id=id))
+        elif kind == "income":
+            income.append(total_row(name, months, category_id=id))
+    for rows, group in ((goals, "goals"), (spending, "spending")):
+        for row in rows:
+            row["group"] = group
+    went = _totals_with_display(with_bars(goals + spending))
+    came_in = _totals_with_display(with_bars(income))
+
+    def of(group: str) -> dict:
+        rows = [r for r in went if r["group"] == group]
+        return {"total_display": format_cents(sum(r["total_cents"] for r in rows)), "rows": rows}
+
+    return {
+        "start": start,
+        "end": end,
+        "goals": of("goals"),
+        "spending": of("spending"),
+        "income": {
+            "total_display": format_cents(sum(r["total_cents"] for r in came_in)),
+            "rows": came_in,
+        },
+    }
+
+
 def _signed(cents: int) -> str:
     """A round's result: "+$80.00" when money was left, "-$60.00" when it ran over."""
     return f"+{format_cents(cents)}" if cents > 0 else format_cents(cents)
@@ -964,6 +1025,10 @@ def home() -> dict:
         "headline": headline,
         "support": support,
         "spent_display": format_cents(spending["spent_cents"]),
+        "daily_spending": [
+            {**day, "spent_display": format_cents(day["spent_cents"])}
+            for day in daily_spending(arc["spending"], today, arc["first_day"])
+        ],
         "set_aside_display": format_cents(pay_first["in_cents"]),
         # A milestone is one goal, however many accounts it owns.
         "goals_underway": sum(
@@ -1070,6 +1135,20 @@ def list_tags() -> list[dict]:
         conn.close()
 
 
+@router.get("/tags/summary")
+def tag_summary() -> list[dict]:
+    """What each tag adds up to over its own dates, largest first."""
+    conn = db.connect()
+    try:
+        found = {t["id"]: t for t in tags.summary(conn)}
+    finally:
+        conn.close()
+    rows = with_bars([total_row(t["name"], t["months"], tag_id=id) for id, t in found.items()])
+    for row in _totals_with_display(rows):
+        row.update({k: found[row["tag_id"]][k] for k in ("count", "first_on", "last_on")})
+    return rows
+
+
 @router.post("/tags", status_code=201)
 def create_tag(request: TagCreate) -> dict:
     conn = db.connect()
@@ -1146,11 +1225,11 @@ def list_transactions(
     try:
         total, rows = transactions.list_transactions(
             conn,
-            account_external_id=account_id,
+            account_external_ids=[account_id] if account_id else [],
             start=start,
             end=end,
             q=q,
-            category_id=category_id,
+            category_ids=[] if category_id is None else [category_id],
             tag_id=tag_id,
             sort=sort,
             order=order,

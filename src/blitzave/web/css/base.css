@@ -609,7 +609,13 @@ h3 {
   padding: var(--space-6) var(--space-5) var(--space-7);
 }
 
-.content > * {
+/* One visit's element (router.js). It only holds the page: no box of its own. */
+.content-page {
+  display: contents;
+}
+
+.content > *,
+.content-page > * {
   max-width: var(--content-max);
   margin-left: auto;
   margin-right: auto;

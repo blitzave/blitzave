@@ -12,9 +12,26 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   category and tags right away: they stay with it when it posts. Until then it isn't in
   any total, because the amount can still change. If the bank drops it, like a canceled
   order, it goes from BlitZave at the next sync.
+- **Home's ring shows the month day by day.** Each day so far has a bar, longer when more
+  went out, and the days to come are faint marks. The color only says where in the month
+  a day falls. A big day, like rent, stops at full height. Point at a bar for its
+  day and amount. Behind the ring, a soft glow of dots drifts outward. It stops when you
+  leave Home, and stays still if your computer asks for less motion.
+- **Categories has a Totals view:** what each goal, category and tag adds up to, goals
+  first, over this month, the last 3 months or this year. Open a row to see its months,
+  and a month to see its transactions. A tag adds up over its own dates, so a trip isn't
+  cut in two by the end of a month.
+- **Ask Goose for more.** "Over $100", "between $20 and $50", "groceries and dining",
+  "everything except rent", "what money came in last month?". The card shows how Goose
+  read it, as before.
+- **Goose's lists say which account or card** each transaction was on.
+- **Make Goose's drawer wider or narrower:** drag its left edge, or use the arrow keys
+  on it. It remembers the width. Double-click the edge to go back to the usual one.
 
 ### Fixed
 
+- **Leaving a page while it was still loading** could put that page over the one you went
+  to. Now you stay where you went.
 - **Transactions show the day you bought something,** as your card's app does,
   not the day the bank posted it, which is often a day or two later. A purchase
   on the 30th that posts on the 2nd now counts in the month you made it. The

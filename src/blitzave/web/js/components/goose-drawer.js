@@ -9,6 +9,12 @@ import * as api from "../api.js?v=goose";
 
 const ICON_CLOSE = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>`;
 
+// How wide the user left the drawer, kept in this browser.
+const WIDTH_KEY = "bz.gooseWidth";
+const NARROWEST = 360;
+const USUAL_WIDTH = 460; // goose.css has the same
+const STEP = 40; // one press of an arrow key
+
 let dialog = null;
 let settings = null;
 
@@ -42,7 +48,10 @@ export async function openGooseDrawer() {
         <button class="btn btn-quiet goose-close" type="button" aria-label="Close">${ICON_CLOSE}</button>
       </header>
       <div class="goose-body"></div>
+      <div class="goose-grip" role="separator" tabindex="0" aria-orientation="vertical"
+           aria-label="Drawer width" aria-valuemin="${NARROWEST}" title="Drag to resize. Double-click to reset."></div>
     `;
+    wireGrip(dialog.querySelector(".goose-grip"));
     dialog.querySelector(".goose-close").addEventListener("click", () => dialog.close());
     dialog.querySelector("[data-model]").addEventListener("click", openSettings);
     // A click on the backdrop lands on the dialog itself.
@@ -58,6 +67,49 @@ export async function openGooseDrawer() {
     if (!settings?.provider) await start();
   }
   dialog.querySelector(".goose-input")?.focus();
+}
+
+// ------------------------------- The width -------------------------------
+
+function widest() {
+  return Math.max(NARROWEST, Math.round(window.innerWidth * 0.9));
+}
+
+function setWidth(px) {
+  const width = Math.round(Math.min(Math.max(px, NARROWEST), widest()));
+  dialog.style.setProperty("--goose-width", `${width}px`);
+  const grip = dialog.querySelector(".goose-grip");
+  grip.setAttribute("aria-valuemax", String(widest()));
+  grip.setAttribute("aria-valuenow", String(width));
+  return width;
+}
+
+/** The left edge: drag it, use the arrow keys, or double-click to reset. */
+function wireGrip(grip) {
+  let width = setWidth(Number(localStorage.getItem(WIDTH_KEY)) || USUAL_WIDTH);
+  const keep = (px) => {
+    width = setWidth(px);
+    localStorage.setItem(WIDTH_KEY, String(width));
+  };
+  grip.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    dialog.classList.add("is-resizing");
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (grip.hasPointerCapture(event.pointerId)) width = setWidth(window.innerWidth - event.clientX);
+  });
+  grip.addEventListener("lostpointercapture", () => {
+    dialog.classList.remove("is-resizing");
+    keep(width);
+  });
+  grip.addEventListener("dblclick", () => keep(USUAL_WIDTH));
+  grip.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: STEP, ArrowRight: -STEP }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    keep(width + step);
+  });
 }
 
 async function start() {
@@ -125,7 +177,10 @@ function rows(card, checkable) {
         <li><label class="goose-row">
           ${checkable ? `<input type="checkbox" checked data-row="${i}" />` : ""}
           <span class="goose-row-date">${esc(shortDate(row.purchased_on))}</span>
-          <span class="goose-row-desc">${esc(row.description)}</span>
+          <span class="goose-row-what">
+            <span class="goose-row-desc">${esc(row.description)}</span>
+            <span class="goose-row-account">${esc(row.account)}</span>
+          </span>
           ${row.status === "pending" ? '<span class="goose-row-pending">Pending</span>' : ""}
           <span class="goose-row-amount u-tabular">${esc(row.amount_display)}</span>
         </label></li>`,

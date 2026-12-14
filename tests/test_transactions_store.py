@@ -81,7 +81,7 @@ def test_sort_by_description_is_case_insensitive(seeded):
 
 
 def test_filters_by_account_date_range_and_search(seeded):
-    _, by_account = transactions.list_transactions(seeded, account_external_id="ACT-card")
+    _, by_account = transactions.list_transactions(seeded, account_external_ids=["ACT-card"])
     assert {r["id"] for r in by_account} == {"TXN-3", "TXN-4"}
 
     _, by_range = transactions.list_transactions(seeded, start="2026-01-11", end="2026-01-31")
