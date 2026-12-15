@@ -303,11 +303,13 @@ A filter narrows transactions. start and end are dates, YYYY-MM-DD, both inclusi
 category, not_category, tag and account must be labels listed below. category and \
 account are lists: a transaction in any of them matches. not_category lists the \
 categories to leave out. min_amount and max_amount are dollars, like "100.00", for \
-"over", "under" or "between". direction is "in" for deposits, income and money \
-received, "out" only for "money out", and null otherwise. text matches words in the \
-description or merchant. Leave null what the question doesn't say, and a list empty. \
-A word that matches no label goes in text. A date with no year is the most recent \
-one that has passed. "Last month" is the previous calendar month.
+"over", "under" or "between". direction is "in" for money in, money received or \
+deposits, and "out" only for "money out". It stays null for spending, charges, \
+purchases and earnings, so refunds still show, and always in propose_category and \
+propose_tag. text matches words in the description or merchant. Leave null what the \
+question doesn't say, and a list empty. A word that matches no label goes in text. \
+A date with no year is the most recent one that has passed. "Last month" is the \
+previous calendar month.
 
 Most fields stay null or [] for most questions. Three examples of a whole filter:
 "Anything from Target over 40 dollars, but not gifts"
