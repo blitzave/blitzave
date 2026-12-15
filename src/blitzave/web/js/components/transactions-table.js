@@ -617,10 +617,11 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
       tx.merchant_name && tx.merchant_name !== tx.description
         ? `<div class="txn-merchant">${esc(tx.merchant_name)}</div>`
         : "";
+    const pendingHtml = tx.status === "pending" ? '<div class="txn-pending">Pending</div>' : "";
     const legAttrs = groupId ? ` data-group-id="${esc(groupId)}"` : "";
     return `
       <tr class="txn-row${groupId ? " txn-leg-row" : ""}" data-id="${esc(tx.id)}"${legAttrs} tabindex="0" role="button" aria-expanded="false">
-        <td class="txn-date-cell u-tabular">${esc(formatDate(tx.purchased_on))}</td>
+        <td class="txn-date-cell u-tabular">${esc(formatDate(tx.purchased_on))}${pendingHtml}</td>
         <td class="txn-desc-cell">
           <div class="txn-desc-row">
             ${avatarHtml(identityLabel)}
@@ -854,10 +855,16 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
       tx.transfer_id != null
         ? ""
         : `<div class="txn-editor-section txn-cat-section">${categoriesSectionHtml(tx)}</div>`;
+    // A pending row can't be linked yet (the engine refuses it), so that
+    // section gives way to a line about what pending means.
+    const linkSection =
+      tx.status === "pending"
+        ? `<p class="txn-editor-reminder">Still pending. It isn't in your totals yet, and the amount may change. When it posts, it counts, and your category and tags stay with it.</p>`
+        : `<div class="txn-editor-section txn-adjustment-section">${adjustmentSectionHtml(tx)}</div>`;
     return `
       ${catSection}
       <div class="txn-editor-section txn-tag-section">${tagsSectionHtml(tx)}</div>
-      <div class="txn-editor-section txn-adjustment-section">${adjustmentSectionHtml(tx)}</div>
+      ${linkSection}
       <p class="txn-editor-reminder">Amount, date, and description come from your bank — they can't be edited here.</p>
     `;
   }

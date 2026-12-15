@@ -176,7 +176,7 @@ def _months(start: date, today: date) -> list[date]:
 
 
 def build(today: date) -> Fetched:
-    """About seven months of the household's banking, up to yesterday. Seeded,
+    """About seven months of the household's banking, posted up to yesterday. Seeded,
     so the same day always builds the same data."""
     start = first_month(today)
     rng = random.Random(7)
@@ -316,6 +316,14 @@ def build(today: date) -> Fetched:
     balances.insert(0, BalanceRow(EMG, start.isoformat(), OPENING[EMG]))
     for account in (K401, IRA):
         balances.insert(0, BalanceRow(account, start.isoformat(), OPENING[account]))
+
+    # Two card purchases the bank hasn't posted yet, so not in any balance.
+    for i, (card, days_ago, amount, description) in enumerate((
+        (NORTH, 1, 41_87, "GREENLEAF MARKET #0412"),
+        (CEDAR, 0, 6_40, "HARBOR COFFEE CO"),
+    )):
+        bought = (today - timedelta(days=days_ago)).isoformat()
+        txs.append(TxRow(card, f"demo-pending-{i}", -amount, "USD", "debit", bought, description, status="pending"))
     return Fetched(accounts=ACCOUNTS, transactions=txs, balances=balances)
 
 

@@ -508,7 +508,7 @@ def test_upgrade_keeps_every_goal_as_it_was(tmp_path, monkeypatch):
     with TestClient(create_app(), base_url=URL) as client:
         view = client.get("/api/goals").json()
     conn = sqlite3.connect(tmp_path / "blitzave.db")
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 14
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 15
     conn.close()
 
     # The same figures 012 showed, plus the two new, empty fields.
@@ -562,7 +562,7 @@ def test_an_export_from_before_milestones_still_imports(tmp_path, monkeypatch):
     dump["columns"] = [dump["columns"][i] for i in keep]
     dump["rows"] = [[row[i] for i in keep] for row in dump["rows"]]
     document["schema_version"] = 12
-    assert 12 in export.ALSO_IMPORTS[14]
+    assert 12 in export.ALSO_IMPORTS[15]
 
     monkeypatch.setenv("BLITZAVE_HOME", str(tmp_path / "new"))
     (tmp_path / "new").mkdir()

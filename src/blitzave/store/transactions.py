@@ -58,6 +58,7 @@ def _row_to_dict(row: tuple, tags: list[dict]) -> dict:
         "amount_cents": row[5],
         "currency": row[6],
         "transaction_type": row[7],
+        "status": row[15],  # "pending" until the bank posts it, then "posted" for good
         "description": row[8],
         "merchant_name": row[9],
         "categories": json.loads(row[10]),
@@ -103,7 +104,8 @@ _SELECT = f"""
            a.merchant_name, a.categories, a.categories_set_by,
            {_other_leg_sql("tr.id")},
            {_other_leg_sql("o.account_id = a.account_id")},
-           {_other_leg_sql("o.description")}
+           {_other_leg_sql("o.description")},
+           a.status
 """
 
 
@@ -125,8 +127,8 @@ def list_transactions(
 ) -> tuple[int, list[dict]]:
     """Reads transactions, not the activity view, so each account shows its
     real debits and credits — a card payment still appears in checking.
-    Transfer legs are labelled with transfer_id; totals and analysis still
-    read activity, so a leg never counts as spending.
+    Transfer legs are labelled with transfer_id and pending rows with status;
+    totals and analysis still read activity, so neither counts as spending.
 
     kind narrows to one sort of row: "transaction" (not in any pair), or
     "transfer" / "refund" / "credit" (a leg of that kind of pair).
@@ -154,15 +156,16 @@ def list_transactions(
         )
         params.append(category_id)
         # A transfer or refund leg doesn't count toward its category's total,
-        # so it mustn't be listed under that category either.
-        where.append("a.id IN (SELECT id FROM activity)")
+        # so it mustn't be listed under that category either. A pending row is
+        # listed, marked as pending: it will count once it posts.
+        where.append("a.id IN (SELECT id FROM unpaired)")
     if tag_id is not None:
         where.append(
             "EXISTS (SELECT 1 FROM transaction_tags tt WHERE tt.transaction_id = a.id AND tt.tag_id = ?)"
         )
         params.append(tag_id)
     if kind == "transaction":
-        where.append("a.id IN (SELECT id FROM activity)")
+        where.append("a.id IN (SELECT id FROM unpaired)")
     elif kind is not None:
         conn.create_function("pair_kind", 3, _pair_kind, deterministic=True)
         where.append(f"{PAIR_KIND_SQL} = ?")
@@ -322,13 +325,13 @@ def get_transaction(conn: sqlite3.Connection, external_id: str) -> dict:
     return _row_to_dict(row, tags_by_txn.get(row[0], []))
 
 
-def activity_descriptions(conn: sqlite3.Connection) -> list[dict]:
-    """Every activity row's internal id, description and who set its
+def unpaired_descriptions(conn: sqlite3.Connection) -> list[dict]:
+    """Every unpaired row's internal id, description and who set its
     categories — what rule matching needs. Matching itself happens outside
     store/, because the key is computed in Python (refine/categorize.py).
-    Activity only: transfer legs never get a category."""
+    Pending rows too; transfer legs never get a category."""
     rows = conn.execute(
-        "SELECT id, description, categories_set_by FROM activity"
+        "SELECT id, description, categories_set_by FROM unpaired"
     ).fetchall()
     return [{"id": r[0], "description": r[1], "categories_set_by": r[2]} for r in rows]
 
@@ -362,7 +365,7 @@ def update_metadata(
     refine/splits.py, and the database refuses anything else.
 
     "Apply to all" passes rule_key (match_key of the description) and
-    matching_ids (the activity rows the caller found with that key). The
+    matching_ids (the unpaired rows the caller found with that key). The
     single category then becomes a rule under that key, and every OTHER
     matching row is recategorized now — even ones the user set by hand,
     because they just said "all". Everything lands in one commit. Returns how
@@ -401,7 +404,7 @@ def update_metadata(
                 UPDATE transactions SET categories = json_object(?, amount_cents),
                                         categories_set_by = 'rule'
                 WHERE id = ? AND id <> ? AND user_id = ?
-                  AND id IN (SELECT id FROM activity)
+                  AND id IN (SELECT id FROM unpaired)
                 """,
                 (str(category_id), other_id, txn_id, user_id),
             )
@@ -441,16 +444,17 @@ def row_ids(conn: sqlite3.Connection, keys: list[tuple[str, str]]) -> list[int]:
 
 def set_category(
     conn: sqlite3.Connection, txn_ids: list[int], category_id: int
-) -> list[tuple[int, str, str | None]]:
+) -> list[tuple[int, str, str | None, int]]:
     """Files these rows (internal ids) under one category, as the user's own
     choice. One commit. A row that has become a pair's leg is skipped, since
     legs never take a category. Returns each changed row's id, categories and
-    categories_set_by from before: all an undo needs."""
+    categories_set_by from before, and its amount: all an undo needs."""
     if not txn_ids:
         return []
     placeholders = ",".join("?" * len(txn_ids))
     before = conn.execute(
-        f"SELECT id, categories, categories_set_by FROM activity WHERE id IN ({placeholders})",
+        "SELECT id, categories, categories_set_by, amount_cents FROM unpaired "
+        f"WHERE id IN ({placeholders})",
         txn_ids,
     ).fetchall()
     conn.executemany(
@@ -463,29 +467,33 @@ def set_category(
 
 
 def restore_categories(
-    conn: sqlite3.Connection, category_id: int, before: list[tuple[int, str, str | None]]
+    conn: sqlite3.Connection, category_id: int, before: list[tuple[int, str, str | None, int]]
 ) -> None:
     """Undoes set_category, row by row, except on a row whose categories
-    have changed since: that newer choice stands."""
+    have changed since: that newer choice stands. So does a pending row whose
+    amount has changed, since the old split no longer adds up to it."""
     conn.executemany(
         "UPDATE transactions SET categories = ?, categories_set_by = ? "
-        "WHERE id = ? AND categories = json_object(?, amount_cents)",
-        [(categories, set_by, txn_id, str(category_id)) for txn_id, categories, set_by in before],
+        "WHERE id = ? AND amount_cents = ? AND categories = json_object(?, amount_cents)",
+        [
+            (categories, set_by, txn_id, amount_cents, str(category_id))
+            for txn_id, categories, set_by, amount_cents in before
+        ],
     )
     conn.commit()
 
 
 def goal_account_rows(conn: sqlite3.Connection, since: str) -> list[dict]:
-    """Every transaction in a goal account (asset_type 'targeted') dated on
-    or after `since`, transfer legs included: a transfer in is exactly how
-    money gets set aside. account_id is the public id."""
+    """Every posted transaction in a goal account (asset_type 'targeted')
+    dated on or after `since`, transfer legs included: a transfer in is
+    exactly how money gets set aside. account_id is the public id."""
     rows = conn.execute(
         """
         SELECT a.external_id, t.purchased_on, t.amount_cents, t.description
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         JOIN assets s ON s.account_id = a.id AND s.asset_type = 'targeted'
-        WHERE t.purchased_on >= ?
+        WHERE t.status = 'posted' AND t.purchased_on >= ?
         ORDER BY t.purchased_on, t.id
         """,
         (since,),
@@ -521,5 +529,7 @@ def spending_rows(conn: sqlite3.Connection, since: str) -> list[dict]:
 
 
 def first_purchased_on(conn: sqlite3.Connection) -> str | None:
-    """The date the data starts: the oldest transaction BlitZave has."""
-    return conn.execute("SELECT MIN(purchased_on) FROM transactions").fetchone()[0]
+    """The date the data starts: the oldest posted transaction BlitZave has."""
+    return conn.execute(
+        "SELECT MIN(purchased_on) FROM transactions WHERE status = 'posted'"
+    ).fetchone()[0]

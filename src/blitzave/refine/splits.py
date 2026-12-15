@@ -52,6 +52,16 @@ def _half_up(numerator: int, denominator: int) -> int:
     return (2 * numerator + denominator) // (2 * denominator)
 
 
+def resplit(parts: dict[int, int], amount_cents: int) -> dict[int, int]:
+    """The same split on a new amount, for a pending transaction whose amount
+    the bank changed (a tip added, say). The old parts are the shares; a
+    0-cent part stays at 0."""
+    shares = {c: abs(part) for c, part in parts.items() if part != 0}
+    if not shares:
+        return parts  # no category to carry over
+    return {**dict.fromkeys(parts, 0), **split_cents(amount_cents, shares)}
+
+
 def whole_shares(values: dict[int, int | float]) -> dict[int, int]:
     """Shares as the API gets them (0.33 from the UI's whole percentages, 33,
     or 1 and 2) as whole numbers in exactly the same ratio.

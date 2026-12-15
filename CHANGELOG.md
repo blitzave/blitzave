@@ -6,6 +6,13 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ## Unreleased
 
+### New
+
+- **Pending transactions show up,** marked **Pending** in Transactions. Give one a
+  category and tags right away: they stay with it when it posts. Until then it isn't in
+  any total, because the amount can still change. If the bank drops it, like a canceled
+  order, it goes from BlitZave at the next sync.
+
 ### Fixed
 
 - **Transactions show the day you bought something,** as your card's app does,

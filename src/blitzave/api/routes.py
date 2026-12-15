@@ -1199,7 +1199,7 @@ def update_transaction_metadata(
                     )
                 matching_ids = [
                     r["id"]
-                    for r in transactions.activity_descriptions(conn)
+                    for r in transactions.unpaired_descriptions(conn)
                     if is_match(match_key(r["description"]), rule_key)
                 ]
             applied_to_count = transactions.update_metadata(
@@ -1311,6 +1311,7 @@ def list_transfer_candidates(transaction_id: str) -> list[dict]:
         except (
             transactions.AmbiguousTransactionError,
             transfers.AlreadyTransferLegError,
+            transfers.PendingTransactionError,
         ) as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
     finally:
@@ -1361,6 +1362,7 @@ def create_transfer(request: TransferCreate) -> dict:
         except (
             transactions.AmbiguousTransactionError,
             transfers.AlreadyTransferLegError,
+            transfers.PendingTransactionError,
         ) as e:
             raise HTTPException(status_code=409, detail=str(e)) from e
         except transfers.InvalidTransferPairError as e:

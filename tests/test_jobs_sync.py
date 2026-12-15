@@ -34,7 +34,7 @@ def test_sync_ingests_accounts_transactions_and_balances(monkeypatch):
     result = jobs.sync()
 
     assert result["accounts"] == 4  # 5 in the fixture, minus the skipped 401k account
-    assert result["transactions"] == 10  # 11 posted, 1 pending excluded
+    assert result["transactions"] == 11  # 10 posted, 1 pending
     assert result["balances"] == 4
 
 
@@ -66,7 +66,7 @@ def test_sync_twice_creates_no_duplicates(monkeypatch, isolated_home):
     conn.close()
 
     assert account_count == 4
-    assert transaction_count == 10
+    assert transaction_count == 11
     assert balance_count == 4  # same (account_id, as_of) — overwritten, not duplicated
 
 
@@ -115,7 +115,7 @@ def test_sync_month_fetches_exactly_that_month(monkeypatch):
     assert captured[0]["start-date"] == int(datetime(2025, 12, 1, tzinfo=UTC).timestamp())
     assert captured[0]["end-date"] == int(datetime(2026, 1, 1, tzinfo=UTC).timestamp())  # December rolls into the next year
     assert result["month"] == "2025-12"
-    assert result["transactions"] == 10
+    assert result["transactions"] == 11
 
 
 def test_sync_month_leaves_the_watermark_alone(monkeypatch, isolated_home):
@@ -142,7 +142,7 @@ def test_sync_month_twice_creates_no_duplicates(monkeypatch, isolated_home):
     conn = sqlite3.connect(isolated_home / "blitzave.db")
     transaction_count = conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
     conn.close()
-    assert transaction_count == 10
+    assert transaction_count == 11
 
 
 def test_sync_month_requires_connection():
@@ -347,7 +347,7 @@ def test_a_reconnected_account_replaces_its_old_row(monkeypatch, isolated_home):
         "WHERE a.external_id = 'ACT-chase-0002'"
     ).fetchone()[0]
     conn.close()
-    assert chase_txns == 2  # 3 in the fixture, 1 of them pending
+    assert chase_txns == 3  # one of them pending
     assert list((isolated_home / "backups").glob("blitzave-removal-*.db"))
 
 

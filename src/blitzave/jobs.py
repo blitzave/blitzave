@@ -1,5 +1,6 @@
 import logging
 import os
+from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from importlib import metadata
@@ -34,6 +35,12 @@ WATERMARK_OVERLAP_DAYS = 7  # banks post late; re-fetching the overlap is safe, 
 # window starts at midnight UTC, up to half a day before the laptop's, so the
 # 89th day back could go over.
 INITIAL_LOOKBACK_DAYS = 88
+
+# A sync reaches back to the oldest pending row, so it's seen posting however
+# late that is, but no further than this: a pending row older than that may
+# never post (a brokerage can keep some for weeks). SimpleFIN adds a "date range"
+# note past 45 days, which Home would quote; 43 leaves room for midnight UTC.
+PENDING_LOOKBACK_DAYS = 43
 
 DEMO_ONLY = "This demo can't hold your data. Stop it and run `blitzave` instead."
 
@@ -192,16 +199,19 @@ def _sync_since(conn, today: date) -> date:
     watermark = ingest.get_watermark(conn, SYNC_JOB)
     if watermark is None:
         return today - timedelta(days=INITIAL_LOOKBACK_DAYS)
-    return date.fromisoformat(watermark) - timedelta(days=WATERMARK_OVERLAP_DAYS)
+    since = date.fromisoformat(watermark) - timedelta(days=WATERMARK_OVERLAP_DAYS)
+    reach = today - timedelta(days=PENDING_LOOKBACK_DAYS)
+    pending = ingest.oldest_pending(conn, reach.isoformat())
+    return min(since, date.fromisoformat(pending)) if pending else since
 
 
 def _categorize(conn, user_id: int) -> int:
-    """Give each uncategorized activity row a rule's category: the rule with
+    """Give each uncategorized, unpaired row a rule's category: the rule with
     exactly the row's key if there is one, otherwise the oldest rule that
     matches (rules come oldest first). No match: it stays uncategorized."""
     rules = categories.list_rules(conn, user_id)
     assignments = {}
-    for row in transactions.activity_descriptions(conn):
+    for row in transactions.unpaired_descriptions(conn):
         if row["categories_set_by"] is not None:
             continue  # already decided — by the user, or by an earlier run
         key = match_key(row["description"])
@@ -298,6 +308,32 @@ def _ingest(conn, user_id: int, fetched: Fetched) -> dict:
     }
 
 
+def _remove_vanished_pending(
+    conn, fetched: Fetched, since: date, until: date | None = None
+) -> int:
+    """A pending row bought inside the window that the bank didn't send was
+    canceled, or posted under another id: delete it (maintainer call,
+    2026-12-11). Only from an account that came back with no problem, and
+    from none at all when SimpleFIN reports one without saying whose it is:
+    then a missing row may only mean a broken connection."""
+    states, notes = sync_health.after_sync(
+        accounts.list_accounts(conn), {}, {row.external_id for row in fetched.accounts},
+        fetched.errors, date.today(),
+    )
+    if notes:
+        return 0
+    sent = defaultdict(set)
+    for row in fetched.transactions:
+        sent[row.account_external_id].add(row.external_id)
+    return sum(
+        ingest.remove_vanished_pending(
+            conn, account_id, sent[account_id], since.isoformat(), until and until.isoformat()
+        )
+        for account_id, state in states.items()
+        if state["problem"] is None
+    )
+
+
 def _record_sync_health(conn, user_id: int, fetched: Fetched, today: date) -> None:
     """Which accounts came back from this sync, and what SimpleFIN said
     (TODOS.md P0.10). Messages that name no account are kept on the user."""
@@ -322,7 +358,7 @@ def sync() -> dict:
     try:
         user_id = users.get_or_create_user(conn)
         today = date.today()
-        since = _sync_since(conn, today)
+        since = usual_since = _sync_since(conn, today)
         fetched = usual = _fetch(since)
         stored = ingest.simplefin_accounts(conn)
         returned = {row.external_id for row in fetched.accounts}
@@ -343,6 +379,7 @@ def sync() -> dict:
 
         result = _ingest(conn, user_id, fetched)
         _record_sync_health(conn, user_id, usual, today)  # the fetch removals use
+        result["pending_removed"] = _remove_vanished_pending(conn, usual, usual_since)
         if returned:  # an empty answer is a glitch, not every account leaving
             untracked = sorted(ingest.simplefin_accounts(conn).keys() - returned)
             users.update_meta(conn, user_id, {UNTRACKED_ACCOUNTS: untracked or None})
@@ -433,6 +470,7 @@ def sync_month(year: int, month: int) -> dict:
     try:
         user_id = users.get_or_create_user(conn)
         result = _ingest(conn, user_id, fetched)
+        result["pending_removed"] = _remove_vanished_pending(conn, fetched, first_day, next_first_day)
         return {**result, "month": f"{year:04d}-{month:02d}"}
     finally:
         conn.close()

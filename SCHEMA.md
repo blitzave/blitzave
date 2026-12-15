@@ -9,13 +9,13 @@ database enforces on its own. How the code around it fits together is in
 
 | | |
 |---|---|
-| Schema version | **14** (`PRAGMA user_version`) |
+| Schema version | **15** (`PRAGMA user_version`) |
 | Tables | 12: `users`, `accounts`, `assets`, `liabilities`, `balances`, `transactions`, `transaction_tags`, `tags`, `categories`, `category_rules`, `transfers`, `job_runs` |
-| Views | 1: `activity` |
+| Views | 2: `unpaired`, `activity` |
 | Indexes | 1 of its own (`tx_purchased`), plus the ones SQLite makes for primary keys and `UNIQUE` |
 | Triggers | 13 |
-| On `main` | Migrations 001–014. Treat them as frozen: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
-| Last checked | 2026-12-11, on a fresh database built from the migrations |
+| On `main` | Migrations 001–015. Treat them as frozen: the maintainer's real database already runs them, so a change would never reach it. Fix forward with a new number. CI blocks edits once they're on `main`. |
+| Last checked | 2026-12-12, on a fresh database built from the migrations |
 
 Every table is `STRICT`, so a column only ever holds its declared type. Foreign keys are
 on for every connection.
@@ -79,6 +79,7 @@ erDiagram
     INTEGER amount_cents "sign = direction"
     TEXT purchased_on
     TEXT bank_posted_on
+    TEXT status "pending, posted"
     TEXT description
     TEXT categories "JSON split map, cents"
     TEXT categories_set_by "rule or user"
@@ -174,7 +175,7 @@ One row per bank account or card SimpleFIN returns that BlitZave supports.
 | `display_name` | TEXT, generated, UNIQUE | `account_type || '-' || account_number`, e.g. `liability-1002`. A uniqueness key. The UI shows `meta.nickname`, or `meta.name` until there is one. |
 | `source` | TEXT | `simplefin` |
 | `external_id` | TEXT | SimpleFIN's account id: the public id. `UNIQUE (source, external_id)` |
-| `meta` | TEXT JSON | `name` (SimpleFIN's name for the account, like "Chase (1234)"; never changed here), `nickname` (the user's own name for it; absent until they give one, and no sync touches it), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id}`, where the account's balance check starts. Set by the first sync that records the account's balance, then never moved. |
+| `meta` | TEXT JSON | `name` (SimpleFIN's name for the account, like "Chase (1234)"; never changed here), `nickname` (the user's own name for it; absent until they give one, and no sync touches it), `account_number_source`, `sync` (what the last sync found for this account: `{ok_on, problem}`. `ok_on` is the last day it updated, or null. `problem` is `missing` when SimpleFIN left it out and the sync kept it (SimpleFIN reported a problem, or it holds a goal), `bank_error` when a SimpleFIN message named its bank, or null. Every sync rewrites it. Absent before the first sync that records it, and always in Demo.), `reconciliation_start`: `{as_of, balance_cents, last_transaction_id, pending_ids}`, where the account's balance check starts: that balance, the account's newest posted row then, and the rows still pending then, which count once they post (absent on a check started before 015). Set by the first sync that records the account's balance, then never moved. |
 
 ### `assets`
 The asset side of an account. A trigger allows a row only for an `asset` account.
@@ -212,10 +213,11 @@ start lives in `accounts.meta`, not here, so an overwrite never moves it.
 The latest row per account is each goal account's money on the Savings page.
 
 ### `transactions`
-Every transaction the bank reported. The bank's record is never edited: amount,
-description and account are fixed. Only metadata changes, and the date when the bank
-sends a better one (a row stored before the purchase date was kept moves to it at the
-next sync that brings it).
+Every transaction the bank reported. You never edit the bank's record, only its
+category and tags. A `posted` row is final: its amount, description and dates don't
+change again (a row from before 014 gets its purchase day filled in, once). A `pending`
+row isn't: each sync gives it whatever the bank says now, in place, until the bank posts
+it. One the bank stops sending is deleted, with its category and tags.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -227,7 +229,8 @@ next sync that brings it).
 | `currency` | TEXT | 3 letters, default `USD` |
 | `transaction_type` | TEXT | `debit` or `credit`. A CHECK keeps it agreeing with the sign of `amount_cents`. |
 | `purchased_on` | TEXT | ISO date of the purchase (SimpleFIN's `transacted_at`), or of the posting when the bank sends no purchase date. The day is read from the bank's stamp in UTC, never in the laptop's time zone. Every date shown, month and total uses it. Called `posted_on` before 014. Indexed (`tx_purchased`). |
-| `bank_posted_on` | TEXT | ISO date the bank posted it (014). Detail: only the balance check uses it. Empty on rows from before 014, whose `purchased_on` may be the posted day; the first sync that brings such a row again fills in both, once. Always empty in Demo. |
+| `bank_posted_on` | TEXT | ISO date the bank posted it (014). Detail: only the balance check uses it. Empty while the row is pending, and on rows from before 014, whose `purchased_on` may be the posted day; the first sync that brings such a row again fills in both, once. Always empty in Demo. |
+| `status` | TEXT | `pending` until the bank posts it, then `posted` for good (015). Only posted rows count in a total or can be linked. Rows from before 015 are all posted. |
 | `description`, `merchant_name` | TEXT | As the bank sent them. |
 | `categories` | TEXT JSON | `{category_id: cents}`, so one purchase can be split across categories. Each part is in whole cents, signed like `amount_cents`, and the parts add up to it exactly (trigger, 012). A part may be 0. `{}` means uncategorized. How shares become cents is in `refine/splits.py`. |
 | `categories_set_by` | TEXT | `rule` or `user`. A sync never overwrites a row that's already set. |
@@ -345,11 +348,14 @@ Bookkeeping for the pipeline.
 | `last_ok_at` | INTEGER | unix seconds. For `ingest` this is "last synced" (`GET /api/profile`'s `last_synced_at`). |
 | `watermark` | TEXT | Last date done. The next sync starts 7 days before it, because banks post late. |
 
-## The view
+## The views
 
-**`activity`**: every transaction that isn't a leg of a pair. Spending, budgets and
-analysis read this, so a card payment or a transfer between your own accounts never
-counts as spending.
+**`unpaired`**: every transaction that isn't a leg of a pair, pending ones too. These are
+the rows that can take a category.
+
+**`activity`**: the posted rows of `unpaired`. Spending, budgets and analysis read this,
+so a card payment or a transfer between your own accounts never counts as spending, and
+neither does a purchase that could still change.
 
 ## Triggers
 
@@ -360,7 +366,7 @@ Each one refuses with a plain message, which the API turns into a 409.
 |---|---|---|
 | `assets_require_asset_type` | assets, insert | an asset row for an account that isn't `asset` |
 | `liabilities_require_liability_type` | liabilities, insert | a card row for an account that isn't `liability` |
-| `transfers_must_balance` | transfers, insert | legs that aren't an equal debit and credit, in one currency, for the same user, matching the amount |
+| `transfers_must_balance` | transfers, insert | legs that aren't a posted, equal debit and credit, in one currency, for the same user, matching the amount |
 | `transfers_cannot_be_updated` | transfers, update | any edit (unlink and link again) |
 | `categories_schedule_on_insert` / `_on_update` | categories | a plan that doesn't match a shape above |
 | `categories_goal_rules_on_insert` / `_on_update` | categories | a half goal, a goal outside a `targeted` account, a broken critical rule, a milestone that isn't a savings target with no account, a non-critical goal in a milestone, a goal in a milestone that isn't open or isn't the user's (013); on update also turning a milestone that holds goals back into a category, or completing it while one of its goals is open |
@@ -387,6 +393,7 @@ Each one refuses with a plain message, which the API turns into a 409.
 | 012 | `012_splits_in_cents.sql` | 2026-11-29 | `transactions.categories` holds cents, not fractions: the two `transactions_split_adds_up_*` triggers, then every existing split converted by the engine's rule. |
 | 013 | `013_milestones.sql` | 2026-12-02 | Milestones: `categories.is_milestone` and `milestone_id`; remade the `categories_goal_rules_*` triggers with the milestone rules, and added `categories_milestone_keeps_its_goals`. |
 | 014 | `014_purchase_dates.sql` | 2026-12-11 | `transactions.posted_on` became `purchased_on` (index `tx_purchased`), plus `bank_posted_on`; dropped `transfers.transfer_date`. Every row keeps the date it had. |
+| 015 | `015_pending.sql` | 2026-12-12 | `transactions.status`, `posted` on every row already there. The old `activity` view became `unpaired`; `activity` is now its posted rows. Remade `transfers_must_balance` so only posted rows are linked. |
 
 ## Export and import
 
@@ -397,9 +404,10 @@ Each one refuses with a plain message, which the API turns into a 409.
 transaction. Every row goes through the same CHECKs and triggers, so an export
 that was edited into something the schema forbids is refused whole. An export from
 an older schema version is refused too, so one from before version 12 (splits as
-fractions) never loads. The exceptions are listed in `ALSO_IMPORTS`: version 14
-takes an export from 12 or 13, since 013 only added two columns with defaults and
-014 only renamed, added and dropped one (`RENAMED` and `DROPPED` say which).
+fractions) never loads. The exceptions are listed in `ALSO_IMPORTS`: version 15
+takes an export from 12, 13 or 14, since 013 only added two columns with defaults,
+014 only renamed, added and dropped one (`RENAMED` and `DROPPED` say which), and 015
+only added `status`, whose default is right for every older row.
 Milestones are inserted before the other categories, so a goal that's older than its
 milestone still finds it. A new
 generated column must be added to `LEFT_OUT` in `store/export.py`; the
@@ -407,7 +415,7 @@ round-trip test fails until it is.
 
 ## Changing the schema
 
-1. **Add a numbered file** to `store/migrations/` (`014_…sql`). Never edit one that has
+1. **Add a numbered file** to `store/migrations/` (`016_…sql`). Never edit one that has
    reached `main`; CI blocks it.
 2. **Write it to run once, as a script.** `db.migrate` runs each pending file in one
    transaction with its `user_version` bump, so don't put `BEGIN` or `COMMIT` in it, and

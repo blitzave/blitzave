@@ -126,6 +126,7 @@ function rows(card, checkable) {
           ${checkable ? `<input type="checkbox" checked data-row="${i}" />` : ""}
           <span class="goose-row-date">${esc(shortDate(row.purchased_on))}</span>
           <span class="goose-row-desc">${esc(row.description)}</span>
+          ${row.status === "pending" ? '<span class="goose-row-pending">Pending</span>' : ""}
           <span class="goose-row-amount u-tabular">${esc(row.amount_display)}</span>
         </label></li>`,
     )
