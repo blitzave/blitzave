@@ -64,6 +64,11 @@ pub fn run() {
                     if payload.event() == PageLoadEvent::Finished {
                         log("page loaded");
                         let _ = webview.eval(HOME_PROBE);
+                        // For measuring: script to run in the page, such as
+                        // switching one effect off (app/README.md, Home's memory).
+                        if let Ok(script) = std::env::var("BLITZAVE_SPIKE_EVAL") {
+                            let _ = webview.eval(&script);
+                        }
                     }
                 })
                 .build()?;

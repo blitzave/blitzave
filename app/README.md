@@ -172,7 +172,7 @@ A release build, signed with a free Personal Team.
 | Open ports | none | none held by the app or the simulator's WebKit (`lsof`; not checked on the iPad itself) | ✅ |
 | Launch to Home drawn | ≤ 1.5 s on a recent iPad | **0.72–0.76 s** warm (6 launches), 1.25 s on the first launch after installing | ✅ |
 | Download | ≤ 60 MB | about 27 MB (the release build, zipped as an `.ipa`; 82 MB installed) | ✅ |
-| Memory | ≤ 150 MB | app 66 MiB + WebKit 141 MiB (page 122, GPU 14, network 5) = **about 207 MiB** | ❌ |
+| Memory | ≤ 150 MB | was **321 MiB** with Home's dots moving (page 165, GPU 85), 207 held still; **131–133 MiB** with both glows dropped (page 49, GPU 12) | ✅ after the glow removal |
 
 **Where the start-up time goes** (the iPad, warm): Python starts in 35 ms, importing the engine
 takes 250 ms, rebuilding Demo's household 255 ms, and the page and its API calls about 60 ms.
@@ -190,10 +190,21 @@ counts before it stops an app), from Instruments' Activity Monitor template.
 packages 19 MB (pydantic 4.4 MB is the largest), Python.framework 6 MB, the 56 module
 frameworks 24 MB, the shell 7.8 MB.
 
-**Memory.** Python, the engine and the shell take 66 MiB, well inside the budget. WebKit's page
-process holds 122 MiB with Home on screen, close to the Mac app's 117–145 MB, so the cost is
-the Home page itself, on both. The simulator's 32 MB for that process was misleading: don't
-judge memory there.
+**Memory.** Python, the engine and the shell take 66 MiB, well inside the budget. The rest is
+Home's two decorative glows, on both the iPad and the Mac: the ring's moving dots and the
+blurred background glow. This iPad has Reduce Motion on, so the dots held still at first
+(207 MiB); with them moving, as for most people, it's 321 MiB. The simulator's 32 MB for
+WebKit's page was misleading: don't judge memory there. The full breakdown and the options
+are in TODOS (P1.18, Home's memory). The maintainer dropped both glows (2026-12-16): Home
+is now 131–133 MiB on this iPad and about 131 MB on the Mac (release app 74 + WebKit).
+
+To measure one change without editing the UI, `BLITZAVE_SPIKE_EVAL` holds a script the
+shell runs in the page once it loads (for example, a style that hides the background glow).
+On the Mac, set it in the environment; on the iPad, pass it to
+`devicectl device process launch -e '{"BLITZAVE_SPIKE_EVAL": "..."}'`. Then read each process's
+footprint with `footprint -p` (Mac) or Instruments' Activity Monitor template (iPad: run any
+`devicectl` command first, or Instruments may call the iPad offline). Keep the Mac unlocked
+and the window visible: macOS stops animations in a hidden window.
 
 ## What Spike B found
 
