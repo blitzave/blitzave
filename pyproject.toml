@@ -35,3 +35,8 @@ eval = [
     "matplotlib>=3.11.2",
     "pandas>=3.1.1",
 ]
+
+[tool.pytest.ini_options]
+# Only the engine's own tests. app/payload holds installed packages with test
+# files of their own, which pytest must never collect.
+testpaths = ["tests"]

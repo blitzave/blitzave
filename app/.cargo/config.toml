@@ -1,0 +1,5 @@
+# PyO3 is told which Python to expect (3.15, shared) and links nothing by
+# itself: build.rs links the payload's libpython, never a Python found on the
+# build machine.
+[env]
+PYO3_CONFIG_FILE = { value = "pyo3-config.txt", relative = true }

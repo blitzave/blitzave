@@ -1,0 +1,4 @@
+# The newest stable Rust we've built with. Everyone, and CI, builds with this one.
+[toolchain]
+channel = "1.93.1"
+components = ["rustfmt", "clippy"]
