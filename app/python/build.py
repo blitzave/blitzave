@@ -170,7 +170,8 @@ def check_no_server(packages: Path) -> None:
     """Stops the build if any package that serves HTTP is in the payload."""
     found = []
     for info in packages.glob("*.dist-info"):
-        name = re.sub(r"[-_.]+", "-", info.name.rsplit("-", 1)[0]).lower()
+        # "uvicorn-0.58.0.dist-info" is the package "uvicorn".
+        name = re.sub(r"[-_.]+", "-", info.stem.split("-")[0]).lower()
         if name in NO_SERVER:
             found.append(name)
     if found:
