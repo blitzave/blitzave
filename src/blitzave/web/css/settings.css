@@ -1,6 +1,7 @@
 /* BlitZave — Settings (#/settings). Built on tokens.css / base.css — see
    DESIGN.md. Namespaced .settings-*, since every page's CSS shares one
-   cascade. Two cards: the profile switch, and Goose's model. */
+   cascade. Cards: the profile switch, Goose's model, and (in the app only)
+   Your data. */
 
 .settings-page {
   display: flex;
@@ -161,6 +162,58 @@
 
 .settings-status-dot.is-ready {
   background: var(--success);
+}
+
+/* Your data: safety copies, and the two-step delete. */
+.settings-subtitle {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  padding-top: var(--space-2);
+}
+
+.settings-copies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line-faint);
+}
+
+.settings-copy.is-asking {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.settings-copy-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-copy-label {
+  font-weight: var(--weight-medium);
+}
+
+.settings-copy-when,
+.settings-copy-ask {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* .field and the cards set display, which would beat [hidden]. */

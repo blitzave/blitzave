@@ -78,7 +78,8 @@ export function connect(setupToken) {
 
 // ------------------------------- Profile -------------------------------
 
-// { name: "live"|"demo", live_available, syncs, last_synced_at, syncing }.
+// { name: "live"|"demo", live_available, syncs, last_synced_at, syncing, in_app }.
+// in_app: this is the BlitZave app, the only place "Your data" in Settings shows.
 // Demo has no bank to sync. syncing: a sync is running now (the one the engine
 // starts at startup, say); ask again until it's false.
 export function profile() {
@@ -123,6 +124,29 @@ export function setUpdateCheck(enabled) {
     method: "PUT",
     body: JSON.stringify({ enabled }),
   });
+}
+
+// ----------------------------- Your data (the app only) -----------------------------
+// Safety copies, restoring one, and deleting everything. Anywhere but the app
+// the engine answers 409; the UI asks profile().in_app before showing any of it.
+
+// [{ name, kind: "version"|"layout"|"removal"|"restore", version|null,
+//    made_at (unix seconds), size_bytes }], newest first.
+export function safetyCopies() {
+  return request("/api/data/backups");
+}
+
+// Today's data is kept as a new safety copy first. Answers with the profile.
+export function restoreSafetyCopy(name) {
+  return request("/api/data/restore", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
+// Everything BlitZave keeps on this device. Answers with the profile (Demo).
+export function deleteAllData() {
+  return request("/api/data/delete-all", { method: "POST" });
 }
 
 // ------------------------------ Accounts ------------------------------

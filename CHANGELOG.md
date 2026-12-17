@@ -27,6 +27,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **Make Goose's drawer wider or narrower:** drag its left edge, or use the arrow keys
   on it. It remembers the width. Double-click the edge to go back to the usual one.
 
+- **In the app, Settings has a Your data card.** It lists your safety copies, each with
+  its date and a **Restore** button. What's there now is kept as a safety copy first, so
+  you can always go back. **Delete all my data** removes everything BlitZave keeps on the
+  device, in two steps, and offers **Export** first.
+
 ### Changed
 
 - **Home opens right away.** The bank catches up behind it: the Sync button spins while
