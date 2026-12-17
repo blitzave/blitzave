@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 import stat
+import sys
 from datetime import date
 
 import keyring
@@ -76,6 +77,7 @@ def as_it_was(monkeypatch):
     os.umask(umask)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="no mode bits on Windows")
 def test_every_file_the_engine_makes_is_the_users_alone(tmp_path, as_it_was):
     # The process's umask was permissive (0o022, set by the fixture) before start.
     folder = tmp_path / "BlitZave"
