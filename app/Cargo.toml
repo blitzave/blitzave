@@ -27,6 +27,9 @@ serde_json = "1"
 tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-window-state = "2.5.0"
 tauri-plugin-opener = "2.7.3"
+# The Mac's Save window (files.rs): the crate tauri-plugin-dialog is
+# built on, used directly because the plugin cannot be used unregistered.
+rfd = { version = "0.17", default-features = false }
 
 # Still needed with Rust 1.93.1 (checked 2026-12-17, macOS 27): a release build
 # strips the proc-macro libraries it has just built, and macOS 27's loader then

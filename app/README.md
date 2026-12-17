@@ -16,7 +16,7 @@ BlitZave.app
 
 - `src/main.rs` starts it. `src/lib.rs` opens the window, answers `blitzave://`, and starts
   Python on its own thread while the window opens. Requests wait until the engine is ready.
-- `src/menu.rs` is the menu bar (below). `src/links.rs` is what happens to links that leave the app
+- `src/files.rs` is the Save window (below). `src/menu.rs` is the menu bar (below). `src/links.rs` is what happens to links that leave the app
   (below).
 - `src/python.rs` starts Python inside the process with PEP 741's settings (isolated: no
   `PYTHONPATH`, no user folders, no `.pyc` written inside the app), imports `blitzave.host`
@@ -54,6 +54,21 @@ BlitZave.app
   (`on_navigation`) and a `target="_blank"` or `window.open` link (`on_new_window`, answered
   Deny). Any other scheme does nothing. Only the opener's function is used, not the plugin:
   registering the plugin would inject a script into the page and add commands for it.
+- **Export saves where you choose** (`src/files.rs`). The sidebar's Export link is
+  `<a href="/api/export" download>`. WebKit can't re-fetch a `blitzave://` URL for a download,
+  so the download fails at once and wry reports `DownloadEvent::Finished { success: false }`
+  (never `Requested`) on the main thread. That is the cue: a thread of ours asks the engine for
+  the same URL, shows the Mac's Save window suggesting the engine's file name, and writes the
+  file there. Cancel writes nothing. No copy goes to Downloads or a temp folder (WebKit wrote
+  nothing). The dialogs are `rfd`'s blocking calls, shown from our own thread (rfd hops to the
+  main thread itself), never from the WebKit callback. `rfd` is the crate under
+  `tauri-plugin-dialog`, used directly: the plugin's dialog handle exists only once the plugin
+  is registered, and registering it injects a script that replaces the page's `confirm()` and
+  `alert()` and adds commands for the page.
+- **Import's file picker** needs nothing from the shell: wry opens the Mac's Open window for
+  `<input type="file">` by itself. It ignores `accept`, so every file is offered, and the first
+  screen says calmly if the file chosen isn't an export. (Limiting it to `.json` would need a
+  script injected into the page from outside the page's code; not worth it.)
 - **A self-check skips single-instance and window-state** (it must not touch the real app's
   socket or config folder) and records outside links instead of opening them.
 
@@ -75,8 +90,14 @@ and reads the keychain. Use `--self-check`.
 
 ```bash
 target/release/bundle/macos/BlitZave.app/Contents/MacOS/blitzave-app --self-check
-# {"certs":true,"home":true,"links":true,"save":true,"seconds_to_home":1.2,"storage":true,"storage_previous":null,"version":"0.3.0"}
+# {"certs":true,"export":true,"home":true,"links":true,"save":true,"seconds_to_home":1.2,"storage":true,"storage_previous":null,"version":"0.3.0"}
 ```
+
+`export`: the page clicks a `<a href="/api/export" download>`; the shell saves it into the
+throwaway folder with no window (a self-check never shows a dialog) and checks that the file is
+named as the engine named it and parses as an export (`format`, `schema_version`, `tables`).
+It doesn't look in `~/Downloads`: on a person's Mac that asks for access, and nothing writes
+there (WebKit's download fails before writing; see `src/files.rs`).
 
 It starts the engine on a throwaway folder with its secrets kept in that folder (never the
 real keychain), opens the window on Home, and from inside the page checks that Home's

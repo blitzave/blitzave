@@ -16,6 +16,11 @@
 //!   links    Outside links stay outside: a plain link and a target="_blank"
 //!            link to a made-up address leave the window on blitzave://, and the
 //!            shell catches both URLs (it records them; it opens no browser).
+//!   export   The sidebar's Export link saves through the shell (files.rs): the
+//!            page clicks an `<a href="/api/export" download>`, the shell saves it
+//!            into the throwaway folder with no window, and the file must parse
+//!            as an export (format, schema_version, tables), under the name the
+//!            engine gave.
 //!   certs    HTTPS has the certificates it needs inside the app, found
 //!            without touching the network.
 
@@ -88,6 +93,14 @@ const SCRIPT_TEMPLATE: &str = r#"(async () => {
     }
     await new Promise((done) => setTimeout(done, 500));
     report.links = location.protocol === "blitzave:";
+
+    // Export: click a download link like the sidebar's. The shell does the rest.
+    const exporter = document.createElement("a");
+    exporter.href = "/api/export";
+    exporter.download = "";
+    document.body.append(exporter);
+    exporter.click();
+    exporter.remove();
   } catch (error) {
     report.error = String(error);
   }
@@ -109,6 +122,11 @@ pub fn record(url: &Url) -> bool {
     }
     CAUGHT.lock().unwrap().push(url.to_string());
     true
+}
+
+/// True while this run is a self-check: dialogs are never shown.
+pub fn active() -> bool {
+    STARTED.get().is_some()
 }
 
 /// True if the shell caught both made-up links (each exactly as written).
@@ -176,6 +194,7 @@ fn report(app: &AppHandle, page: &[u8]) {
     let page: Value = serde_json::from_slice(page).unwrap_or(Value::Null);
     let passed = |name: &str| page[name].as_bool() == Some(true);
     let links = passed("links") && caught_both();
+    let export = export_saved();
     let resources = app.path().resource_dir().unwrap_or_default();
     let (version, certs) = crate::python::version_and_certs(&resources).unwrap_or_else(|e| {
         eprintln!("self-check: {e}");
@@ -190,6 +209,7 @@ fn report(app: &AppHandle, page: &[u8]) {
             "storage": passed("storage"),
             "storage_previous": page["storage_previous"],
             "links": links,
+            "export": export,
             "certs": certs,
             "version": version,
             "seconds_to_home": seconds,
@@ -198,8 +218,29 @@ fn report(app: &AppHandle, page: &[u8]) {
     if let Some(error) = page["error"].as_str() {
         eprintln!("self-check: the page said: {error}");
     }
-    let ok = passed("home") && passed("save") && passed("storage") && links && certs;
+    let ok = passed("home") && passed("save") && passed("storage") && links && export && certs;
     app.exit(if ok { 0 } else { 1 });
+}
+
+/// True if the export was saved into the throwaway folder, under the engine's
+/// name, and reads as an export. (It doesn't look in Downloads: on a person's
+/// Mac that would ask for access, and nothing writes there; see files.rs.)
+fn export_saved() -> bool {
+    let Some(path) = crate::files::saved_for_self_check() else {
+        return false;
+    };
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return false;
+    };
+    let document: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    let shaped = document["format"] == "blitzave-export"
+        && document["schema_version"].is_number()
+        && document["tables"].is_object();
+    let named = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.starts_with("blitzave-export-") && n.ends_with(".json"));
+    path.starts_with(folder()) && named && shaped
 }
 
 /// Deletes the throwaway folder, once the engine has stopped.

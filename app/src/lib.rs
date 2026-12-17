@@ -2,6 +2,7 @@
 //! blitzave://localhost, answered by the engine inside this process.
 //! Nothing listens on a port.
 
+mod files;
 mod links;
 mod menu;
 mod python;
@@ -85,6 +86,8 @@ pub fn run() {
                     links::open_outside(&url);
                     NewWindowResponse::Deny
                 })
+                // Downloads (Export) go through the Save window (files.rs).
+                .on_download(files::on_download)
                 .on_page_load(move |webview, payload| {
                     if checking && payload.event() == PageLoadEvent::Finished {
                         let _ = webview.eval(self_check::script());
