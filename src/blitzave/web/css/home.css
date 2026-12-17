@@ -33,15 +33,6 @@
   height: 100%;
 }
 
-/* Wider than the ring on every side, for the dots to drift into. */
-.home-ring-glow {
-  position: absolute;
-  inset: -35%;
-  width: 170%;
-  height: 170%;
-  pointer-events: none;
-}
-
 .home-ring-art {
   overflow: visible;
 }

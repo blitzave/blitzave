@@ -156,7 +156,7 @@ flowchart TB
 | `js/router.js` | Hash routes → page modules. Each visit gets an element of its own, so a page left while it loads can't paint over the next one. |
 | `js/api.js` | The only file that knows API URLs. Passes `*_display` strings through untouched. Pages that use calls added after a release import it as `api.js?v=…`, so a tab left open across an update loads the new one (LESSONS.md 13). |
 | `js/pages/*.js` | One module per page: `onboarding`, `home`, `savings`, `goal-form`, `accounts`, `account-detail`, `transactions`, `categories`, `settings`. `goal-form` hands a milestone to `milestone-detail` (its page) or `milestone-form`. |
-| `js/components/*.js` | The shared transactions table, the adjustments (pairs) panel, the Goose drawer, `category-totals` (the Totals view of Categories), `ring-glow` (the dots behind Home's ring), `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
+| `js/components/*.js` | The shared transactions table, the adjustments (pairs) panel, the Goose drawer, `category-totals` (the Totals view of Categories), `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
 
 ### Outside the package
 

@@ -141,10 +141,6 @@ let demoNoteEl = null;
 
 function shellMarkup() {
   return `
-    <div class="app-glow" aria-hidden="true">
-      <span class="app-glow-blue"></span>
-      <span class="app-glow-teal"></span>
-    </div>
     <div class="app-shell" id="app-shell">
       <aside class="sidebar">
         <div class="sidebar-top">
