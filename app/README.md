@@ -1,11 +1,12 @@
-# BlitZave as an app: Spike A, the Mac
+# BlitZave as an app: the Phase 0 spikes
 
-> **Throwaway.** Phase 0 of `DESIGN-app.md` (workspace root), on its own branch. It touches
-> nothing outside `app/` and isn't meant to merge as it is. It answers one question: can the
-> engine we have run inside a Mac app, with Home on screen through `blitzave://` and no port
-> open, within the budget?
+> **Throwaway.** Phase 0 of `DESIGN-app.md` (workspace root), on its own branches
+> (`app-spike-mac`, then `app-spike-ipad` on top). It touches nothing outside `app/` and isn't
+> meant to merge as it is. It answers one question: can the engine we have run inside an app,
+> with Home on screen through `blitzave://` and no port open, within the budget? Spike A asks
+> it on the Mac, Spike B on the iPad. One shell serves both.
 
-**Answer: yes, except memory.** Home draws in under a second, the download is 28 MB, and the
+**Spike A, the Mac. Answer: yes, except memory.** Home draws in under a second, the download is 28 MB, and the
 app opens no socket at all. Memory is over budget because of the Home page itself, not
 Python or WebKit (see below).
 
@@ -15,12 +16,13 @@ Python or WebKit (see below).
 BlitZave.app
 ├── Contents/MacOS/blitzave-app        the shell: Tauri 2, about 250 lines of Rust
 ├── Contents/Frameworks/libpython3.15.dylib
-└── Contents/Resources/
-    ├── python/                        Python 3.15.3's standard library, trimmed
+└── Contents/Resources/python/lib/python3.15/
+    ├── …                              Python 3.15.3's standard library, trimmed
     └── site-packages/                 the engine and its locked packages, unchanged
 ```
 
-- `src/main.rs` opens one window on `blitzave://localhost/` and answers that scheme.
+- `src/lib.rs` opens one window on `blitzave://localhost/` and answers that scheme. The Mac
+  starts it from `src/main.rs`; on iOS, Xcode's `main.mm` does.
 - `src/python.rs` starts Python inside the same process and passes each request to it.
   It uses Python's own start-up API (PEP 741), isolated: no `PYTHONPATH`, no `PYTHONHOME`,
   no user folders, no `.pyc` written inside the app.
@@ -32,7 +34,7 @@ BlitZave.app
 
 The engine needed **no changes**. It runs exactly as the CLI runs it, minus uvicorn's server.
 
-## Run it
+## Run it on the Mac
 
 ```bash
 uvx uv@latest python install 3.15.3 --no-bin
@@ -46,7 +48,7 @@ CI=true npx --yes @tauri-apps/cli@2.13.1 build --bundles dmg
 `CI=true` skips the step where the `.dmg` script asks Finder to arrange its window, which
 needs a permission the terminal doesn't have. CI skips it the same way.
 
-## Results (2026-12-16, Apple silicon, macOS 27.0.1)
+## Spike A results (2026-12-16, Apple silicon, macOS 27.0.1)
 
 | Measure | Budget | Spike A | |
 |---|---|---|---|
@@ -79,7 +81,7 @@ Phase 1, before the budget is judged.
 compiled extras are about 9 MB of that, and the app doesn't need them), libpython 13 MB, the
 shell 9 MB.
 
-## What it found that Phase 1 needs
+## What Spike A found that Phase 1 needs
 
 1. **Writes are refused from the app's origin.** Reads work, but a `POST` from
    `blitzave://localhost` gets a 403 from `same_origin_writes`, which only knows
@@ -105,9 +107,125 @@ shell 9 MB.
    modules, CSP and `fetch()` over a custom scheme in WKWebView; FastAPI's static files and
    API through one ASGI call.
 
+## Spike B, the iPad
+
+**Answer, so far: yes on the simulator.** CPython 3.15 runs inside the same Tauri shell on
+iPadOS, with `pydantic-core` built for iOS by us. Home draws on Demo through `blitzave://`, with
+no port, and the engine is unchanged. A real iPad is the half that's left, and it needs you
+(see "Not tried here").
+
+```
+BlitZave.app (iOS, flat)
+├── BlitZave                            the same shell, built for iOS
+├── Frameworks/
+│   ├── Python.framework                Python 3.15.3's official iOS build, from python.org
+│   └── 56 more frameworks              one per compiled module, as iOS requires (pydantic-core too)
+└── python/lib/python3.15/
+    ├── …                               the standard library, trimmed, precompiled
+    └── site-packages/                  the engine and its locked packages, minus uvicorn's extras
+```
+
+- `gen/apple/` is the Xcode project. Tauri generated it (`tauri ios init`), and two edits
+  are ours, in `project.yml`: Python's framework is linked and embedded, and an "Install
+  Python" step runs Python's own recipe (`Python.xcframework/build/utils.sh`).
+- `gen/apple/build-rust.sh` builds the shell for Xcode, in place of Tauri's own step (finding 2).
+- `python/build.py --ios` makes `payload-ios/`: Python's framework with its standard library
+  trimmed and precompiled, and the packages for each platform. It also builds `pydantic-core`
+  for the simulator and for devices.
+
+## Run it on the iPad simulator
+
+```bash
+# Python's iOS framework, checked against its release manager's signature
+curl -O https://www.python.org/ftp/python/3.15.3/python-3.15.3-iOS-XCframework.tar.gz
+curl -O https://www.python.org/ftp/python/3.15.3/python-3.15.3-iOS-XCframework.tar.gz.sigstore
+uvx sigstore verify identity --bundle python-3.15.3-iOS-XCframework.tar.gz.sigstore \
+    --cert-identity hugo@python.org --cert-oidc-issuer https://github.com/login/oauth \
+    python-3.15.3-iOS-XCframework.tar.gz
+# unpack it to app/target/downloads/python-ios/, and pydantic-core 2.50.1's sdist (its
+# sha256 is in uv.lock) to app/target/downloads/pydantic-core-src/, then:
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+cd app
+uv run --no-project python/build.py --python "$(uvx uv@latest python find 3.15.3)" \
+    --ios target/downloads/python-ios/Python.xcframework \
+    --pydantic-core target/downloads/pydantic-core-src/pydantic_core-2.50.1
+open gen/apple/blitzave-app.xcodeproj    # pick an iPad simulator, then Run
+```
+
+The shell's timings go to the system log, tagged `[stderr]`, under the app's ID.
+
+## Spike B results (2026-12-16, simulator on Apple silicon, Xcode 27.2)
+
+| Measure | Budget | Spike B | |
+|---|---|---|---|
+| Home on screen, Demo, through `blitzave://` | yes | yes, on an iPad Air simulator (iOS 17.0): "Almost there." | ✅ |
+| Open ports | none | no network socket held by the app, nor by the simulator's WebKit | ✅ |
+| Launch to Home drawn | ≤ 1.5 s on a recent iPad | simulator: 1.01–1.07 s warm (6 launches), 1.82 s first; **not a device number** | ⏳ |
+| Download | ≤ 60 MB | about 27 MB (the release build for devices, unsigned, zipped as an `.ipa`; 82 MB installed) | ✅ |
+| Memory | ≤ 150 MB | simulator: app 81 MB + WebKit 87 MB (page 32, GPU 37, network 18); **not a device number** | ⏳ |
+
+**Where the start-up time goes** (simulator, warm): Python starts in 20 ms, importing the
+engine takes 330 ms, rebuilding Demo's household 420 ms, and the page and its API calls about
+140 ms. The simulator runs on the Mac's own chip, so a real iPad will differ. The first launch
+after installing took 1.8 s.
+
+**Size** (the release build for devices, 82 MB installed): the standard library 26 MB, the
+packages 19 MB (pydantic 4.4 MB is the largest), Python.framework 6 MB, the 56 module
+frameworks 24 MB, the shell 7.8 MB.
+
+**Memory.** On the simulator, WebKit's page process holds 32 MB with Home on screen, against
+117–145 MB in the Mac app. The simulator's WebKit isn't a real iPad's, but it's a clue for the
+Home memory item in TODOS: the Mac's number may be the Mac's WebKit, not the page.
+
+## What Spike B found
+
+1. **Risk 1 and risk 2 in the design hold up, on the simulator.** `pydantic-core` builds for
+   both iOS targets, and CPython 3.15 starts inside Tauri on iPadOS with the same PEP 741
+   settings as the Mac, plus two of Python's own iOS ones (UTF-8 mode, output to the system
+   log). The engine needed no change for iOS either.
+2. **Tauri's command line fights a working Mac, and the spike goes around it.**
+   - `tauri ios init` installed `libimobiledevice` through Homebrew without asking. Homebrew
+     then installed or upgraded 12 other packages (its libraries, plus xz, sqlite, openssl@3,
+     icu4c and others) and cleaned out old versions and caches. It also insists
+     on CocoaPods (installed with `sudo gem`) even when the app has no pods. The spike ran it
+     once with empty stand-ins for `pod` and `gem` on the path.
+   - `tauri ios build` refuses a simulator build when the newest simulator installed (here
+     26.5) is older than Xcode's SDK (27.3). Xcode itself is fine with that.
+   - Its Xcode step only works while `tauri ios build` is running. So the spike builds with
+     Xcode alone: `build-rust.sh` runs `cargo` and puts the library where Xcode links it.
+   - **For Phase 1 and 3:** keep the Xcode project in the repo (it's small) and build it with
+     `xcodebuild` and our own script. Use Tauri's command line for the Mac bundle only.
+3. **maturin won't cross-compile to iOS from a Mac** (1.16: it takes the build as native and
+   checks the Mac's Python). Plain `cargo build`, with PyO3 told the Python version and
+   linked against Python's framework, does it in two minutes per target. `build.py` keeps
+   the recipe. It's one more thing to pin and rebuild for each `pydantic-core` update.
+4. **Python's iOS framework ships its standard library as source.** With `.pyc` writing off,
+   every launch would compile it again. `build.py` precompiles it with the Mac's 3.15, which is
+   the same bytecode, and trims it as on the Mac.
+5. **uvicorn's compiled extras don't belong in the app** (PyPI has no iOS wheel for most of
+   them, and the app runs no server). The iPad leaves them out. The Mac could too: about 9 MB.
+6. **The UI says "laptop".** "This laptop", "Runs on this laptop", "Everything here stays on
+   this laptop", "run `blitzave`" in the Demo banner, and "Check for updates", which the iOS
+   app must never offer (App Review 2.5.2). UI copy for Phase 3, from a fact the engine
+   reports (which device this is).
+7. **Writes are refused from the app's origin**, as on the Mac (engine change 3).
+8. **iOS never quits the app.** It suspends it and later kills it, so the engine's shutdown
+   never runs. Eight Demo folders were left in the app's own `tmp/` (iOS empties it by
+   itself). The real app must treat every stop as a kill, which SQLite's write-ahead log
+   already survives, and save anything else when the app leaves the front.
+9. **What just worked:** Tauri's `blitzave://` scheme on WKWebView for iOS; the window
+   created in `setup`; Python's `utils.sh` turning each `.so` into a signed framework; the
+   `.fwork` loader finding `pydantic-core`; Demo's temporary folder in the app's own
+   container; `sqlite3` from Python's iOS build.
+
 ## Not tried here
 
-Live and the real keychain (the spike only opens Demo), links out of the app (they go nowhere),
-menus, file dialogs, updates, sleep and wake, Windows and Linux, and the iPad (Spike B). The
-app ID is `io.github.blitzave.spike`, so nothing it leaves behind is mistaken for the real
+- **A real iPad.** It needs your iPad, plugged in and trusted, and your Apple ID signed into
+  Xcode (Settings, Accounts). A free one can run a test build on your own iPad for a week.
+  Then pick the iPad in Xcode and Run. That gives the device numbers for start-up and memory.
+- Live and the real keychain (the spikes only open Demo), links out of the app (they go
+  nowhere), menus, file dialogs, updates, sleep and wake, rotation and split view on the iPad,
+  and Windows and Linux.
+
+The app ID is `io.github.blitzave.spike`, so nothing it leaves behind is mistaken for the real
 app's (`io.github.blitzave.blitzave`).

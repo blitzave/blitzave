@@ -1,3 +1,4 @@
 /target/
 /payload/
-/gen/
+/gen/schemas/
+/payload-ios/

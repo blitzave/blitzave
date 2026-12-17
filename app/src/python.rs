@@ -30,34 +30,34 @@ unsafe extern "C" {
     fn Py_InitializeFromInitConfig(config: *mut PyInitConfig) -> c_int;
 }
 
-/// Starts Python from the app's own copy (Resources/python) with nothing
+/// Starts Python from the app's own copy (`<folder>/python`) with nothing
 /// taken from the environment: no PYTHONPATH, no PYTHONHOME, no user site
 /// folder. Then opens the engine. Returns the engine's own timings.
-pub fn start(resources: &Path) -> Result<String, String> {
-    let home = CString::new(
-        resources
-            .join("python")
-            .to_str()
-            .ok_or("path isn't UTF-8")?,
-    )
-    .map_err(|e| e.to_string())?;
-    let packages = resources
-        .join("site-packages")
+pub fn start(folder: &Path) -> Result<String, String> {
+    let home = folder.join("python");
+    // The same place on every platform: where iOS's own build step puts it.
+    let packages = home
+        .join("lib/python3.15/site-packages")
         .to_string_lossy()
         .into_owned();
+    let home = CString::new(home.to_str().ok_or("path isn't UTF-8")?).map_err(|e| e.to_string())?;
     unsafe {
         // Isolated defaults: the environment and the user's folders are ignored.
         let config = PyInitConfig_Create();
         if config.is_null() {
             return Err("no memory to start Python".into());
         }
+        let set = |name: &CStr, value: i64| PyInitConfig_SetInt(config, name.as_ptr(), value) == 0;
         let started = PyInitConfig_SetStr(config, c"home".as_ptr(), home.as_ptr()) == 0
             // Only our own folder of packages, added below. No .pth files.
-            && PyInitConfig_SetInt(config, c"site_import".as_ptr(), 0) == 0
+            && set(c"site_import", 0)
             // Nothing is written inside the signed app; build.py precompiled it.
-            && PyInitConfig_SetInt(config, c"write_bytecode".as_ptr(), 0) == 0
+            && set(c"write_bytecode", 0)
             // Ctrl+C and quitting belong to the app, not to Python.
-            && PyInitConfig_SetInt(config, c"install_signal_handlers".as_ptr(), 0) == 0
+            && set(c"install_signal_handlers", 0)
+            // iOS has no terminal: text is UTF-8, and Python's output goes to
+            // the system log, as in Python's own iOS test app.
+            && (!cfg!(target_os = "ios") || set(c"utf8_mode", 1) && set(c"use_system_logger", 1))
             && Py_InitializeFromInitConfig(config) == 0;
         let error = if started {
             None

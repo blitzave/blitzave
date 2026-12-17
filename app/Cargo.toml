@@ -7,6 +7,11 @@ rust-version = "1.93"
 license = "Apache-2.0"
 publish = false
 
+[lib]
+# iOS links the app as a static library into Tauri's Xcode project.
+name = "blitzave_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [[bin]]
 name = "blitzave-app"
 path = "src/main.rs"

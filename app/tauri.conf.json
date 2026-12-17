@@ -11,14 +11,17 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg"],
-    "icon": ["icons/icon.png"],
-    "resources": {
-      "payload/python/": "python/",
-      "payload/site-packages/": "site-packages/"
-    },
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "icon": [
+      "icons/icon.png"
+    ],
     "macOS": {
-      "frameworks": ["payload/Frameworks/libpython3.15.dylib"],
+      "frameworks": [
+        "payload/Frameworks/libpython3.15.dylib"
+      ],
       "minimumSystemVersion": "13.0",
       "signingIdentity": "-",
       "hardenedRuntime": false
