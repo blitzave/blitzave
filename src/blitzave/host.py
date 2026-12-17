@@ -8,7 +8,7 @@ so no other program and no web page can reach the user's data.
 
 The shell calls three functions (DESIGN-app.md, engine change 1):
 
-    start(folder)                                  once, as the app opens
+    start(folder, service)                         once, as the app opens
     handle(method, url, headers, body)             each request from the window
         -> (status, headers, body)
     stop()                                         once, as the app quits
@@ -20,6 +20,8 @@ import os
 import threading
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+import keyring
 
 from blitzave import jobs, keychain
 from blitzave.api.app import create_app
@@ -34,22 +36,41 @@ _app = None
 _lifespan = None
 
 
-def start(folder: Path) -> None:
+def start(folder: Path, service: str, *, keychain_in_folder: bool = False) -> None:
     """Open the data in `folder` the way `blitzave` opens ~/BlitZave: every
     file private to the user, the system keychain (or a file, where there's
     none), Live when there's a bank or data and Demo otherwise, then the
-    app's startup, which syncs."""
+    app's startup, which syncs.
+
+    `service` is the name the app's secrets are filed under (its app ID), so
+    they never mix with the CLI's. keychain_in_folder keeps them in a file in
+    `folder` and never asks the system keychain: for the self-check, which
+    runs in a throwaway folder. If startup fails, nothing is left running, so
+    the shell can say so and start again."""
     global _loop, _thread, _app, _lifespan
+    if _loop is not None:
+        raise RuntimeError("the engine is already started")
     os.umask(0o077)
     os.environ["BLITZAVE_HOME"] = str(folder)  # db reads it on every connect
-    keychain.use_file_if_needed(folder)
+    keychain.SERVICE = service  # before anything reads or saves a secret
+    if keychain_in_folder:
+        keyring.set_keyring(keychain.FileKeyring(folder / keychain.FILE_NAME))
+    else:
+        keychain.use_file_if_needed(folder)
     jobs.start()
-    _app = create_app()
+    _app = create_app(in_app=True)
     _loop = asyncio.new_event_loop()
     _thread = threading.Thread(target=_loop.run_forever, name="blitzave-engine", daemon=True)
     _thread.start()
     _lifespan = _app.router.lifespan_context(_app)
-    _run(_lifespan.__aenter__())
+    try:
+        _run(_lifespan.__aenter__())
+    except BaseException:
+        _loop.call_soon_threadsafe(_loop.stop)
+        _thread.join()
+        _loop.close()
+        _loop = _thread = _app = _lifespan = None
+        raise
 
 
 def handle(

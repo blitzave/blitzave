@@ -55,6 +55,12 @@ def test_a_write_from_our_own_page_goes_through(client, host):
     assert response.status_code == 201
 
 
+@pytest.fixture
+def app_client():
+    with TestClient(create_app(in_app=True), base_url=URL) as c:
+        yield c
+
+
 @pytest.mark.parametrize(
     ("host", "origin"),
     [
@@ -63,11 +69,21 @@ def test_a_write_from_our_own_page_goes_through(client, host):
         ("localhost", "http://blitzave.localhost"),  # the same, if its shell says localhost
     ],
 )
-def test_a_write_from_the_apps_window_goes_through(client, host, origin):
+def test_a_write_from_the_apps_window_goes_through(app_client, host, origin):
     # The app's window has no server and no port (DESIGN-app.md, engine
     # change 3); it sends what its web view sends.
-    response = client.post("/api/categories", json=COFFEE, headers={"Host": host, "Origin": origin})
+    response = app_client.post(
+        "/api/categories", json=COFFEE, headers={"Host": host, "Origin": origin}
+    )
     assert response.status_code == 201
+
+
+@pytest.mark.parametrize("origin", ["blitzave://localhost", "http://blitzave.localhost"])
+def test_the_apps_origins_mean_nothing_to_the_cli(client, origin):
+    # Only the app's own window may use them; the CLI keeps its audited rule.
+    response = client.post("/api/categories", json=COFFEE, headers={"Origin": origin})
+    assert response.status_code == 403
+    assert client.get("/api/categories").json() == []
 
 
 def test_a_write_from_no_page_at_all_goes_through(client):

@@ -47,7 +47,7 @@ ALLOWED_HOSTS = ["127.0.0.1", "localhost", "blitzave.localhost"]
 # from one is the user's own. Whether the Windows shell hands requests over
 # as blitzave.localhost or as localhost isn't known until the Windows app is
 # built, so its origin is listed here and its name in ALLOWED_HOSTS: either
-# way works.
+# way works. They count only inside the app (see same_origin_writes).
 APP_ORIGINS = {"blitzave://localhost", "http://blitzave.localhost"}
 
 # Methods that only read. Everything else is a write, and gets checked below.
@@ -77,14 +77,19 @@ async def same_origin_writes(request: Request, call_next):
     write would still land. A browser always says which page a write came
     from, in Origin, so a write from any page but this one, or the app's own
     window, gets a 403. A request with no Origin didn't come from a web page
-    (curl, the tests)."""
+    (curl, the tests).
+
+    The app's origins count only inside the app. The CLI's rule stays the one
+    that was audited (only its own page); only the app's own window may use
+    those addresses."""
     origin = request.headers.get("origin")
     ours = f"http://{request.headers.get('host')}"
+    app_origins = APP_ORIGINS if request.app.state.in_app else set()
     if (
         request.method not in SAFE_METHODS
         and origin is not None
         and origin != ours
-        and origin not in APP_ORIGINS
+        and origin not in app_origins
     ):
         return PlainTextResponse("Cross-origin request refused", status_code=403)
     response = await call_next(request)
