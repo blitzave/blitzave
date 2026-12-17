@@ -36,8 +36,19 @@ WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 # and the browser then lets it read this server as if it were its own site.
 # The request's Host header still says evil.example, so any name but ours
 # gets a 400. Only the name is checked: a page can't make the browser send
-# 127.0.0.1 or localhost unless it really was opened there.
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# 127.0.0.1 or localhost unless it really was opened there. The app's window
+# on Windows asks as blitzave.localhost (see APP_ORIGINS).
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "blitzave.localhost"]
+
+# The app's own window (DESIGN-app.md, engine change 3). It loads the UI
+# from blitzave://localhost on Apple and Linux, and on Windows, where
+# WebView2 serves the app's pages as if from a website, from
+# http://blitzave.localhost. No website can have either origin, so a write
+# from one is the user's own. Whether the Windows shell hands requests over
+# as blitzave.localhost or as localhost isn't known until the Windows app is
+# built, so its origin is listed here and its name in ALLOWED_HOSTS: either
+# way works.
+APP_ORIGINS = {"blitzave://localhost", "http://blitzave.localhost"}
 
 # Methods that only read. Everything else is a write, and gets checked below.
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -64,11 +75,17 @@ async def same_origin_writes(request: Request, call_next):
     """Cross-site writes: any website the user visits can make their browser
     send a request here. It can't read the answer (there's no CORS), but a
     write would still land. A browser always says which page a write came
-    from, in Origin, so a write from any page but this one gets a 403. A
-    request with no Origin didn't come from a web page (curl, the tests)."""
+    from, in Origin, so a write from any page but this one, or the app's own
+    window, gets a 403. A request with no Origin didn't come from a web page
+    (curl, the tests)."""
     origin = request.headers.get("origin")
     ours = f"http://{request.headers.get('host')}"
-    if request.method not in SAFE_METHODS and origin is not None and origin != ours:
+    if (
+        request.method not in SAFE_METHODS
+        and origin is not None
+        and origin != ours
+        and origin not in APP_ORIGINS
+    ):
         return PlainTextResponse("Cross-origin request refused", status_code=403)
     response = await call_next(request)
     if request.url.path not in DOCS_PATHS:

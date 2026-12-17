@@ -566,16 +566,18 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 - **Loopback only.** The server binds `127.0.0.1`, never `0.0.0.0`.
 - **One origin, no CORS.** The UI is served by the engine itself.
 - **Only our own name gets an answer.** `TrustedHostMiddleware` in `create_app()`
-  refuses (400) any request whose `Host` header isn't `127.0.0.1` or `localhost`, on
-  every path: the API, `/docs`, `/dev` and the UI. Without it, DNS rebinding (a site
-  pointing its own name at 127.0.0.1) would let any web page read and change the
-  user's data. Only the name is checked, not the port. `tests/test_trusted_host.py`.
+  refuses (400) any request whose `Host` header isn't `127.0.0.1` or `localhost` (or
+  `blitzave.localhost`, the app's window on Windows), on every path: the API, `/docs`,
+  `/dev` and the UI. Without it, DNS rebinding (a site pointing its own name at
+  127.0.0.1) would let any web page read and change the user's data. Only the name is
+  checked, not the port. `tests/test_trusted_host.py`.
 - **Only our own page can write.** `same_origin_writes` in `api/app.py` refuses (403)
-  any non-GET request whose `Origin` isn't this server's own, so a site the user visits
-  can't make their browser change data (a blind `POST /api/sync`, say). No `Origin`
-  means no browser page, so curl and the tests go through. Every answer but the API
-  docs also carries a CSP (own files only, no framing), `nosniff` and
-  `no-referrer`. `tests/test_same_origin.py`.
+  any non-GET request whose `Origin` isn't this server's own or the app's window
+  (`APP_ORIGINS`: `blitzave://localhost`, and `http://blitzave.localhost` on Windows),
+  so a site the user visits can't make their browser change data (a blind
+  `POST /api/sync`, say). No `Origin` means no browser page, so curl and the tests go
+  through. Every answer but the API docs also carries a CSP (own files only, no
+  framing), `nosniff` and `no-referrer`. `tests/test_same_origin.py`.
 - **Outside addresses are checked before they're trusted.** A setup token and the
   access URL it returns must be `https`, and a failed call's body is never shown. An
   imported export never carries Goose's settings, and a Claude key only ever goes to
