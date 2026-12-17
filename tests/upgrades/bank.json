@@ -1,0 +1,215 @@
+{
+ "errors": [],
+ "accounts": [
+  {
+   "id": "up-chk-1111",
+   "name": "Everyday Checking ...1111",
+   "org": {
+    "name": "Example Credit Union"
+   },
+   "currency": "USD",
+   "balance": "3120.45",
+   "balance-date": 1796040000,
+   "transactions": [
+    {
+     "id": "up-tx-001",
+     "posted": 1788264000,
+     "amount": "2500.00",
+     "description": "PAYROLL EXAMPLE EMPLOYER"
+    },
+    {
+     "id": "up-tx-002",
+     "posted": 1788436800,
+     "amount": "-1200.00",
+     "description": "RENT EXAMPLE APARTMENTS"
+    },
+    {
+     "id": "up-tx-003",
+     "posted": 1789473600,
+     "amount": "-300.00",
+     "description": "TRANSFER TO GOALS SAVINGS"
+    },
+    {
+     "id": "up-tx-005",
+     "posted": 1790856000,
+     "amount": "2500.00",
+     "description": "PAYROLL EXAMPLE EMPLOYER"
+    },
+    {
+     "id": "up-tx-006",
+     "posted": 1791028800,
+     "amount": "-1200.00",
+     "description": "RENT EXAMPLE APARTMENTS"
+    },
+    {
+     "id": "up-tx-007",
+     "posted": 1792065600,
+     "amount": "-300.00",
+     "description": "TRANSFER TO GOALS SAVINGS"
+    },
+    {
+     "id": "up-tx-009",
+     "posted": 1793534400,
+     "amount": "2500.00",
+     "description": "PAYROLL EXAMPLE EMPLOYER"
+    },
+    {
+     "id": "up-tx-010",
+     "posted": 1793707200,
+     "amount": "-1200.00",
+     "description": "RENT EXAMPLE APARTMENTS"
+    },
+    {
+     "id": "up-tx-011",
+     "posted": 1794744000,
+     "amount": "-300.00",
+     "description": "TRANSFER TO GOALS SAVINGS"
+    },
+    {
+     "id": "up-tx-013",
+     "posted": 1792497600,
+     "amount": "-650.00",
+     "description": "EXAMPLE CARD PAYMENT"
+    },
+    {
+     "id": "up-tx-024",
+     "posted": 1794830400,
+     "amount": "-100.00",
+     "description": "TRANSFER TO RAINY DAY SAVINGS"
+    }
+   ]
+  },
+  {
+   "id": "up-sav-2222",
+   "name": "Goals Savings ...2222",
+   "org": {
+    "name": "Example Credit Union"
+   },
+   "currency": "USD",
+   "balance": "1500.00",
+   "balance-date": 1796040000,
+   "transactions": [
+    {
+     "id": "up-tx-004",
+     "posted": 1789473600,
+     "amount": "300.00",
+     "description": "TRANSFER FROM CHECKING"
+    },
+    {
+     "id": "up-tx-008",
+     "posted": 1792065600,
+     "amount": "300.00",
+     "description": "TRANSFER FROM CHECKING"
+    },
+    {
+     "id": "up-tx-012",
+     "posted": 1794744000,
+     "amount": "300.00",
+     "description": "TRANSFER FROM CHECKING"
+    }
+   ]
+  },
+  {
+   "id": "up-cc-3333",
+   "name": "Rewards Card ...3333",
+   "org": {
+    "name": "Example Card Co"
+   },
+   "currency": "USD",
+   "balance": "-412.30",
+   "balance-date": 1796040000,
+   "transactions": [
+    {
+     "id": "up-tx-014",
+     "posted": 1792497600,
+     "amount": "650.00",
+     "description": "PAYMENT THANK YOU"
+    },
+    {
+     "id": "up-tx-015",
+     "posted": 1788609600,
+     "amount": "-84.12",
+     "description": "CORNER GROCER"
+    },
+    {
+     "id": "up-tx-016",
+     "posted": 1789819200,
+     "amount": "-91.40",
+     "description": "CORNER GROCER"
+    },
+    {
+     "id": "up-tx-017",
+     "posted": 1791374400,
+     "amount": "-77.03",
+     "description": "CORNER GROCER"
+    },
+    {
+     "id": "up-tx-018",
+     "posted": 1793793600,
+     "amount": "-102.55",
+     "description": "CORNER GROCER"
+    },
+    {
+     "id": "up-tx-019",
+     "posted": 1789214400,
+     "amount": "-32.50",
+     "description": "NOODLE HOUSE"
+    },
+    {
+     "id": "up-tx-020",
+     "posted": 1791979200,
+     "amount": "-41.00",
+     "description": "NOODLE HOUSE"
+    },
+    {
+     "id": "up-tx-021",
+     "posted": 1795003200,
+     "amount": "-28.75",
+     "description": "NOODLE HOUSE"
+    },
+    {
+     "id": "up-tx-022",
+     "posted": 1791547200,
+     "amount": "-210.33",
+     "description": "WAREHOUSE CLUB"
+    },
+    {
+     "id": "up-tx-023",
+     "posted": 1795262400,
+     "amount": "-19.99",
+     "description": "STREAMING EXAMPLE"
+    },
+    {
+     "id": "up-tx-026",
+     "posted": 1790942400,
+     "amount": "-60.00",
+     "description": "SHOE OUTLET"
+    },
+    {
+     "id": "up-tx-027",
+     "posted": 1791633600,
+     "amount": "60.00",
+     "description": "SHOE OUTLET"
+    }
+   ]
+  },
+  {
+   "id": "up-sav-4444",
+   "name": "Rainy Day Savings ...4444",
+   "org": {
+    "name": "Example Credit Union"
+   },
+   "currency": "USD",
+   "balance": "2000.00",
+   "balance-date": 1796040000,
+   "transactions": [
+    {
+     "id": "up-tx-025",
+     "posted": 1794830400,
+     "amount": "100.00",
+     "description": "TRANSFER FROM CHECKING"
+    }
+   ]
+  }
+ ]
+}
