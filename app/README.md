@@ -109,10 +109,10 @@ shell 9 MB.
 
 ## Spike B, the iPad
 
-**Answer, so far: yes on the simulator.** CPython 3.15 runs inside the same Tauri shell on
-iPadOS, with `pydantic-core` built for iOS by us. Home draws on Demo through `blitzave://`, with
-no port, and the engine is unchanged. A real iPad is the half that's left, and it needs you
-(see "Not tried here").
+**Answer: yes, except memory, on a real iPad.** CPython 3.15 runs inside the same Tauri shell
+on iPadOS, with `pydantic-core` built for iOS by us. On an iPad Air 11-inch (M3), iPadOS 27.2.1,
+Home draws on Demo through `blitzave://` in 0.75 s, and the engine is unchanged. Memory is over
+budget for the same reason as on the Mac: the Home page inside WebKit.
 
 ```
 BlitZave.app (iOS, flat)
@@ -133,7 +133,7 @@ BlitZave.app (iOS, flat)
   trimmed and precompiled, and the packages for each platform. It also builds `pydantic-core`
   for the simulator and for devices.
 
-## Run it on the iPad simulator
+## Run it on the iPad
 
 ```bash
 # Python's iOS framework, checked against its release manager's signature
@@ -149,37 +149,55 @@ cd app
 uv run --no-project python/build.py --python "$(uvx uv@latest python find 3.15.3)" \
     --ios target/downloads/python-ios/Python.xcframework \
     --pydantic-core target/downloads/pydantic-core-src/pydantic_core-2.50.1
-open gen/apple/blitzave-app.xcodeproj    # pick an iPad simulator, then Run
+open gen/apple/blitzave-app.xcodeproj    # pick an iPad or a simulator, then Run
 ```
 
-The shell's timings go to the system log, tagged `[stderr]`, under the app's ID.
+In a debug build the shell's timings go to the system log, tagged `[stderr]`, under the app's
+ID. For a real iPad, pick it as the destination and your team under Signing & Capabilities
+(or give `xcodebuild` `DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates`). There the timings
+are in `tmp/spike-timings.log`, in the app's container:
 
-## Spike B results (2026-12-16, simulator on Apple silicon, Xcode 27.2)
+```bash
+xcrun devicectl device copy from --device <iPad> --domain-type appDataContainer \
+    --domain-identifier io.github.blitzave.spike --source tmp/spike-timings.log --destination .
+```
+
+## Spike B results (2026-12-16, iPad Air 11-inch (M3), iPadOS 27.2.1, Xcode 27.2)
+
+A release build, signed with a free Personal Team.
 
 | Measure | Budget | Spike B | |
 |---|---|---|---|
-| Home on screen, Demo, through `blitzave://` | yes | yes, on an iPad Air simulator (iOS 17.0): "Almost there." | ✅ |
-| Open ports | none | no network socket held by the app, nor by the simulator's WebKit | ✅ |
-| Launch to Home drawn | ≤ 1.5 s on a recent iPad | simulator: 1.01–1.07 s warm (6 launches), 1.82 s first; **not a device number** | ⏳ |
-| Download | ≤ 60 MB | about 27 MB (the release build for devices, unsigned, zipped as an `.ipa`; 82 MB installed) | ✅ |
-| Memory | ≤ 150 MB | simulator: app 81 MB + WebKit 87 MB (page 32, GPU 37, network 18); **not a device number** | ⏳ |
+| Home on screen, Demo, through `blitzave://` | yes | yes: "Almost there." (and on an iPad Air simulator, iOS 17.0) | ✅ |
+| Open ports | none | none held by the app or the simulator's WebKit (`lsof`; not checked on the iPad itself) | ✅ |
+| Launch to Home drawn | ≤ 1.5 s on a recent iPad | **0.72–0.76 s** warm (6 launches), 1.25 s on the first launch after installing | ✅ |
+| Download | ≤ 60 MB | about 27 MB (the release build, zipped as an `.ipa`; 82 MB installed) | ✅ |
+| Memory | ≤ 150 MB | app 66 MiB + WebKit 141 MiB (page 122, GPU 14, network 5) = **about 207 MiB** | ❌ |
 
-**Where the start-up time goes** (simulator, warm): Python starts in 20 ms, importing the
-engine takes 330 ms, rebuilding Demo's household 420 ms, and the page and its API calls about
-140 ms. The simulator runs on the Mac's own chip, so a real iPad will differ. The first launch
-after installing took 1.8 s.
+**Where the start-up time goes** (the iPad, warm): Python starts in 35 ms, importing the engine
+takes 250 ms, rebuilding Demo's household 255 ms, and the page and its API calls about 60 ms.
+Live won't rebuild a household, so a real Home should come in around 0.5 s. The times count
+from the shell's start: iOS's own work before that (starting the process, loading
+Python.framework) never reaches the log. The simulator, on the Mac's chip, was slower:
+1.01–1.07 s warm.
+
+**How it was measured.** iOS hides a release build's log text on a device, so on iOS the shell
+also writes its timings to `tmp/spike-timings.log` in the app's container, and
+`devicectl device copy from` fetches it. Memory is each process's physical footprint (what iOS
+counts before it stops an app), from Instruments' Activity Monitor template.
 
 **Size** (the release build for devices, 82 MB installed): the standard library 26 MB, the
 packages 19 MB (pydantic 4.4 MB is the largest), Python.framework 6 MB, the 56 module
 frameworks 24 MB, the shell 7.8 MB.
 
-**Memory.** On the simulator, WebKit's page process holds 32 MB with Home on screen, against
-117–145 MB in the Mac app. The simulator's WebKit isn't a real iPad's, but it's a clue for the
-Home memory item in TODOS: the Mac's number may be the Mac's WebKit, not the page.
+**Memory.** Python, the engine and the shell take 66 MiB, well inside the budget. WebKit's page
+process holds 122 MiB with Home on screen, close to the Mac app's 117–145 MB, so the cost is
+the Home page itself, on both. The simulator's 32 MB for that process was misleading: don't
+judge memory there.
 
 ## What Spike B found
 
-1. **Risk 1 and risk 2 in the design hold up, on the simulator.** `pydantic-core` builds for
+1. **Risk 1 and risk 2 in the design hold up, on a real iPad.** `pydantic-core` builds for
    both iOS targets, and CPython 3.15 starts inside Tauri on iPadOS with the same PEP 741
    settings as the Mac, plus two of Python's own iOS ones (UTF-8 mode, output to the system
    log). The engine needed no change for iOS either.
@@ -209,20 +227,26 @@ Home memory item in TODOS: the Mac's number may be the Mac's WebKit, not the pag
    app must never offer (App Review 2.5.2). UI copy for Phase 3, from a fact the engine
    reports (which device this is).
 7. **Writes are refused from the app's origin**, as on the Mac (engine change 3).
-8. **iOS never quits the app.** It suspends it and later kills it, so the engine's shutdown
+8. **A real iPad needed four steps from its owner:** Developer Mode on (and a restart), the
+   Apple ID in Xcode, trusting the developer profile in Settings, and an unlocked screen
+   (iOS won't launch an app on a locked iPad, so auto-lock stopped the first timing run). A
+   free Personal Team signed the app and all 57 frameworks with one identity, and that's
+   enough to run it for 7 days.
+9. **iOS never quits the app.** It suspends it and later kills it, so the engine's shutdown
    never runs. Eight Demo folders were left in the app's own `tmp/` (iOS empties it by
    itself). The real app must treat every stop as a kill, which SQLite's write-ahead log
    already survives, and save anything else when the app leaves the front.
-9. **What just worked:** Tauri's `blitzave://` scheme on WKWebView for iOS; the window
+10. **The app icon is BlitZave's mark** (`docs/assets/mark.svg`), squared for an app icon in
+    `icons/app-icon.svg`. `tauri icon` draws every size from it, but leaves an alpha channel on
+    the iOS ones, which the App Store refuses; Pillow flattened them here. The real build
+    should do that step itself.
+11. **What just worked:** Tauri's `blitzave://` scheme on WKWebView for iOS; the window
    created in `setup`; Python's `utils.sh` turning each `.so` into a signed framework; the
    `.fwork` loader finding `pydantic-core`; Demo's temporary folder in the app's own
    container; `sqlite3` from Python's iOS build.
 
 ## Not tried here
 
-- **A real iPad.** It needs your iPad, plugged in and trusted, and your Apple ID signed into
-  Xcode (Settings, Accounts). A free one can run a test build on your own iPad for a week.
-  Then pick the iPad in Xcode and Run. That gives the device numbers for start-up and memory.
 - Live and the real keychain (the spikes only open Demo), links out of the app (they go
   nowhere), menus, file dialogs, updates, sleep and wake, rotation and split view on the iPad,
   and Windows and Linux.

@@ -117,4 +117,22 @@ fn answer(request: Request<Vec<u8>>) -> Response<Vec<u8>> {
 pub(crate) fn log(what: &str) {
     let ms = LAUNCHED.get().map_or(0, |t| t.elapsed().as_millis());
     eprintln!("[{ms:>5} ms] {what}");
+    // On an iPad, a release build's stderr reaches no log. So the spike's
+    // timings also go to tmp/spike-timings.log in the app's own container,
+    // with the device's clock (devicectl copies the file out).
+    #[cfg(target_os = "ios")]
+    {
+        use std::io::Write;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+        let file = std::env::temp_dir().join("spike-timings.log");
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(file)
+        {
+            let _ = writeln!(file, "{:.3} [{ms:>5} ms] {what}", now.as_secs_f64());
+        }
+    }
 }
