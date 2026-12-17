@@ -1,4 +1,6 @@
+import ipaddress
 import os
+import socket
 import tempfile
 
 # No test may touch the real ~/BlitZave. Ever. Set before any test module
@@ -36,3 +38,52 @@ def profile_as_it_was(monkeypatch):
     monkeypatch.setenv("BLITZAVE_HOME", os.environ["BLITZAVE_HOME"])
     for name in ("PROFILE", "LIVE", "DEMO"):
         monkeypatch.setattr(jobs, name, getattr(jobs, name))
+
+
+def _is_this_machine(host) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def only_this_machine(monkeypatch):
+    """Tests may only reach this machine. (A test once sent a real request to
+    api.anthropic.com.) The error is an AssertionError, not an OSError, so code
+    that treats network errors as "offline" can't hide it. This guards this
+    process only: a subprocess, like the Demo test's `blitzave --demo`, is not
+    covered."""
+    real_connect = socket.socket.connect
+    real_connect_ex = socket.socket.connect_ex
+    real_getaddrinfo = socket.getaddrinfo
+
+    def refuse(host, port):
+        raise AssertionError(
+            f"A test tried to reach {host}:{port}. Tests may only connect to this machine."
+        )
+
+    def check(sock, address):
+        # AF_UNIX addresses are paths, not (host, port) tuples.
+        internet_family = sock.family in (socket.AF_INET, socket.AF_INET6)
+        if internet_family and not _is_this_machine(address[0]):
+            refuse(address[0], address[1])
+
+    def connect(self, address):
+        check(self, address)
+        return real_connect(self, address)
+
+    def connect_ex(self, address):
+        check(self, address)
+        return real_connect_ex(self, address)
+
+    def getaddrinfo(host, port, *args, **kwargs):
+        if host is not None and not _is_this_machine(host):
+            refuse(host, port)
+        return real_getaddrinfo(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
