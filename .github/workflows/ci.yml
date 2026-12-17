@@ -12,6 +12,10 @@ jobs:
   test:
     name: Lint and test
     runs-on: ubuntu-latest
+    # Takes about 1.5 minutes. Each timeout here is about 2-3x the slowest
+    # recent run (queue time doesn't count), so a hung job ends in minutes
+    # instead of GitHub's default six hours.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3 # exact pin: setup-uv stopped publishing @vN tags in v8
@@ -59,6 +63,8 @@ jobs:
         # Linux too, so a failure says whether it's the OS or the Python.
         os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
+    # Windows is the slow one: 6 to 16 minutes. Linux and macOS take about 1.5.
+    timeout-minutes: 40
     env:
       UV_PYTHON: "3.15" # over .python-version, which says 3.12
     steps:
@@ -86,6 +92,9 @@ jobs:
           - os: windows-latest
             keyring: ""
     runs-on: ${{ matrix.os }}
+    # Under a minute when it works. A hung macOS runner has sat for 15 to 20
+    # minutes before being cancelled, so 10 ends it sooner.
+    timeout-minutes: 10
     defaults:
       run:
         shell: bash
@@ -120,3 +129,19 @@ jobs:
         if: failure()
         run: |
           cat "$RUNNER_TEMP/blitzave.log" || echo "No server log; it never started."
+
+  passed:
+    name: Everything passed
+    # The one check `main` requires, so the list of jobs above can change
+    # without touching the branch rules. It runs even when a job failed.
+    if: always()
+    needs: [test, engine, install]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Stop if any job above did not succeed
+        # Skipped and cancelled count as failures: GitHub treats a skipped
+        # required check as passing, and macOS runners are often cancelled
+        # for capacity, which must not let a change merge untested.
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
