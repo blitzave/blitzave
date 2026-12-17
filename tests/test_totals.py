@@ -4,7 +4,8 @@ endpoints the Totals view reads."""
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.refine.totals import set_aside_by_account, total_row, with_bars
 from blitzave.sources.base import AccountRow, TxRow
 from blitzave.store import db, ingest, transfers, users

@@ -5,7 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave import jobs
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.sources import github
 from blitzave.store import db, users
 

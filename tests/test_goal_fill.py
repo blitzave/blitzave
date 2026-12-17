@@ -4,7 +4,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.refine.goals import fill, savings_by_account
 from blitzave.sources.base import AccountRow, BalanceRow
 from blitzave.store import db, ingest, users

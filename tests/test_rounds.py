@@ -6,7 +6,8 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.refine.rounds import category_rounds, round_label, round_of
 from blitzave.sources.base import AccountRow, TxRow
 from blitzave.store import db, ingest, users

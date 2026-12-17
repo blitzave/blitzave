@@ -1,5 +1,7 @@
 import json
 import socket
+import subprocess
+import sys
 import webbrowser
 from pathlib import Path
 
@@ -9,7 +11,8 @@ import uvicorn
 from fastapi.testclient import TestClient
 
 import blitzave
-from blitzave.__main__ import URL, WEB_DIR, BrowserOpeningServer, create_app
+from blitzave.__main__ import URL, BrowserOpeningServer
+from blitzave.api.app import WEB_DIR, create_app
 
 VALID_TOKEN = "aHR0cHM6Ly9icmlkZ2Uuc2ltcGxlZmluLm9yZy9jbGFpbS9hYmM="  # base64 claim url
 FIXTURE = json.loads(
@@ -46,6 +49,14 @@ def test_ui_lives_inside_the_package_so_uv_tool_install_ships_it():
     # copy starts with no UI at all, because create_app() skips a missing dir.
     assert WEB_DIR.parent == Path(blitzave.__file__).resolve().parent
     assert (WEB_DIR / "index.html").is_file()
+
+
+def test_the_api_loads_no_web_server():
+    # The app answers its pages with no web server (DESIGN-app.md, engine
+    # change 1), so api/app.py must not bring uvicorn in. Checked in a new
+    # Python: this one has it already, from __main__.
+    code = "import sys, blitzave.api.app; sys.exit('uvicorn' in sys.modules)"
+    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_browser_tab_opens_only_once_the_server_accepts_connections(monkeypatch):
