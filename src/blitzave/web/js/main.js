@@ -252,6 +252,47 @@ function showToast(message, kind = "default") {
   }, 3400);
 }
 
+// A sync can already be running when the page opens (the engine starts one at
+// startup, behind Home), or when Sync is pressed (409). Either way: show the
+// spinner, check the profile until the engine says it's done, then take the
+// new "last synced" and redraw the page on screen. The router redraws on
+// hashchange, so that's the way to ask it to. Not if anything was typed in the
+// meantime: a redraw would throw away a half-filled form, and the new numbers
+// show on the next page opened anyway.
+let waitingForSync = false;
+
+async function waitForSync() {
+  if (waitingForSync) return;
+  waitingForSync = true;
+  syncBtn.disabled = true;
+  syncBtn.classList.add("is-syncing");
+  let typed = false;
+  const noteTyping = () => (typed = true);
+  document.addEventListener("input", noteTyping);
+  try {
+    for (;;) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      let profile;
+      try {
+        profile = await api.profile();
+      } catch {
+        continue; // the engine is busy or briefly away; ask again
+      }
+      if (!profile.syncing) {
+        window.__bz.lastSyncedAt = profile.last_synced_at ?? null;
+        if (!typed) window.dispatchEvent(new HashChangeEvent("hashchange"));
+        return;
+      }
+    }
+  } finally {
+    document.removeEventListener("input", noteTyping);
+    waitingForSync = false;
+    syncBtn.disabled = window.__bz.syncs === false;
+    syncBtn.classList.remove("is-syncing");
+    refreshSyncHint();
+  }
+}
+
 async function handleSync() {
   if (!syncBtn || syncBtn.disabled || window.__bz.syncs === false) return;
 
@@ -262,11 +303,17 @@ async function handleSync() {
     window.__bz.lastSyncedAt = result.last_synced_at;
     showToast("Synced.");
   } catch (err) {
+    if (err.status === 409) {
+      waitForSync(); // one is already running: wait for it, no error
+      return;
+    }
     showToast(err.detail || "Couldn't sync right now. Try again in a moment.", "danger");
   } finally {
-    syncBtn.disabled = window.__bz.syncs === false;
-    syncBtn.classList.remove("is-syncing");
-    refreshSyncHint();
+    if (!waitingForSync) {
+      syncBtn.disabled = window.__bz.syncs === false;
+      syncBtn.classList.remove("is-syncing");
+      refreshSyncHint();
+    }
   }
 }
 
@@ -460,6 +507,7 @@ async function boot() {
     connected = Boolean(connect.connected);
     demo = profile.name === "demo";
     showProfile(profile, connect);
+    if (profile.syncing) waitForSync();
   } catch {
     connected = false; // backend unreachable reads the same as "not connected yet"
   }

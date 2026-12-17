@@ -7,6 +7,7 @@ host.py will answer the app's requests with it directly (DESIGN-app.md,
 engine change 1)."""
 
 import logging
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
@@ -110,6 +111,22 @@ class RevalidatingStaticFiles(StaticFiles):
         return response
 
 
+def _startup_sync() -> None:
+    try:
+        jobs.sync()
+    except jobs.SyncError as e:
+        logger.info("startup sync skipped: %s", e)
+    except Exception:
+        # A bug in sync must not keep the app from opening on what it has.
+        logger.exception("startup sync failed")
+
+
+def _sync_behind_home() -> None:
+    """Starts the startup sync on its own thread and returns at once. Tests
+    that want it finished before the app opens swap this for _startup_sync."""
+    threading.Thread(target=_startup_sync, name="startup-sync", daemon=True).start()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     conn = db.connect()
@@ -119,17 +136,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         conn.close()
 
     # "The ally shows up when you open it" — sync on startup so there's
-    # something to see with no button to press. A failed/skipped sync must
-    # never take the API down (AGENTS.md: "the API reports an honest 'last
-    # synced'"), so this only logs. It only ever syncs Live: a saved token
-    # always opens Live, and Demo has no bank.
-    try:
-        jobs.sync()
-    except jobs.SyncError as e:
-        logger.info("startup sync skipped: %s", e)
-    except Exception:
-        # A bug in sync must not keep the app from opening on what it has.
-        logger.exception("startup sync failed")
+    # something to see with no button to press. Behind Home, on its own
+    # thread: Home must never wait on the bank (the app's launch budget is
+    # 1.5 s; SimpleFIN can take many seconds), so it opens on what's stored
+    # and /api/profile says "syncing" until this ends. A failed/skipped sync
+    # must never take the API down (AGENTS.md: "the API reports an honest
+    # 'last synced'"), so this only logs. It only ever syncs Live: a saved
+    # token always opens Live, and Demo has no bank. A daemon thread is fine
+    # at exit: SQLite rolls back a write that wasn't finished.
+    if jobs.PROFILE.source is not None:
+        _sync_behind_home()
 
     # Opt-in and at most once a day (see jobs.check_for_update). Offline or
     # no release yet just means there's nothing new to show. Never in Demo:

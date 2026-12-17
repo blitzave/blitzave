@@ -29,6 +29,8 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Changed
 
+- **Home opens right away.** The bank catches up behind it: the Sync button spins while
+  it works, and the page refreshes itself when it's done.
 - **The soft blue and teal glow behind every page is gone.** It took more memory than the
   rest of a page put together, and the coming app has to stay light.
 

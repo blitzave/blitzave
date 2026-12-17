@@ -117,7 +117,7 @@ flowchart TB
 | `assistant.py` | Goose (see [Goose](#goose)): the plan grammar, the planner prompt with one repair, the Show, Change and Summarize lanes, previews held in memory with Apply and Undo, `fill()` for a model's wording, and the model settings. |
 | `backup.py` | Copies the database before a migration and keeps the last three copies. |
 | `traces.py` | Goose's dev-mode trace: a `Turn` notes each model call in memory (prompt, raw reply, seconds, the server's usage, the engine's verdict), and `write()` appends it to `traces/` when `BLITZAVE_DEV=1`. Nothing is written otherwise. |
-| `api/app.py` | `create_app()`: the FastAPI app and its page rules. It refuses any `Host` but `127.0.0.1` or `localhost` and any write from another page, sets the security headers, mounts `web/` at `/` (and `dev/` at `/dev` when it exists), and runs the startup sync. It loads no web server, so the app can use it as well as the CLI. |
+| `api/app.py` | `create_app()`: the FastAPI app and its page rules. It refuses any `Host` but `127.0.0.1` or `localhost` and any write from another page, sets the security headers, mounts `web/` at `/` (and `dev/` at `/dev` when it exists), and starts the startup sync on its own thread. It loads no web server, so the app can use it as well as the CLI. |
 | `api/routes.py` | Every `/api/*` endpoint and its Pydantic request models. Maps store errors to 404, 409 and 422. |
 | `api/money.py` | `parse_amount()` (text → integer cents) and `format_cents()` (cents → "$1,200.00"). The only money conversions. |
 | `sources/base.py` | Normalized row types: `AccountRow`, `TxRow`, `BalanceRow`, `Fetched` (which also carries the cleaned `errors` SimpleFIN sent). |
@@ -184,7 +184,11 @@ sequenceDiagram
   CLI->>DB: connect()
   DB->>DB: pending migrations? copy the file to backups/, then migrate
   DB->>DB: set_authorizer(deny_schema_changes)
-  CLI->>Jobs: sync()
+  CLI->>Jobs: start sync on its own thread (Live only)
+  Note over CLI,Jobs: startup doesn't wait for it
+  CLI->>Jobs: check_for_update() (only if turned on, at most daily)
+  CLI->>CLI: bind 127.0.0.1:8742
+  CLI->>Browser: open http://127.0.0.1:8742
   alt connected (access URL in keychain)
     Jobs->>SF: fetch accounts, balances, transactions since the watermark
     SF-->>Jobs: normalized rows
@@ -192,13 +196,19 @@ sequenceDiagram
   else not connected yet
     Jobs-->>CLI: skipped (logged, never fatal)
   end
-  CLI->>Jobs: check_for_update() (only if turned on, at most daily)
-  CLI->>CLI: bind 127.0.0.1:8742
-  CLI->>Browser: open http://127.0.0.1:8742
 ```
 
-The sync runs before the page opens, so whatever matters is already waiting when you
-open it. A failed or skipped sync only logs; the API still starts.
+Home opens at once, on what's stored; the sync runs behind it. The startup sync is on a
+daemon thread (Live only; Demo has no bank), so Home never waits on the bank: the app's
+launch budget is 1.5 s and SimpleFIN can take many seconds. While it runs,
+`GET /api/profile` says `"syncing": true`; the page checks it every 1.5 s and redraws
+when it's false. One sync runs at a time: a lock in `jobs.py`, taken without waiting, so
+`POST /api/sync` and `POST /api/sync/month` get a 409 ("A sync is already running.")
+instead of queueing. A sync fetches before it writes, and each write commits at once, so
+saving a category during one never waits on it. A sync reads the profile once, so
+opening Demo while it runs can't send Live's rows to Demo. A failed or skipped sync only
+logs; the API still starts. A daemon thread is fine at exit: SQLite rolls back a write
+that wasn't finished.
 
 ## The sync pipeline
 

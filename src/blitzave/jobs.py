@@ -1,5 +1,6 @@
 import logging
 import os
+import threading
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
@@ -74,12 +75,28 @@ class SyncError(Exception):
     """Syncing failed for a reason the user can fix (not connected, revoked access, ...)."""
 
 
+class SyncRunning(Exception):
+    """A sync is already running. Not a SyncError: nothing the user can fix,
+    only wait; the API answers 409 rather than 400."""
+
+
 class UpdateCheckError(Exception):
     """The opt-in update check couldn't get an answer from GitHub."""
 
 
 class DemoOnlyError(Exception):
     """`blitzave --demo` was asked to become the real setup; it never does."""
+
+
+# One sync at a time. The startup sync runs behind Home on its own thread, so
+# it and the Sync button (or sync_month) could overlap; two syncs would fetch
+# and write the same rows. Taken without waiting: the second one is refused
+# (SyncRunning), not queued.
+_sync_lock = threading.Lock()
+
+
+def is_syncing() -> bool:
+    return _sync_lock.locked()
 
 
 def simplefin_connected() -> bool:
@@ -256,8 +273,8 @@ def _match_pairs(conn, user_id: int, fetched: Fetched) -> dict:
     }
 
 
-def _fetch(since: date, until: date | None = None) -> Fetched:
-    source = PROFILE.source
+def _fetch(profile: Profile, since: date, until: date | None = None) -> Fetched:
+    source = profile.source
     if source is None:
         raise SyncError("The demo has no bank to sync.")
     if not source.is_connected():
@@ -354,12 +371,27 @@ def sync() -> dict:
     """Run the pipeline steps that exist so far: ingest, match_transfers,
     categorize. detect joins when the detectors are built (see AGENTS.md
     "Refinement: the sync pipeline")."""
-    conn = db.connect()
+    if not _sync_lock.acquire(blocking=False):
+        raise SyncRunning("A sync is already running.")
+    try:
+        return _sync()
+    finally:
+        _sync_lock.release()
+
+
+def _sync() -> dict:
+    # The profile and its database are read once: if the user opens Demo while
+    # this runs, the rest of the sync still talks to Live's bank and writes
+    # Live's database (db.connect() with no path would read BLITZAVE_HOME
+    # again, which open_profile has moved).
+    profile = PROFILE
+    path = db.db_path()
+    conn = db.connect(path)
     try:
         user_id = users.get_or_create_user(conn)
         today = date.today()
         since = usual_since = _sync_since(conn, today)
-        fetched = usual = _fetch(since)
+        fetched = usual = _fetch(profile, since)
         stored = ingest.simplefin_accounts(conn)
         returned = {row.external_id for row in fetched.accounts}
 
@@ -367,7 +399,9 @@ def sync() -> dict:
         # new one (same type and last four, so the same display_name) arrives.
         # Decided on this usual fetch, the one every sync makes: a note on the
         # wider one below could be about the wider request, not a connection.
-        removed = _remove_missing_accounts(conn, stored, returned, fetched.errors)
+        removed = _remove_missing_accounts(
+            conn, stored, returned, fetched.errors, path.parent / "backups"
+        )
 
         # A new account (a bank added, or reconnected under new ids) gets the
         # same history a first-ever sync would, not just the days since the
@@ -375,7 +409,7 @@ def sync() -> dict:
         first_window = today - timedelta(days=INITIAL_LOOKBACK_DAYS)
         if returned - stored.keys() and since > first_window:
             since = first_window
-            fetched = _fetch(since)
+            fetched = _fetch(profile, since)
 
         result = _ingest(conn, user_id, fetched)
         _record_sync_health(conn, user_id, usual, today)  # the fetch removals use
@@ -426,7 +460,7 @@ def remove_account(external_id: str) -> None:
 
 
 def _remove_missing_accounts(
-    conn, stored: dict[str, int], returned: set[str], errors: list[str]
+    conn, stored: dict[str, int], returned: set[str], errors: list[str], backups_dir: Path
 ) -> int:
     """Delete stored accounts SimpleFIN no longer returns (maintainer call,
     2026-11-30: a connection removed or redone in SimpleFIN means that
@@ -446,7 +480,7 @@ def _remove_missing_accounts(
         logger.info("account id=%s is missing from SimpleFIN but holds goals; kept", aid)
     if not to_remove:
         return 0
-    backup.snapshot_before_removal(conn, db.home_dir() / "backups")
+    backup.snapshot_before_removal(conn, backups_dir)
     for aid in to_remove:
         ingest.remove_account(conn, aid)
     logger.info("removed %s account(s) SimpleFIN no longer returns", len(to_remove))
@@ -458,15 +492,26 @@ def sync_month(year: int, month: int) -> dict:
     repeat, since ingest is idempotent. Leaves the watermark alone: it marks
     how far the recent sync has reached, and an old month says nothing about
     that."""
+    if not _sync_lock.acquire(blocking=False):
+        raise SyncRunning("A sync is already running.")
+    try:
+        return _sync_month(year, month)
+    finally:
+        _sync_lock.release()
+
+
+def _sync_month(year: int, month: int) -> dict:
+    profile = PROFILE  # once, with its database, as in _sync
+    path = db.db_path()
     first_day = date(year, month, 1)
     next_first_day = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
 
-    fetched = _fetch(first_day, next_first_day)
+    fetched = _fetch(profile, first_day, next_first_day)
     # One month's answer carries today's balance, but not every row since the
     # last sync, so the balance check (TODOS.md P0.11) would see a gap that
     # isn't there. The next sync records today's balance.
     fetched = replace(fetched, balances=[])
-    conn = db.connect()
+    conn = db.connect(path)
     try:
         user_id = users.get_or_create_user(conn)
         result = _ingest(conn, user_id, fetched)

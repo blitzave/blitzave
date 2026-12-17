@@ -438,6 +438,7 @@ def _profile_status() -> dict:
         "live_available": jobs.live_has_data(),  # can the switch open Live
         "syncs": jobs.PROFILE.source is not None,  # Demo has no bank: no Sync button
         "last_synced_at": last_synced_at,  # unix seconds of the last full sync, or None
+        "syncing": jobs.is_syncing(),  # a sync is running now (the startup one, say)
     }
 
 
@@ -464,6 +465,8 @@ def choose_profile(choice: ProfileChoice) -> dict:
 def sync() -> dict:
     try:
         result = jobs.sync()
+    except jobs.SyncRunning as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except jobs.SyncError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     conn = db.connect()
@@ -478,6 +481,8 @@ def sync_month(body: SyncMonthRequest) -> dict:
     year, month = (int(part) for part in body.month.split("-"))
     try:
         return jobs.sync_month(year, month)
+    except jobs.SyncRunning as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except jobs.SyncError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
