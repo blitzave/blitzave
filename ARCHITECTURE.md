@@ -111,7 +111,7 @@ flowchart TB
 | File | Job |
 |---|---|
 | `__main__.py` | The `blitzave` command. Serves `api/app.py` with uvicorn on `127.0.0.1:8742` and opens the browser. `jobs.start()` picks the profile first: Live when there's a token or a database, Demo on a fresh install. `--demo` is Demo alone, on `8791`, deleted on exit. |
-| `host.py` | The engine inside the app, with no server and no port. `start(folder)` opens a data folder the way `blitzave` opens `~/BlitZave` (private files, the keychain or its file, Live or Demo, the startup sync); `handle()` answers one `blitzave://` request by calling `api/app.py`'s app directly, on one event loop of its own; `stop()` runs the shutdown. Loads no web server. |
+| `host.py` | The engine inside the app, with no server and no port. `start(folder, service, *, keychain_in_folder=False)` opens a data folder the way `blitzave` opens `~/BlitZave` (private files, secrets filed under `service`, the app's own ID, in the keychain or a file, or only in the folder's file with `keychain_in_folder`; Live or Demo; the startup sync); a second start is refused and a failed one leaves nothing running; `handle()` answers one `blitzave://` request by calling `api/app.py`'s app directly, on one event loop of its own; `stop()` runs the shutdown. Loads no web server. |
 | `jobs.py` | The sync pipeline (`sync`, `sync_month`), category-rule application, pair matching, and the opt-in daily update check. Profiles: `Profile` is a name, a data folder and a bank. `LIVE` is `~/BlitZave` with SimpleFIN; `DEMO` is `~/BlitZave/demo` with no bank, so it never syncs. `PROFILE` is the one showing; `open_profile` points `BLITZAVE_HOME` at it, and opening Demo starts it over (`start_demo_over`). Connecting a bank or importing opens Live; nothing else is deleted. `shared_folder()` is where the settings both share are kept. |
 | `demo.py` | The Demo profile's made-up household (`build()`), taught through the API in-process (`set_up()`, its own small app, so no startup sync). `start_throwaway()` is `--demo`: a temporary folder and a keychain held in memory (`MemoryKeyring`). |
 | `assistant.py` | Goose (see [Goose](#goose)): the plan grammar, the planner prompt with one repair, the Show, Change and Summarize lanes, previews held in memory with Apply and Undo, `fill()` for a model's wording, and the model settings. |
@@ -573,8 +573,9 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
   127.0.0.1) would let any web page read and change the user's data. Only the name is
   checked, not the port. `tests/test_trusted_host.py`.
 - **Only our own page can write.** `same_origin_writes` in `api/app.py` refuses (403)
-  any non-GET request whose `Origin` isn't this server's own or the app's window
-  (`APP_ORIGINS`: `blitzave://localhost`, and `http://blitzave.localhost` on Windows),
+  any non-GET request whose `Origin` isn't this server's own, or, inside the app only,
+  the app's window (`APP_ORIGINS`: `blitzave://localhost`, and `http://blitzave.localhost`
+  on Windows; the CLI never accepts them),
   so a site the user visits can't make their browser change data (a blind
   `POST /api/sync`, say). No `Origin` means no browser page, so curl and the tests go
   through. Every answer but the API docs also carries a CSP (own files only, no
