@@ -58,6 +58,9 @@ It prints one line, exits 0 if everything passed and 1 if not (or after 20 s of 
 stops the engine, and deletes the folder. WebKit's own files for the identifier stay in
 `~/Library` (below).
 
+`tests_app/check.py` runs this on the installed `.dmg` with more checks (no open port, no
+loose files): see `tests_app/README.md`. CI runs it on every pull request.
+
 ## What the spike had that this drops
 
 Everything iOS (`gen/apple/`, `build-rust.sh`, iOS parts of `build.py` and `build.rs`,
