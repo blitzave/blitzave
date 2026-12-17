@@ -71,6 +71,11 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
 }
 
+# Money data: no browser or web view keeps a copy of an /api answer, errors
+# included. Pages and static files hold none, so they keep no-cache (below)
+# and revalidate.
+NO_STORE = "no-store"
+
 
 async def same_origin_writes(request: Request, call_next):
     """Cross-site writes: any website the user visits can make their browser
@@ -96,7 +101,19 @@ async def same_origin_writes(request: Request, call_next):
     response = await call_next(request)
     if request.url.path not in DOCS_PATHS:
         response.headers.update(SECURITY_HEADERS)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = NO_STORE
     return response
+
+
+async def answer_a_bug(request: Request, exc: Exception):
+    """A route that crashed. Starlette answers that outside the middleware
+    above, so the 500 gets its headers here. Starlette raises the error
+    again after this answer, so it's logged as before."""
+    headers = dict(SECURITY_HEADERS)
+    if request.url.path.startswith("/api/"):
+        headers["Cache-Control"] = NO_STORE
+    return PlainTextResponse("Internal Server Error", status_code=500, headers=headers)
 
 
 class RevalidatingStaticFiles(StaticFiles):
@@ -167,6 +184,7 @@ def create_app(in_app: bool = False) -> FastAPI:
     app = FastAPI(title="BlitZave", lifespan=lifespan)
     app.state.in_app = in_app
     app.middleware("http")(same_origin_writes)
+    app.add_exception_handler(Exception, answer_a_bug)
     # Added last, so it runs first and wraps everything below: the API,
     # /docs, /dev and the UI.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
