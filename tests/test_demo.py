@@ -20,7 +20,7 @@ import pytest
 from fastapi.testclient import TestClient
 from keyring.backend import KeyringBackend
 
-from blitzave import assistant, demo, jobs
+from blitzave import assistant, demo, jobs, keychain
 from blitzave.__main__ import app
 from blitzave.sources import models, simplefin
 from blitzave.sources.base import Fetched, TxRow
@@ -218,7 +218,7 @@ def test_connecting_from_demo_opens_live_and_keeps_demo(home, monkeypatch, fake_
     assert (home / "blitzave.db").exists()
     assert (home / "demo" / "blitzave.db").exists()  # nothing deleted
     # One keychain: the bank's access URL, and the key typed in Demo, both kept.
-    assert fake_keyring[(simplefin.KEYRING_SERVICE, simplefin.KEYRING_USERNAME)] == ACCESS_URL
+    assert fake_keyring[(keychain.SERVICE, simplefin.KEYRING_USERNAME)] == ACCESS_URL
     assert models.has_api_key()
 
 

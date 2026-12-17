@@ -32,6 +32,13 @@ FILE_NAME = "credentials.json"
 # saved, so asking finds nothing, and on macOS it raises no prompt.
 PROBE = ("blitzave", "keychain-check")
 
+# The name every secret is filed under: the bank's access URL and a model's
+# API key. The CLI's is "blitzave". The app keeps its own, under its app ID
+# (DESIGN-app.md, engine change 4), so the app and the CLI never see,
+# replace or delete each other's secrets. Read it when a secret is used,
+# never copy it at import, so a change to it holds everywhere.
+SERVICE = "blitzave"
+
 
 class FileKeyring(KeyringBackend):
     """Secrets in one JSON file that only the user can read:

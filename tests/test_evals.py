@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from blitzave import keychain
 from blitzave.sources import models
 
 spec = importlib.util.spec_from_file_location("evals_run", Path(__file__).parents[1] / "evals" / "run.py")
@@ -341,7 +342,7 @@ def fake_server(provider: str):
 @pytest.mark.parametrize("provider", sorted(models.ADAPTERS))
 def test_privacy_run_passes_a_model_that_sees_nothing_and_catches_the_control(provider, tmp_path, monkeypatch, fake_keyring):
     key = "sk-ant-test-privacy-0000"
-    fake_keyring[(models.KEYRING_SERVICE, models.KEYRING_USERNAME)] = key
+    fake_keyring[(keychain.SERVICE, models.KEYRING_USERNAME)] = key
     monkeypatch.setattr(run, "PRIVACY_RUNS", tmp_path)
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", fake_server(provider))  # the tap passes on to this
     data = {**PRIVACY, "case": [c for c in PRIVACY["case"] if c["group"] != "planner"][:6]}

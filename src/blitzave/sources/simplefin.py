@@ -8,10 +8,10 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 import keyring
 
+from blitzave import keychain
 from blitzave.api.money import parse_amount
 from blitzave.sources.base import AccountRow, BalanceRow, Fetched, TxRow
 
-KEYRING_SERVICE = "blitzave"
 KEYRING_USERNAME = "simplefin_access_url"
 
 # Satisfies sources.base.Source's shape (name + fetch(since)) by convention —
@@ -114,11 +114,11 @@ def access_url_hash(access_url: str) -> str:
 
 
 def store_access_url(access_url: str) -> None:
-    keyring.set_password(KEYRING_SERVICE, KEYRING_USERNAME, access_url)
+    keyring.set_password(keychain.SERVICE, KEYRING_USERNAME, access_url)
 
 
 def load_access_url() -> str | None:
-    return keyring.get_password(KEYRING_SERVICE, KEYRING_USERNAME)
+    return keyring.get_password(keychain.SERVICE, KEYRING_USERNAME)
 
 
 def is_connected() -> bool:
