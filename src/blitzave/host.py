@@ -107,7 +107,7 @@ def start(folder: Path, service: str, *, keychain_in_folder: bool = False) -> No
         raise RuntimeError("the engine is already started")
     database = folder / "blitzave.db"
     if database.exists():
-        newest = max(int(m.name.split("_", 1)[0]) for m in db.MIGRATIONS_DIR.glob("*.sql"))
+        newest = db.newest_version()
         if (found := _data_version(database)) > newest:
             raise NewerData(found, newest)
     os.umask(0o077)  # before the copy below, so it is private too
