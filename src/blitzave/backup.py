@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 
@@ -52,3 +53,43 @@ def prune(backups_dir: Path, keep: int = KEEP, pattern: str = "blitzave-v*.db") 
     snapshots = sorted(backups_dir.glob(pattern))
     for old in snapshots[:-keep]:
         old.unlink()
+
+
+def safety_copy_before_version(database: Path, version: str, backups_dir: Path) -> Path | None:
+    """The app's copy of the data from before a new version of BlitZave first
+    opens it, so an update that goes wrong never costs the only copy
+    (DESIGN-app.md, engine change 8). Returns the copy, or None when this
+    version already made one.
+
+    "Opened before" is just that the copy exists. The copy is written under a
+    temporary name and renamed once it's whole, so a half-written one never
+    counts. It's read with a plain connection that doesn't migrate, so it's the
+    data exactly as the older version left it, anything in a leftover -wal
+    included. If it fails, nothing is left behind and the error goes up: the
+    new version must not open data it couldn't copy.
+
+    Keeps the last three, ordered by when each was made, not by name: version
+    strings don't sort as text ("0.10.0" < "0.9.0"). The one just made is never
+    pruned. The CLI's snapshots are other files and are left alone."""
+    target = backups_dir / f"blitzave-before-{version}.db"
+    if target.exists():
+        return None
+    backups_dir.mkdir(mode=0o700, exist_ok=True)
+    temporary = target.with_name(target.name + ".tmp")
+    temporary.unlink(missing_ok=True)  # left by a crash during an earlier try
+    try:
+        with (
+            closing(sqlite3.connect(database)) as source,
+            closing(sqlite3.connect(temporary)) as copy,
+        ):
+            source.backup(copy)
+        temporary.rename(target)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+    # This copy stays, with the newest KEEP - 1 made before it.
+    older = [p for p in backups_dir.glob("blitzave-before-*.db") if p != target]
+    older.sort(key=lambda p: p.stat().st_mtime_ns)  # oldest first
+    for old in older[: max(0, len(older) - (KEEP - 1))]:
+        old.unlink()
+    return target

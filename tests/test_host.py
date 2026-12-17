@@ -311,3 +311,166 @@ def test_data_at_this_engines_own_version_opens_normally(tmp_path, monkeypatch):
 def test_a_folder_with_no_database_is_a_first_run(tmp_path):
     host.start(tmp_path / "not-made-yet", SERVICE)
     assert ask("GET", "/api/health")[0] == 200
+
+
+# The app's safety copy before a new version first opens the data
+# (DESIGN-app.md, engine change 8).
+
+UPGRADES = Path(__file__).parent / "upgrades"
+
+
+def as_version(monkeypatch, version):
+    monkeypatch.setattr(host.metadata, "version", lambda name: version)
+
+
+def old_database(folder, release="v0.1.0"):
+    """A database as that release left it, in `folder`."""
+    folder.mkdir(exist_ok=True)
+    old = sqlite3.connect(folder / "blitzave.db")
+    old.executescript((UPGRADES / f"{release}.sql").read_text())
+    old.close()
+    return folder / "blitzave.db"
+
+
+def facts(database):
+    conn = sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True)
+    try:
+        tables = [
+            r[0]
+            for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY 1")
+            if not r[0].startswith("sqlite_")
+        ]
+        return conn.execute("PRAGMA user_version").fetchone()[0], {
+            t: conn.execute(f"SELECT * FROM {t} ORDER BY 1").fetchall() for t in tables
+        }
+    finally:
+        conn.close()
+
+
+def copies(folder):
+    return sorted(p.name for p in (folder / "backups").glob("blitzave-before-*"))
+
+
+def test_an_older_database_is_copied_as_it_was_before_it_is_migrated(tmp_path, monkeypatch):
+    as_version(monkeypatch, "1.0.0")
+    database = old_database(tmp_path)
+    before = facts(database)
+    host.start(tmp_path, SERVICE)
+    copy = tmp_path / "backups" / "blitzave-before-1.0.0.db"
+    assert facts(copy) == before
+    assert facts(database)[0] > before[0]  # and the live one moved on
+
+
+def test_a_copy_includes_what_a_leftover_wal_holds(tmp_path, monkeypatch):
+    as_version(monkeypatch, "1.0.0")
+    database = old_database(tmp_path)
+    conn = sqlite3.connect(database)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA wal_autocheckpoint=0")
+    conn.execute("CREATE TABLE only_in_wal (x)")
+    conn.execute("INSERT INTO only_in_wal VALUES (42)")
+    conn.commit()
+    keep_open = conn  # no checkpoint: the row is in the -wal alone
+    assert database.with_name("blitzave.db-wal").stat().st_size > 0
+    host.start(tmp_path, SERVICE)
+    keep_open.close()
+    copy = tmp_path / "backups" / "blitzave-before-1.0.0.db"
+    assert facts(copy)[1]["only_in_wal"] == [(42,)]
+
+
+def test_a_second_start_by_the_same_version_makes_no_new_copy(tmp_path, monkeypatch):
+    as_version(monkeypatch, "1.0.0")
+    old_database(tmp_path)
+    host.start(tmp_path, SERVICE)
+    copy = tmp_path / "backups" / "blitzave-before-1.0.0.db"
+    first = (copy.read_bytes(), copy.stat().st_mtime_ns)
+    host.stop()
+    host.start(tmp_path, SERVICE)
+    assert (copy.read_bytes(), copy.stat().st_mtime_ns) == first
+    assert copies(tmp_path) == ["blitzave-before-1.0.0.db"]
+
+
+def test_a_different_version_makes_another_copy(tmp_path, monkeypatch):
+    old_database(tmp_path)
+    as_version(monkeypatch, "1.0.0")
+    host.start(tmp_path, SERVICE)
+    host.stop()
+    as_version(monkeypatch, "1.1.0")
+    host.start(tmp_path, SERVICE)
+    assert copies(tmp_path) == ["blitzave-before-1.0.0.db", "blitzave-before-1.1.0.db"]
+    assert (
+        facts(tmp_path / "backups" / "blitzave-before-1.1.0.db")[0]
+        == facts(tmp_path / "blitzave.db")[0]
+    )  # the newer copy holds the layout the first version left
+
+
+def test_only_the_last_three_copies_are_kept_in_the_order_they_were_made(tmp_path, monkeypatch):
+    old_database(tmp_path)
+    backups = tmp_path / "backups"
+    backups.mkdir()
+    snapshots = ["blitzave-v001-2026-01-01.db", "blitzave-removal-2026-01-01.db"]
+    for name in snapshots:
+        (backups / name).write_bytes(b"cli")
+    # As text 0.10.0 sorts before 0.9.0, so a prune by name goes wrong here.
+    for version in ["0.9.0", "0.10.0", "0.11.0", "0.12.0"]:
+        as_version(monkeypatch, version)
+        host.start(tmp_path, SERVICE)
+        host.stop()
+        assert (backups / f"blitzave-before-{version}.db").exists()  # the newest stays
+    assert copies(tmp_path) == [f"blitzave-before-0.{n}.0.db" for n in (10, 11, 12)]
+    for name in snapshots:
+        assert (backups / name).read_bytes() == b"cli"
+
+
+def test_a_failed_copy_means_the_data_is_not_opened(tmp_path, monkeypatch):
+    as_version(monkeypatch, "1.0.0")
+    database = old_database(tmp_path)
+    before = database.read_bytes()
+
+    def breaks(self, target):  # the copy is written whole, then can't be put in place
+        raise OSError("disk full")
+
+    rename = Path.rename
+    monkeypatch.setattr(Path, "rename", breaks)
+    with pytest.raises(OSError, match="disk full"):
+        host.start(tmp_path, SERVICE)
+    assert database.read_bytes() == before
+    assert not database.with_name("blitzave.db-wal").exists()
+    assert list((tmp_path / "backups").iterdir()) == []
+    with pytest.raises(RuntimeError):
+        host.handle("GET", "blitzave://localhost/api/home", [], b"")
+    monkeypatch.setattr(Path, "rename", rename)  # not undo(): it would also undo the fixture's
+    host.start(tmp_path, SERVICE)  # and it can be tried again
+    assert copies(tmp_path) == ["blitzave-before-1.0.0.db"]
+
+
+def test_a_backups_folder_that_cannot_be_written_means_the_data_is_not_opened(
+    tmp_path, monkeypatch
+):
+    as_version(monkeypatch, "1.0.0")
+    database = old_database(tmp_path)
+    before = database.read_bytes()
+    backups = tmp_path / "backups"
+    backups.mkdir()
+    backups.chmod(0o500)
+    try:
+        if os.access(backups, os.W_OK):
+            pytest.skip("this account can write anywhere")
+        with pytest.raises(sqlite3.OperationalError):
+            host.start(tmp_path, SERVICE)
+    finally:
+        backups.chmod(0o700)
+    assert database.read_bytes() == before
+    assert list(backups.iterdir()) == []
+    with pytest.raises(RuntimeError):
+        host.handle("GET", "blitzave://localhost/api/home", [], b"")
+
+
+def test_a_first_run_and_a_folder_with_only_demo_make_no_copy(tmp_path, monkeypatch):
+    as_version(monkeypatch, "1.0.0")
+    host.start(tmp_path, SERVICE)
+    assert not (tmp_path / "backups").exists()
+    host.stop()
+    assert (tmp_path / "demo").exists() and not (tmp_path / "blitzave.db").exists()
+    host.start(tmp_path, SERVICE)  # Demo again, now with its folder in place
+    assert not (tmp_path / "backups").exists()
