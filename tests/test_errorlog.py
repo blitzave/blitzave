@@ -5,6 +5,7 @@ type and frames, never its message (DESIGN-app.md, "Every file BlitZave makes").
 import logging
 import os
 import stat
+import sys
 
 import keyring
 import pytest
@@ -112,8 +113,10 @@ def test_no_logs_folder_until_the_first_warning_then_it_is_private(tmp_path):
     log.info("nothing yet")
     assert not (tmp_path / "logs").exists()
     log.warning("first")
-    assert stat.S_IMODE((tmp_path / "logs").stat().st_mode) == 0o700
-    assert stat.S_IMODE((tmp_path / "logs" / "blitzave.log").stat().st_mode) == 0o600
+    assert (tmp_path / "logs" / "blitzave.log").exists()
+    if sys.platform != "win32":  # Windows has no mode bits
+        assert stat.S_IMODE((tmp_path / "logs").stat().st_mode) == 0o700
+        assert stat.S_IMODE((tmp_path / "logs" / "blitzave.log").stat().st_mode) == 0o600
 
 
 def test_writing_far_past_the_cap_keeps_two_files_under_a_megabyte(tmp_path):
