@@ -539,12 +539,15 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/health` | Liveness. |
 | GET | `/connect` | Whether a SimpleFIN access URL is in the keychain, whether Demo is showing, and whether this run can connect (not `--demo`). |
 | POST | `/connect` | Exchanges a setup token for an access URL and stores it in the keychain. |
-| GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, whether it has a bank to sync, and `last_synced_at` (unix seconds of the last full sync, or null). |
+| GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, whether it has a bank to sync, `last_synced_at` (unix seconds of the last full sync, or null), and `in_app` (true only inside the app: the UI's one signal for showing Settings' "Your data"). |
 | PUT | `/profile` | Opens Live or Demo. Demo starts over; Live is 409 until there's a token or a database, and always in `--demo`. |
 | POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. |
 | POST | `/sync/month` | Re-fetches one calendar month. |
 | GET | `/updates` | What the update check last stored. Never goes online. Inside the app, `handled_by_app` is true and there's never a newer version: the app updates itself. |
 | PUT | `/updates` | Turns the daily update check on or off. 409 inside the app, where the check stays off. |
+| GET | `/data/backups` | The safety copies in `backups/`, newest first: `name`, `kind` (`version`, `layout`, `removal` or `restore`), `version` (for `version` copies), `made_at` (unix seconds) and `size_bytes`. Only those four file-name patterns. App only: 409 on the command line. |
+| POST | `/data/restore` | Replaces the data with a listed copy (`name`; anything else is 404). Today's data is kept first as `backups/blitzave-before-restore-<day>-<time>.db` (last three kept, never the copy being restored); the copy goes in through SQLite's backup API, then the normal open migrates it forward. 409 while a sync runs, for a damaged copy or one from a newer BlitZave (nothing changes), and on the command line. Answers with the profile. |
+| POST | `/data/delete-all` | Deletes the app's keychain entries (under its own service name, never the CLI's `blitzave`) and everything in the app's folder, then starts over at a first run (Demo). 409 while a sync runs, and on the command line. Answers with the profile. |
 | GET | `/accounts` | Accounts with `name` (the user's, or SimpleFIN's until there is one), `simplefin_name`, type, job and latest balance; `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null) and `note` (the line, when there's a problem); and `reconciliation` (null until a sync starts the check). |
 | PATCH | `/accounts/{id}` | Renames it (`name`; null goes back to SimpleFIN's), corrects its type and job, or both. 409 when the type or job can't change (it holds goals), and the name is then left as it was too. Returns the account in the same shape as `GET`. |
 | GET | `/categories` | Every category with its plan and goal fields. |
@@ -624,6 +627,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | `~/BlitZave/blitzave.db` | Everything: accounts, transactions, categories, goals, rules, pairs, balances. |
 | `~/BlitZave/backups/blitzave-vNNN-YYYY-MM-DD.db` | A copy taken before migrating from version NNN. The last three are kept. |
 | `~/BlitZave/traces/YYYY-MM-DD.jsonl` | Dev mode only (`BLITZAVE_DEV=1`): what each Goose question sent a model and got back. Safe to delete. |
+| `backups/blitzave-removal-YYYY-MM-DD.db`, `blitzave-before-<version>.db`, `blitzave-before-restore-<day>-<time>.db` | Before accounts are removed; before a new version of the app first opens the data; before a restore (app only). The last three of each kind are kept. The app lists and restores them (`your_data.py`). |
 | OS keychain, service `blitzave` | The SimpleFIN access URL, and a Claude API key if you add one for Goose. The app keeps its own, under its app ID, and never reads these. |
 | `~/BlitZave/credentials.json` | The same secrets, only on a machine with no keychain. 0600. Never exported or backed up. |
 

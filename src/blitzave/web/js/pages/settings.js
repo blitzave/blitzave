@@ -1,7 +1,9 @@
 // BlitZave — Settings (#/settings), one tap down from the profile row above
 // the sidebar footer. Two things for now: which profile is showing (Live,
 // your own money, or Demo, a made-up household that starts over each time
-// it opens), and the model Goose uses, which both profiles share.
+// it opens), and the model Goose uses, which both profiles share. Inside the
+// app only, a third card, "Your data": restore a safety copy, or delete
+// everything BlitZave keeps.
 //
 // Vibecoded (AGENTS.md "Two zones"): the engine decides what's allowed
 // (PUT /api/profile refuses Live until a bank is connected; PUT
@@ -10,7 +12,7 @@
 
 // Versioned import: profiles and the model list are newer than the api.js an
 // open tab may still hold (LESSONS.md 13).
-import * as api from "../api.js?v=profiles";
+import * as api from "../api.js?v=your-data";
 
 const OTHER = "__other";
 const OLLAMA_URL = "http://127.0.0.1:11434";
@@ -43,6 +45,7 @@ export async function render(root) {
   `;
   renderProfile(root.querySelector("[data-profile]"));
   renderGoose(root.querySelector("[data-goose]"));
+  renderYourData(root.querySelector(".settings-page"));
 }
 
 // ------------------------------- Profile -------------------------------
@@ -338,4 +341,156 @@ async function save(card, state, apiKey = null) {
   drawGoose(card, state);
   const status = card.querySelector(".settings-status");
   status.append(" Saved.");
+}
+
+// ------------------------------ Your data ------------------------------
+
+const COPY_LABELS = {
+  layout: "Before an update to how the data is stored",
+  removal: "Before transactions were removed",
+  restore: "Before a restore",
+};
+
+function copyLabel(copy) {
+  return copy.kind === "version" ? `Before BlitZave ${copy.version} opened it` : COPY_LABELS[copy.kind];
+}
+
+function when(seconds, withTime) {
+  const date = new Date(seconds * 1000);
+  const day = date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  return withTime
+    ? `${day}, ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`
+    : day;
+}
+
+// Only the app has these: the engine tells the page (profile.in_app), and
+// anywhere else the card isn't there at all.
+async function renderYourData(page) {
+  let copies;
+  try {
+    const profile = await api.profile();
+    if (!profile.in_app) return;
+    copies = await api.safetyCopies();
+  } catch {
+    return; // the other cards already say when BlitZave can't be reached
+  }
+  const card = document.createElement("section");
+  card.className = "card settings-card";
+  card.dataset.yourData = "";
+  card.setAttribute("aria-labelledby", "settings-data-title");
+  card.innerHTML = `
+    <h2 class="settings-card-title" id="settings-data-title">Your data</h2>
+    <p class="settings-hint">Everything BlitZave keeps is on this device.</p>
+    <h3 class="settings-subtitle">Safety copies</h3>
+    <div data-copies></div>
+    <h3 class="settings-subtitle">Delete all my data</h3>
+    <div data-delete></div>
+    <p class="field-error" data-error hidden></p>
+  `;
+  page.append(card);
+  drawCopies(card, copies);
+  drawDelete(card);
+}
+
+function showError(card, err) {
+  const error = card.querySelector("[data-error]");
+  error.textContent = err.detail || "Something went wrong. Nothing was changed.";
+  error.hidden = false;
+}
+
+function drawCopies(card, copies) {
+  const box = card.querySelector("[data-copies]");
+  if (!copies.length) {
+    box.innerHTML = `<p class="settings-hint">No safety copies yet. BlitZave makes one before each update.</p>`;
+    return;
+  }
+  box.innerHTML = `
+    <ul class="settings-copies">
+      ${copies
+        .map(
+          (copy, i) => `
+        <li class="settings-copy" data-index="${i}">
+          <div class="settings-copy-what">
+            <span class="settings-copy-label">${esc(copyLabel(copy))}</span>
+            <span class="settings-copy-when">${esc(when(copy.made_at, true))}</span>
+          </div>
+          <button type="button" class="btn btn-ghost" data-restore>Restore</button>
+        </li>`,
+        )
+        .join("")}
+    </ul>
+  `;
+  box.querySelectorAll("[data-restore]").forEach((button) => {
+    button.addEventListener("click", () => askRestore(card, copies, button.closest("li")));
+  });
+}
+
+function askRestore(card, copies, item) {
+  const copy = copies[Number(item.dataset.index)];
+  item.classList.add("is-asking");
+  item.innerHTML = `
+    <p class="settings-copy-ask">Go back to your data as it was on ${esc(when(copy.made_at, false))}?
+      What's here now is kept as a safety copy first.</p>
+    <div class="settings-actions">
+      <button type="button" class="btn btn-primary" data-yes>Restore</button>
+      <button type="button" class="btn btn-quiet" data-no>Cancel</button>
+    </div>
+  `;
+  item.querySelector("[data-no]").addEventListener("click", () => drawCopies(card, copies));
+  item.querySelector("[data-yes]").addEventListener("click", async () => {
+    item.querySelectorAll("button").forEach((button) => (button.disabled = true));
+    item.querySelector(".settings-copy-ask").textContent = "Restoring…";
+    try {
+      await api.restoreSafetyCopy(copy.name);
+    } catch (err) {
+      showError(card, err);
+      drawCopies(card, copies);
+      return;
+    }
+    // Every page's data just changed: start again, at Home.
+    window.location.hash = "#/home";
+    window.location.reload();
+  });
+}
+
+// Two steps. The button only opens the panel; Delete everything is the second.
+function drawDelete(card) {
+  const box = card.querySelector("[data-delete]");
+  box.innerHTML = `
+    <p class="settings-hint">Removes everything BlitZave keeps on this device.</p>
+    <div><button type="button" class="btn btn-ghost" data-delete-start>Delete all my data</button></div>
+  `;
+  box.querySelector("[data-delete-start]").addEventListener("click", () => {
+    card.querySelector("[data-error]").hidden = true;
+    box.innerHTML = `
+      <div class="settings-disclosure" data-delete-panel>
+        <p>This removes everything BlitZave keeps on this device: your transactions, categories,
+          goals and milestones, the safety copies, the bank connection and Goose's key. It can't be undone.</p>
+        <p>To connect your bank again, you'd paste a new SimpleFIN token. If you'd like to keep
+          your data, export it first.</p>
+        <div class="settings-actions">
+          <a class="btn btn-ghost" href="${api.exportUrl()}" download>Export your data</a>
+          <button type="button" class="btn btn-quiet" data-cancel>Cancel</button>
+          <button type="button" class="btn btn-primary" data-delete-all>Delete everything</button>
+        </div>
+      </div>
+    `;
+    box.querySelector("[data-cancel]").addEventListener("click", () => drawDelete(card));
+    box.querySelector("[data-delete-all]").addEventListener("click", async () => {
+      box.querySelectorAll("button").forEach((button) => (button.disabled = true));
+      box.querySelector("[data-delete-all]").textContent = "Deleting…";
+      try {
+        await api.deleteAllData();
+      } catch (err) {
+        showError(card, err);
+        drawDelete(card);
+        return;
+      }
+      // What the page remembered goes too; then the first screen, as a new install.
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.hash = "";
+      window.location.reload();
+    });
+  });
 }

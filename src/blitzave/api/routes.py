@@ -14,7 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-from blitzave import assistant, jobs
+from blitzave import assistant, jobs, your_data
 from blitzave.api.money import format_cents, parse_amount
 from blitzave.refine.budgets import monthly_budget
 from blitzave.refine.categorize import is_match, match_key
@@ -71,6 +71,10 @@ class ConnectRequest(BaseModel):
 
 class ProfileChoice(BaseModel):
     name: Literal["live", "demo"]
+
+
+class RestoreRequest(BaseModel):
+    name: str
 
 
 class UpdateCheckSetting(BaseModel):
@@ -425,7 +429,13 @@ def connect(request: ConnectRequest) -> dict[str, bool]:
     return {"connected": True}
 
 
-def _profile_status() -> dict:
+def _in_app(request: Request) -> bool:
+    # Set by create_app(). An app built from the routes alone (the Demo's
+    # set-up, the upgrade test) isn't the BlitZave app.
+    return getattr(request.app.state, "in_app", False)
+
+
+def _profile_status(request: Request) -> dict:
     # Reads the profile that's showing, so a fresh install's Demo never
     # creates Live's database.
     conn = db.connect()
@@ -439,16 +449,17 @@ def _profile_status() -> dict:
         "syncs": jobs.PROFILE.source is not None,  # Demo has no bank: no Sync button
         "last_synced_at": last_synced_at,  # unix seconds of the last full sync, or None
         "syncing": jobs.is_syncing(),  # a sync is running now (the startup one, say)
+        "in_app": _in_app(request),  # the UI shows "Your data" only inside the app
     }
 
 
 @router.get("/profile")
-def profile_status() -> dict:
-    return _profile_status()
+def profile_status(request: Request) -> dict:
+    return _profile_status(request)
 
 
 @router.put("/profile")
-def choose_profile(choice: ProfileChoice) -> dict:
+def choose_profile(choice: ProfileChoice, request: Request) -> dict:
     """Show Live or Demo. Opening Demo starts it over; nothing else changes."""
     if choice.name == "demo":
         jobs.open_profile(jobs.DEMO)
@@ -458,7 +469,7 @@ def choose_profile(choice: ProfileChoice) -> dict:
         raise HTTPException(status_code=409, detail="Live opens once your bank is connected.")
     else:
         jobs.open_live()
-    return _profile_status()
+    return _profile_status(request)
 
 
 @router.post("/sync")
@@ -490,12 +501,6 @@ def sync_month(body: SyncMonthRequest) -> dict:
 # --- updates -----------------------------------------------------------------
 
 
-def _in_app(request: Request) -> bool:
-    # Set by create_app(). An app built from the routes alone (the Demo's
-    # set-up, the upgrade test) isn't the BlitZave app.
-    return getattr(request.app.state, "in_app", False)
-
-
 @router.get("/updates")
 def update_status(request: Request) -> dict:
     # Reads what the last startup check stored; never calls the network.
@@ -511,6 +516,46 @@ def set_update_check(body: UpdateCheckSetting, request: Request) -> dict:
         )
     jobs.set_update_check(body.enabled)
     return jobs.update_status()
+
+
+# --- your data (the app only) --------------------------------------------------
+
+
+def _only_in_app(request: Request) -> None:
+    if not _in_app(request):
+        raise HTTPException(
+            status_code=409,
+            detail="Safety copies and deleting your data are in the BlitZave app. "
+            "On the command line, the files are in ~/BlitZave.",
+        )
+
+
+@router.get("/data/backups")
+def list_safety_copies(request: Request) -> list[dict]:
+    _only_in_app(request)
+    return your_data.copies()
+
+
+@router.post("/data/restore")
+def restore_safety_copy(body: RestoreRequest, request: Request) -> dict:
+    _only_in_app(request)
+    try:
+        your_data.restore(body.name)
+    except your_data.UnknownCopy as e:
+        raise HTTPException(status_code=404, detail="There's no safety copy by that name.") from e
+    except (your_data.CantDo, jobs.SyncRunning) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return _profile_status(request)
+
+
+@router.post("/data/delete-all")
+def delete_all_data(request: Request) -> dict:
+    _only_in_app(request)
+    try:
+        your_data.delete_all()
+    except (your_data.CantDo, jobs.SyncRunning) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    return _profile_status(request)
 
 
 # --- accounts ----------------------------------------------------------------
