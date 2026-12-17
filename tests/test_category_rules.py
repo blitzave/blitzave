@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave import jobs
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.store import db
 
 VALID_TOKEN = "aHR0cHM6Ly9icmlkZ2Uuc2ltcGxlZmluLm9yZy9jbGFpbS9hYmM="

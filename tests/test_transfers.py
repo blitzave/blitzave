@@ -4,7 +4,8 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.sources.base import AccountRow, TxRow
 from blitzave.store import categories, db, ingest, transfers, users
 

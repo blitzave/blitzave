@@ -25,7 +25,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave import assistant
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.sources import models, simplefin
 from blitzave.sources.base import AccountRow, BalanceRow, TxRow
 from blitzave.store import accounts, db, ingest, transactions, transfers, users

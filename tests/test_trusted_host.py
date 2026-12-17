@@ -1,12 +1,13 @@
 """DNS rebinding: a page on evil.example can point its own name at 127.0.0.1,
 and the browser then treats this server as part of that page's site. The
 request still carries Host: evil.example, so the engine refuses any name but
-its own. See ALLOWED_HOSTS in __main__.py."""
+its own. See ALLOWED_HOSTS in api/app.py."""
 
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 
 FOREIGN_HOST = "evil.example:8742"
 LOCAL_HOSTS = ["127.0.0.1:8742", "localhost:8742"]

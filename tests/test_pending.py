@@ -12,7 +12,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave import jobs
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.refine.splits import resplit
 from blitzave.sources import simplefin
 from blitzave.store import categories, db, export, ingest, tags, transactions

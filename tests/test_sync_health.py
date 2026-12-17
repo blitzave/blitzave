@@ -13,8 +13,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave import assistant, jobs
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
 from blitzave.api import routes
+from blitzave.api.app import create_app
 from blitzave.refine import sync_health
 from blitzave.sources import simplefin
 from blitzave.store import accounts, db, users

@@ -110,12 +110,13 @@ flowchart TB
 
 | File | Job |
 |---|---|
-| `__main__.py` | The `blitzave` command. Builds the FastAPI app, refuses any `Host` but `127.0.0.1` or `localhost`, mounts `web/` at `/` (and `dev/` at `/dev` when it exists), runs the startup sync, binds `127.0.0.1:8742` and opens the browser. `jobs.start()` picks the profile first: Live when there's a token or a database, Demo on a fresh install. `--demo` is Demo alone, on `8791`, deleted on exit. |
+| `__main__.py` | The `blitzave` command. Serves `api/app.py` with uvicorn on `127.0.0.1:8742` and opens the browser. `jobs.start()` picks the profile first: Live when there's a token or a database, Demo on a fresh install. `--demo` is Demo alone, on `8791`, deleted on exit. |
 | `jobs.py` | The sync pipeline (`sync`, `sync_month`), category-rule application, pair matching, and the opt-in daily update check. Profiles: `Profile` is a name, a data folder and a bank. `LIVE` is `~/BlitZave` with SimpleFIN; `DEMO` is `~/BlitZave/demo` with no bank, so it never syncs. `PROFILE` is the one showing; `open_profile` points `BLITZAVE_HOME` at it, and opening Demo starts it over (`start_demo_over`). Connecting a bank or importing opens Live; nothing else is deleted. `shared_folder()` is where the settings both share are kept. |
 | `demo.py` | The Demo profile's made-up household (`build()`), taught through the API in-process (`set_up()`, its own small app, so no startup sync). `start_throwaway()` is `--demo`: a temporary folder and a keychain held in memory (`MemoryKeyring`). |
 | `assistant.py` | Goose (see [Goose](#goose)): the plan grammar, the planner prompt with one repair, the Show, Change and Summarize lanes, previews held in memory with Apply and Undo, `fill()` for a model's wording, and the model settings. |
 | `backup.py` | Copies the database before a migration and keeps the last three copies. |
 | `traces.py` | Goose's dev-mode trace: a `Turn` notes each model call in memory (prompt, raw reply, seconds, the server's usage, the engine's verdict), and `write()` appends it to `traces/` when `BLITZAVE_DEV=1`. Nothing is written otherwise. |
+| `api/app.py` | `create_app()`: the FastAPI app and its page rules. It refuses any `Host` but `127.0.0.1` or `localhost` and any write from another page, sets the security headers, mounts `web/` at `/` (and `dev/` at `/dev` when it exists), and runs the startup sync. It loads no web server, so the app can use it as well as the CLI. |
 | `api/routes.py` | Every `/api/*` endpoint and its Pydantic request models. Maps store errors to 404, 409 and 422. |
 | `api/money.py` | `parse_amount()` (text → integer cents) and `format_cents()` (cents → "$1,200.00"). The only money conversions. |
 | `sources/base.py` | Normalized row types: `AccountRow`, `TxRow`, `BalanceRow`, `Fetched` (which also carries the cleaned `errors` SimpleFIN sent). |
@@ -569,7 +570,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
   every path: the API, `/docs`, `/dev` and the UI. Without it, DNS rebinding (a site
   pointing its own name at 127.0.0.1) would let any web page read and change the
   user's data. Only the name is checked, not the port. `tests/test_trusted_host.py`.
-- **Only our own page can write.** `same_origin_writes` in `__main__.py` refuses (403)
+- **Only our own page can write.** `same_origin_writes` in `api/app.py` refuses (403)
   any non-GET request whose `Origin` isn't this server's own, so a site the user visits
   can't make their browser change data (a blind `POST /api/sync`, say). No `Origin`
   means no browser page, so curl and the tests go through. Every answer but the API

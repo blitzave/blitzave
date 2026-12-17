@@ -8,7 +8,8 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.refine.goals import fill, goal_questions, milestones, savings_by_account
 from blitzave.refine.home import newly_reached, pick
 from blitzave.refine.savings import (

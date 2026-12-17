@@ -1,12 +1,13 @@
 """Cross-site writes: any website the user visits can make their browser send
 a request to 127.0.0.1. It can't read the answer, but a write would land, so
 the engine refuses any write whose Origin isn't its own page. See
-same_origin_writes and SECURITY_HEADERS in __main__.py."""
+same_origin_writes and SECURITY_HEADERS in api/app.py."""
 
 import pytest
 from fastapi.testclient import TestClient
 
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 
 OURS = URL  # http://127.0.0.1:8742
 COFFEE = {"name": "Coffee", "kind": "expense"}

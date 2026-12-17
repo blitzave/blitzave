@@ -7,7 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from blitzave import assistant, demo, jobs
-from blitzave.__main__ import URL, create_app
+from blitzave.__main__ import URL
+from blitzave.api.app import create_app
 from blitzave.refine.reconcile import reconcile
 from blitzave.sources.base import AccountRow, BalanceRow, Fetched, TxRow
 from blitzave.store import accounts, db, export, ingest, users
