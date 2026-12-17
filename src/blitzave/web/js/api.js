@@ -78,7 +78,9 @@ export function connect(setupToken) {
 
 // ------------------------------- Profile -------------------------------
 
-// { name: "live"|"demo", live_available, syncs }. Demo has no bank to sync.
+// { name: "live"|"demo", live_available, syncs, last_synced_at, syncing }.
+// Demo has no bank to sync. syncing: a sync is running now (the one the engine
+// starts at startup, say); ask again until it's false.
 export function profile() {
   return request("/api/profile");
 }

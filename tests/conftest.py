@@ -40,6 +40,19 @@ def profile_as_it_was(monkeypatch):
         monkeypatch.setattr(jobs, name, getattr(jobs, name))
 
 
+@pytest.fixture(autouse=True)
+def startup_sync_finishes_before_the_app_opens(request, monkeypatch):
+    """The app starts its sync on a thread (behind Home). Most tests want what
+    they always had: it's over before the app is open, so a test's own sync,
+    or the token it stores right after startup, never meets it half-way.
+    test_sync_behind_home.py is about the thread itself and keeps the real one."""
+    if request.module.__name__.endswith("test_sync_behind_home"):
+        return
+    from blitzave.api import app
+
+    monkeypatch.setattr(app, "_sync_behind_home", app._startup_sync)
+
+
 def _is_this_machine(host) -> bool:
     if host == "localhost":
         return True
