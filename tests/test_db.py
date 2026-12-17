@@ -1,4 +1,5 @@
 import sqlite3
+import sys
 
 import pytest
 
@@ -51,7 +52,8 @@ def test_connect_creates_home_dir_with_0700(tmp_path, monkeypatch):
     conn.close()
 
     assert (home / "blitzave.db").exists()
-    assert oct(home.stat().st_mode & 0o777) == oct(0o700)
+    if sys.platform != "win32":  # Windows has no mode bits
+        assert oct(home.stat().st_mode & 0o777) == oct(0o700)
 
 
 def test_connect_turns_on_foreign_keys_and_wal(tmp_path, monkeypatch):

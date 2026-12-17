@@ -99,6 +99,8 @@ def test_without_a_purchase_date_the_posted_day_stands_in():
 @pytest.fixture
 def central_time(monkeypatch):
     """The laptop on US Central time, where midnight Eastern is 11 pm the day before."""
+    if not hasattr(time, "tzset"):
+        pytest.skip("Windows can't change its time zone for one process")
     monkeypatch.setenv("TZ", "America/Chicago")
     time.tzset()
     yield
