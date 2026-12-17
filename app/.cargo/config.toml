@@ -1,0 +1,4 @@
+# PyO3 links against the payload's libpython (python/build.py writes this
+# file), never against whatever Python happens to be on the build machine.
+[env]
+PYO3_CONFIG_FILE = { value = "payload/pyo3-config.txt", relative = true }

@@ -1,0 +1,150 @@
+//! The engine inside the app: CPython 3.15, started once, in this process.
+//! The shell only passes bytes here. What a request means is the engine's
+//! business (DESIGN-app-release.md: "No money logic in Rust").
+
+use std::ffi::{CStr, CString, c_char, c_int};
+use std::path::Path;
+
+use pyo3::prelude::*;
+use pyo3::types::PyBytes;
+use tauri::http::{Request, Response};
+
+/// Python's own start-up settings (PEP 741, new in 3.14). The settings are
+/// opaque, so this never depends on the layout of a C struct that changes
+/// between Python versions. PyO3 doesn't wrap this API yet.
+#[repr(C)]
+struct PyInitConfig {
+    _private: [u8; 0],
+}
+
+unsafe extern "C" {
+    fn PyInitConfig_Create() -> *mut PyInitConfig;
+    fn PyInitConfig_Free(config: *mut PyInitConfig);
+    fn PyInitConfig_GetError(config: *mut PyInitConfig, message: *mut *const c_char) -> c_int;
+    fn PyInitConfig_SetInt(config: *mut PyInitConfig, name: *const c_char, value: i64) -> c_int;
+    fn PyInitConfig_SetStr(
+        config: *mut PyInitConfig,
+        name: *const c_char,
+        value: *const c_char,
+    ) -> c_int;
+    fn Py_InitializeFromInitConfig(config: *mut PyInitConfig) -> c_int;
+}
+
+/// Starts Python from the app's own copy (Resources/python) with nothing
+/// taken from the environment: no PYTHONPATH, no PYTHONHOME, no user site
+/// folder. Then opens the engine. Returns the engine's own timings.
+pub fn start(resources: &Path) -> Result<String, String> {
+    let home = CString::new(
+        resources
+            .join("python")
+            .to_str()
+            .ok_or("path isn't UTF-8")?,
+    )
+    .map_err(|e| e.to_string())?;
+    let packages = resources
+        .join("site-packages")
+        .to_string_lossy()
+        .into_owned();
+    unsafe {
+        // Isolated defaults: the environment and the user's folders are ignored.
+        let config = PyInitConfig_Create();
+        if config.is_null() {
+            return Err("no memory to start Python".into());
+        }
+        let started = PyInitConfig_SetStr(config, c"home".as_ptr(), home.as_ptr()) == 0
+            // Only our own folder of packages, added below. No .pth files.
+            && PyInitConfig_SetInt(config, c"site_import".as_ptr(), 0) == 0
+            // Nothing is written inside the signed app; build.py precompiled it.
+            && PyInitConfig_SetInt(config, c"write_bytecode".as_ptr(), 0) == 0
+            // Ctrl+C and quitting belong to the app, not to Python.
+            && PyInitConfig_SetInt(config, c"install_signal_handlers".as_ptr(), 0) == 0
+            && Py_InitializeFromInitConfig(config) == 0;
+        let error = if started {
+            None
+        } else {
+            Some(init_error(config))
+        };
+        PyInitConfig_Free(config);
+        if let Some(error) = error {
+            return Err(error);
+        }
+        // Python holds its lock on this thread once it starts. Let go, so
+        // the threads answering requests can take it.
+        pyo3::ffi::PyEval_SaveThread();
+    }
+    crate::log("Python started");
+    Python::attach(|py| {
+        py.import("sys")?
+            .getattr("path")?
+            .call_method1("append", (packages,))?;
+        let took = py.import("spike_host")?.call_method0("start")?;
+        Ok(took.str()?.to_string())
+    })
+    .map_err(|e: PyErr| e.to_string())
+}
+
+unsafe fn init_error(config: *mut PyInitConfig) -> String {
+    let mut message: *const c_char = std::ptr::null();
+    unsafe { PyInitConfig_GetError(config, &mut message) };
+    if message.is_null() {
+        "Python didn't start".into()
+    } else {
+        unsafe { CStr::from_ptr(message) }
+            .to_string_lossy()
+            .into_owned()
+    }
+}
+
+/// An answer from the engine: status, headers, body.
+type Answer = (u16, Vec<(String, String)>, Vec<u8>);
+
+/// One request from the web view, answered by the engine.
+pub fn handle(request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let answer = Python::attach(|py| -> PyResult<Answer> {
+        let headers: Vec<(&str, &str)> = request
+            .headers()
+            .iter()
+            .filter_map(|(name, value)| Some((name.as_str(), value.to_str().ok()?)))
+            .collect();
+        let args = (
+            request.method().as_str(),
+            request.uri().to_string(),
+            headers,
+            PyBytes::new(py, request.body()),
+        );
+        let (status, headers, body): (u16, Vec<(String, String)>, Bound<PyBytes>) = py
+            .import("spike_host")?
+            .call_method1("handle", args)?
+            .extract()?;
+        Ok((status, headers, body.as_bytes().to_vec()))
+    });
+    match answer {
+        Ok((status, headers, body)) => {
+            let mut response = Response::builder().status(status);
+            for (name, value) in headers {
+                response = response.header(name, value);
+            }
+            response
+                .body(body)
+                .unwrap_or_else(|e| failed(&e.to_string()))
+        }
+        Err(e) => failed(&e.to_string()),
+    }
+}
+
+/// The engine's shutdown, then Demo's folder is deleted.
+pub fn stop() {
+    let stopped = Python::attach(|py| py.import("spike_host")?.call_method0("stop").map(|_| ()));
+    if let Err(e) = stopped {
+        eprintln!("engine didn't stop cleanly: {e}");
+    }
+}
+
+fn failed(error: &str) -> Response<Vec<u8>> {
+    eprintln!("request failed: {error}");
+    Response::builder()
+        .status(500)
+        .header("content-type", "text/plain; charset=utf-8")
+        .body(b"Something went wrong inside BlitZave.".to_vec())
+        .expect("a fixed answer is always valid")
+}
