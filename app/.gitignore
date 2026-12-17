@@ -1,0 +1,5 @@
+# Built, never committed
+/target/
+/payload/
+# Tauri writes these on every build
+/gen/schemas/
