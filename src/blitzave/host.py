@@ -27,7 +27,7 @@ from urllib.parse import unquote, urlsplit
 
 import keyring
 
-from blitzave import backup, jobs, keychain
+from blitzave import backup, errorlog, jobs, keychain
 from blitzave.api.app import create_app
 from blitzave.store import db
 
@@ -99,8 +99,10 @@ def start(folder: Path, service: str, *, keychain_in_folder: bool = False) -> No
 
     The first time this version of BlitZave opens Live's data, a copy of it
     goes in backups/ first (engine change 8). If the copy can't be made,
-    start() raises and the database is untouched."""
-    global _loop, _thread, _app, _lifespan
+    start() raises and the database is untouched.
+
+    From the umask on, warnings and errors also go to logs/blitzave.log
+    (errorlog.py: never an amount or a name)."""
     if _loop is not None:
         raise RuntimeError("the engine is already started")
     database = folder / "blitzave.db"
@@ -109,6 +111,17 @@ def start(folder: Path, service: str, *, keychain_in_folder: bool = False) -> No
         if (found := _data_version(database)) > newest:
             raise NewerData(found, newest)
     os.umask(0o077)  # before the copy below, so it is private too
+    errorlog.start(folder)
+    try:
+        _open(folder, service, keychain_in_folder)
+    except BaseException:
+        errorlog.stop()
+        raise
+
+
+def _open(folder: Path, service: str, keychain_in_folder: bool) -> None:
+    global _loop, _thread, _app, _lifespan
+    database = folder / "blitzave.db"
     if database.exists():
         # Before jobs.start() migrates it. If this fails, start() raises and
         # nothing has opened the database.
@@ -158,6 +171,7 @@ def stop() -> None:
     _thread.join()
     _loop.close()
     _loop = _thread = _app = _lifespan = None
+    errorlog.stop()
 
 
 def _run(coroutine):
