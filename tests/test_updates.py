@@ -141,6 +141,7 @@ def test_a_failed_check_still_counts_as_that_days_one_request(monkeypatch):
 
 def test_status_starts_unanswered_with_nothing_available():
     assert jobs.update_status() == {
+        "handled_by_app": False,
         "enabled": None,
         "installed_version": "0.1.0",
         "available_version": None,
@@ -203,3 +204,35 @@ def test_startup_runs_the_check_once_opted_in(github_calls):
     with TestClient(create_app(), base_url=URL) as client:
         assert client.get("/api/updates").json()["available_version"] == "0.2.0"
     assert len(github_calls) == 1
+
+
+# --- inside the BlitZave app, which updates itself (engine change 5) -----------
+
+
+def test_in_the_app_startup_never_asks_github(github_calls):
+    # The same opted-in Live data that the CLI checks for on startup.
+    set_meta({"update_check": True})
+    with TestClient(create_app(in_app=True), base_url=URL) as client:
+        answer = client.get("/api/updates").json()
+    assert answer["handled_by_app"] is True
+    assert answer["available_version"] is None
+    assert github_calls == []
+
+
+def test_in_the_app_a_release_the_cli_found_isnt_offered():
+    set_meta({"update_check": True, "latest_version": "0.2.0"})
+    with TestClient(create_app(in_app=True), base_url=URL) as client:
+        answer = client.get("/api/updates").json()
+    assert answer["available_version"] is None
+    assert answer["release_url"] is None
+
+
+def test_in_the_app_the_engines_check_cant_be_turned_on():
+    with TestClient(create_app(in_app=True), base_url=URL) as client:
+        assert client.put("/api/updates", json={"enabled": True}).status_code == 409
+        assert client.get("/api/updates").json()["enabled"] is None
+
+
+def test_the_cli_is_never_told_the_app_handles_it():
+    with TestClient(create_app(), base_url=URL) as client:
+        assert client.get("/api/updates").json()["handled_by_app"] is False

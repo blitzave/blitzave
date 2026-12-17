@@ -508,10 +508,12 @@ def set_update_check(enabled: bool) -> None:
         conn.close()
 
 
-def update_status() -> dict:
+def update_status(in_app: bool = False) -> dict:
     """What the UI needs: whether the user has answered (None until then),
     the running version, and a newer release if one is known. A newer
-    release only counts while checks are on."""
+    release only counts while checks are on. In the app, which updates
+    itself, this check never runs: there's never a newer release to show,
+    and handled_by_app tells the UI to offer no check of its own."""
     conn = db.connect()
     try:
         meta = users.get_meta(conn, users.get_or_create_user(conn))
@@ -521,8 +523,11 @@ def update_status() -> dict:
     enabled = meta.get("update_check")
     installed = metadata.version("blitzave")
     latest = meta.get("latest_version")
-    newer = enabled is True and latest is not None and github.is_newer(latest, installed)
+    newer = (
+        not in_app and enabled is True and latest is not None and github.is_newer(latest, installed)
+    )
     return {
+        "handled_by_app": in_app,
         "enabled": enabled,
         "installed_version": installed,
         "available_version": latest if newer else None,

@@ -273,6 +273,7 @@ async function handleSync() {
 // ------------------------------- Updates -------------------------------
 // The engine checks GitHub only if the user opted in, at most once a day.
 // This page just reads what it stored (GET /api/updates never goes online).
+// Inside the BlitZave app, which updates itself, it shows just the version.
 
 function escapeHtml(value) {
   const div = document.createElement("div");
@@ -282,7 +283,9 @@ function escapeHtml(value) {
 
 function renderUpdateFooter(asking = false) {
   const version = `Version ${escapeHtml(updateStatus.installed_version)}`;
-  if (asking) {
+  if (updateStatus.handled_by_app) {
+    updatesEl.innerHTML = `<p class="sidebar-footer-meta">${version}</p>`;
+  } else if (asking) {
     updatesEl.innerHTML = `
       <p class="sidebar-footer-meta">${UPDATE_DISCLOSURE}</p>
       <div class="sidebar-updates-actions">

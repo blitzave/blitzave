@@ -3,7 +3,7 @@ from calendar import monthrange
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import (
     BaseModel,
@@ -485,14 +485,25 @@ def sync_month(body: SyncMonthRequest) -> dict:
 # --- updates -----------------------------------------------------------------
 
 
+def _in_app(request: Request) -> bool:
+    # Set by create_app(). An app built from the routes alone (the Demo's
+    # set-up, the upgrade test) isn't the BlitZave app.
+    return getattr(request.app.state, "in_app", False)
+
+
 @router.get("/updates")
-def update_status() -> dict:
+def update_status(request: Request) -> dict:
     # Reads what the last startup check stored; never calls the network.
-    return jobs.update_status()
+    return jobs.update_status(in_app=_in_app(request))
 
 
 @router.put("/updates")
-def set_update_check(body: UpdateCheckSetting) -> dict:
+def set_update_check(body: UpdateCheckSetting, request: Request) -> dict:
+    if _in_app(request):
+        # The app updates itself (DESIGN-app.md, engine change 5).
+        raise HTTPException(
+            status_code=409, detail="The app keeps itself up to date, so this check stays off."
+        )
     jobs.set_update_check(body.enabled)
     return jobs.update_status()
 
