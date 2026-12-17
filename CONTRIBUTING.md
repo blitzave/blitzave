@@ -188,6 +188,9 @@ published GitHub Release, and releases come from `pyproject.toml`:
 3. Merge to `main`. Once CI passes there, `.github/workflows/release.yml`
    publishes `vX.Y.Z` with that `CHANGELOG.md` section as its notes. A version
    with no section is not released; add one and merge again.
+4. Once `vX.Y.Z` is out, run `uv run python tests/upgrades/make.py X.Y.Z` and
+   merge the two files it writes. From then on, every change is tested
+   upgrading a database that version wrote (`tests/test_upgrades.py`).
 
 A merge that doesn't change the version releases nothing. Don't publish
 releases by hand: a tag ahead of `pyproject.toml` would keep showing the line

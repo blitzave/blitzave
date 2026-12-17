@@ -1,0 +1,150 @@
+{
+ "release": "0.1.2",
+ "schema_version": 7,
+ "accounts": {
+  "up-chk-1111": {
+   "balance_cents": 312045,
+   "transactions": 11,
+   "total_cents": 225000
+  },
+  "up-sav-2222": {
+   "balance_cents": 150000,
+   "transactions": 3,
+   "total_cents": 90000
+  },
+  "up-cc-3333": {
+   "balance_cents": -41230,
+   "transactions": 12,
+   "total_cents": -3767
+  },
+  "up-sav-4444": {
+   "balance_cents": 200000,
+   "transactions": 1,
+   "total_cents": 10000
+  }
+ },
+ "categories": {
+  "Dining": {
+   "kind": "expense",
+   "budget_cents": 12000,
+   "goal_level": null,
+   "account_id": null,
+   "target_on": null,
+   "is_milestone": false,
+   "milestone": null
+  },
+  "Groceries": {
+   "kind": "expense",
+   "budget_cents": 40000,
+   "goal_level": null,
+   "account_id": null,
+   "target_on": null,
+   "is_milestone": false,
+   "milestone": null
+  },
+  "Household": {
+   "kind": "expense",
+   "budget_cents": null,
+   "goal_level": null,
+   "account_id": null,
+   "target_on": null,
+   "is_milestone": false,
+   "milestone": null
+  },
+  "Paycheck": {
+   "kind": "income",
+   "budget_cents": null,
+   "goal_level": null,
+   "account_id": null,
+   "target_on": null,
+   "is_milestone": false,
+   "milestone": null
+  },
+  "Rent": {
+   "kind": "expense",
+   "budget_cents": 120000,
+   "goal_level": null,
+   "account_id": null,
+   "target_on": null,
+   "is_milestone": false,
+   "milestone": null
+  }
+ },
+ "filed": {
+  "up-tx-001": {
+   "Paycheck": 250000
+  },
+  "up-tx-002": {
+   "Rent": -120000
+  },
+  "up-tx-005": {
+   "Paycheck": 250000
+  },
+  "up-tx-006": {
+   "Rent": -120000
+  },
+  "up-tx-009": {
+   "Paycheck": 250000
+  },
+  "up-tx-010": {
+   "Rent": -120000
+  },
+  "up-tx-015": {
+   "Groceries": -8412
+  },
+  "up-tx-016": {
+   "Groceries": -9140
+  },
+  "up-tx-017": {
+   "Groceries": -7703
+  },
+  "up-tx-018": {
+   "Groceries": -10255
+  },
+  "up-tx-019": {
+   "Dining": -3250
+  },
+  "up-tx-020": {
+   "Dining": -4100
+  },
+  "up-tx-021": {
+   "Dining": -2875
+  },
+  "up-tx-022": {
+   "Groceries": -14723,
+   "Household": -6310
+  }
+ },
+ "pairs": [
+  [
+   "up-tx-003",
+   "up-tx-004",
+   "transfer"
+  ],
+  [
+   "up-tx-007",
+   "up-tx-008",
+   "transfer"
+  ],
+  [
+   "up-tx-011",
+   "up-tx-012",
+   "transfer"
+  ],
+  [
+   "up-tx-013",
+   "up-tx-014",
+   "transfer"
+  ],
+  [
+   "up-tx-024",
+   "up-tx-025",
+   "transfer"
+  ],
+  [
+   "up-tx-026",
+   "up-tx-027",
+   "refund"
+  ]
+ ]
+}
