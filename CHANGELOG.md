@@ -15,8 +15,7 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **Home's ring shows the month day by day.** Each day so far has a bar, longer when more
   went out, and the days to come are faint marks. The color only says where in the month
   a day falls. A big day, like rent, stops at full height. Point at a bar for its
-  day and amount. Behind the ring, a soft glow of dots drifts outward. It stops when you
-  leave Home, and stays still if your computer asks for less motion.
+  day and amount.
 - **Categories has a Totals view:** what each goal, category and tag adds up to, goals
   first, over this month, the last 3 months or this year. Open a row to see its months,
   and a month to see its transactions. A tag adds up over its own dates, so a trip isn't
@@ -27,6 +26,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **Goose's lists say which account or card** each transaction was on.
 - **Make Goose's drawer wider or narrower:** drag its left edge, or use the arrow keys
   on it. It remembers the width. Double-click the edge to go back to the usual one.
+
+### Changed
+
+- **The soft blue and teal glow behind every page is gone.** It took more memory than the
+  rest of a page put together, and the coming app has to stay light.
 
 ### Fixed
 

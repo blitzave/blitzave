@@ -151,37 +151,6 @@ h3 {
   min-height: 100%;
 }
 
-/* Two soft ambient glows behind everything — blue top-left, teal right.
-   Fixed, so they stay put while content scrolls over them. */
-.app-glow {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-glow);
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.app-glow-blue,
-.app-glow-teal {
-  position: absolute;
-  width: 34rem;
-  height: 34rem;
-  border-radius: 50%;
-  filter: blur(64px);
-}
-
-.app-glow-blue {
-  top: -14rem;
-  left: 6rem;
-  background: radial-gradient(circle, var(--glow-blue), transparent 70%);
-}
-
-.app-glow-teal {
-  top: 45%;
-  right: -10rem;
-  background: radial-gradient(circle, var(--glow-teal), transparent 70%);
-}
-
 .app-shell {
   position: relative;
   display: flex;

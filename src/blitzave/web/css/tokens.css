@@ -149,15 +149,10 @@
   --blur-nav: blur(8px);
   --bg-frost: rgba(247, 250, 255, 0.8);
 
-  /* Ambient glows behind the shell. */
-  --glow-blue: rgba(74, 128, 255, 0.22);
-  --glow-teal: rgba(45, 212, 191, 0.2);
-
   /* ----- Skeleton sheen ----- */
   --sheen: rgba(255, 255, 255, 0.75);
 
   /* ----- Stacking ----- */
-  --z-glow: 0;
   --z-shell: 1;
   --z-topbar: 20;
   --z-toast: 100;

@@ -13,7 +13,6 @@
 // api.js, which lacks the goal and export calls (LESSONS.md 13).
 import * as api from "../api.js?v=goals";
 import { openGooseDrawer } from "../components/goose-drawer.js?v=2";
-import { startRingGlow } from "../components/ring-glow.js";
 
 const ICON_GOOSE = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -89,7 +88,6 @@ export async function render(root) {
   root.innerHTML = `
     <section class="home-page" aria-labelledby="home-today">
       <div class="home-ring">
-        <canvas class="home-ring-glow" aria-hidden="true"></canvas>
         <svg class="home-ring-art" viewBox="0 0 400 400" aria-hidden="true">
           <circle class="home-ring-face" cx="200" cy="200" r="150" />
           ${ringDays(home)}
@@ -112,5 +110,4 @@ export async function render(root) {
     </section>
   `;
   root.querySelector(".home-goose").addEventListener("click", () => openGooseDrawer());
-  startRingGlow(root.querySelector(".home-ring-glow"));
 }

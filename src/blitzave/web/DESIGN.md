@@ -23,10 +23,10 @@ Lucide-style inline SVG (24 viewBox, 1.75 stroke, round caps, currentColor).
 Status color stays un-moralistic: emerald = on-track/confirmed, amber = a
 neutral heads-up, red = a real failure only. **The hosted draft colored
 debits and "over target" red; we deliberately don't.** That's the Prime
-Directive, not a style choice. Nothing animates on page load. The one thing
-that moves by itself is the glow of dots behind Home's ring
-(`js/components/ring-glow.js`, maintainer's ask): slow, faint, gone when you
-leave Home, and still under `prefers-reduced-motion`.
+Directive, not a style choice. Nothing animates on page load, and nothing
+moves by itself. (Home's drifting dots and the two blurred glows behind the
+shell were removed on 2026-12-16, maintainer's call: they were almost all of
+the page's memory, too much for the app; TODOS.md P1.18.)
 
 **The five rules — hold every screen to all five:**
 
@@ -74,7 +74,7 @@ px spacing in a page's CSS — reach for the token.
 - `.eyebrow`: the uppercase kicker above a page heading. Use it on every
   page intro.
 - `--tracking-eyebrow`, `--radius-nav`, `--shadow-xs`, `--bg-frost`,
-  `--glow-blue` / `--glow-teal`, `--z-topbar`.
+  `--z-topbar` (and `--glow-blue` / `--glow-teal`, removed with the glows).
 - The shell gained `.topbar` (title/subtitle per route, from
   `TOPBAR_COPY` in `main.js`); the Sync button moved there from the sidebar
   footer.
