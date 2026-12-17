@@ -31,6 +31,9 @@ def client():
         "null",  # a sandboxed frame or a file:// page
         "http://localhost:8742",  # our name, but not the one this page was opened on
         "http://127.0.0.1:9999",  # another server on this laptop
+        "blitzave://evil.example",  # the app's scheme, another name
+        "https://blitzave.localhost",  # the app's Windows name, but not how it asks
+        "http://blitzave.localhost.evil.example",  # a website named to look like it
     ],
 )
 def test_a_write_from_another_page_is_refused(client, origin):
@@ -49,6 +52,21 @@ def test_a_write_from_our_own_page_goes_through(client, host):
     response = client.post(
         "/api/categories", json=COFFEE, headers={"Host": host, "Origin": f"http://{host}"}
     )
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("host", "origin"),
+    [
+        ("localhost", "blitzave://localhost"),  # the app on Apple and Linux
+        ("blitzave.localhost", "http://blitzave.localhost"),  # the app on Windows
+        ("localhost", "http://blitzave.localhost"),  # the same, if its shell says localhost
+    ],
+)
+def test_a_write_from_the_apps_window_goes_through(client, host, origin):
+    # The app's window has no server and no port (DESIGN-app.md, engine
+    # change 3); it sends what its web view sends.
+    response = client.post("/api/categories", json=COFFEE, headers={"Host": host, "Origin": origin})
     assert response.status_code == 201
 
 

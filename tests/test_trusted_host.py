@@ -10,7 +10,8 @@ from blitzave.__main__ import URL
 from blitzave.api.app import create_app
 
 FOREIGN_HOST = "evil.example:8742"
-LOCAL_HOSTS = ["127.0.0.1:8742", "localhost:8742"]
+# The CLI's two names, and the name the app's window asks with on Windows.
+LOCAL_HOSTS = ["127.0.0.1:8742", "localhost:8742", "blitzave.localhost"]
 
 # One of each kind of thing the server answers: the API, the docs page, the
 # debug page and the UI. The check wraps the whole app, mounts included.
@@ -47,9 +48,14 @@ def test_a_foreign_host_cannot_write(client):
 
 @pytest.mark.parametrize("host", LOCAL_HOSTS)
 @pytest.mark.parametrize("path", SERVED_PATHS)
-def test_both_local_names_are_served(client, host, path):
+def test_every_local_name_is_served(client, host, path):
     response = client.get(path, headers={"Host": host})
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize("host", ["evil.blitzave.localhost", "blitzave.localhost.evil.example"])
+def test_a_name_that_only_looks_like_the_apps_is_refused(client, host):
+    assert client.get("/api/health", headers={"Host": host}).status_code == 400
 
 
 def test_a_request_with_no_host_header_is_refused(client):
