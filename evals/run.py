@@ -43,7 +43,7 @@ from pathlib import Path
 import httpx
 from pydantic import ValidationError
 
-from blitzave import assistant, traces
+from blitzave import assistant, keychain, traces
 from blitzave.refine import spending
 from blitzave.sources import models
 from blitzave.sources.base import AccountRow, BalanceRow, TxRow
@@ -849,7 +849,7 @@ def run_privacy(provider: str, model: str, base_url: str | None, think: str, dat
     base_url = models.ANTHROPIC_URL if provider == "anthropic" else (base_url or models.OLLAMA_URL)
     # The real key, if there is one, kept in memory only: to check it goes
     # nowhere but its header, and to keep it out of the run file.
-    key = models.keyring.get_password(models.KEYRING_SERVICE, models.KEYRING_USERNAME) if provider != "ollama" else None
+    key = models.keyring.get_password(keychain.SERVICE, models.KEYRING_USERNAME) if provider != "ollama" else None
     stamped = stamp(provider, model, base_url, think, suite="privacy", path=PRIVACY)
     PRIVACY_RUNS.mkdir(parents=True, exist_ok=True)
     slug = model.replace(":", "-").replace("/", "-")

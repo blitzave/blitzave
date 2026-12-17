@@ -15,7 +15,7 @@ from keyring.backends import fail
 from keyring.errors import KeyringLocked, PasswordDeleteError
 
 from blitzave import keychain
-from blitzave.sources import simplefin
+from blitzave.sources import models, simplefin
 
 # Both stand-ins take an argument, so keyring never builds one on its own
 # when it looks for the best backend (it only builds those that take none).
@@ -117,3 +117,48 @@ def test_a_file_someone_loosened_is_tightened_on_the_next_save(tmp_path):
     ring.set_password("blitzave", "anthropic_api_key", "sk-two")
     assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert not path.with_name(path.name + ".tmp").exists()
+
+
+# --- whose secrets: the CLI's or the app's (DESIGN-app.md, engine change 4) ---
+
+APP_ID = "io.example.blitzave"  # made up: the app's real ID belongs to its shell
+
+
+def test_the_cli_files_its_secrets_under_the_name_it_always_had(fake_keyring):
+    # Upgrading must never disconnect anyone: the CLI's entry keeps its name.
+    simplefin.store_access_url("https://user:secret@bridge.example")
+    models.save_api_key("sk-ant-test-cli")
+    assert set(fake_keyring) == {
+        ("blitzave", "simplefin_access_url"),
+        ("blitzave", "anthropic_api_key"),
+    }
+
+
+def test_the_app_sees_none_of_the_clis_secrets(fake_keyring, monkeypatch):
+    fake_keyring[("blitzave", "simplefin_access_url")] = "https://cli:secret@bridge.example"
+    fake_keyring[("blitzave", "anthropic_api_key")] = "sk-ant-test-cli"
+    monkeypatch.setattr(keychain, "SERVICE", APP_ID)
+
+    def asked_the_network(*args, **kwargs):
+        raise AssertionError("the CLI's key was sent")
+
+    monkeypatch.setattr(models.httpx, "post", asked_the_network)
+    assert simplefin.load_access_url() is None
+    assert not models.has_api_key()
+    with pytest.raises(models.ModelError, match="no Claude API key"):
+        models.Claude("claude-sonnet-5-5").chat("system", [{"role": "user", "content": "hi"}])
+
+
+def test_the_apps_secrets_go_beside_the_clis_never_over_them(fake_keyring, monkeypatch):
+    fake_keyring[("blitzave", "simplefin_access_url")] = "https://cli:secret@bridge.example"
+    fake_keyring[("blitzave", "anthropic_api_key")] = "sk-ant-test-cli"
+    monkeypatch.setattr(keychain, "SERVICE", APP_ID)
+    simplefin.store_access_url("https://app:secret@bridge.example")
+    models.save_api_key("sk-ant-test-app")
+    assert simplefin.load_access_url() == "https://app:secret@bridge.example"
+    assert fake_keyring == {
+        ("blitzave", "simplefin_access_url"): "https://cli:secret@bridge.example",
+        ("blitzave", "anthropic_api_key"): "sk-ant-test-cli",
+        (APP_ID, "simplefin_access_url"): "https://app:secret@bridge.example",
+        (APP_ID, "anthropic_api_key"): "sk-ant-test-app",
+    }

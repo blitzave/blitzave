@@ -17,6 +17,8 @@ from urllib.parse import urlsplit
 import httpx
 import keyring
 
+from blitzave import keychain
+
 OLLAMA_URL = "http://127.0.0.1:11434"
 ANTHROPIC_URL = "https://api.anthropic.com"
 ANTHROPIC_VERSION = "2026-10-21"
@@ -25,7 +27,6 @@ ANTHROPIC_VERSION = "2026-10-21"
 FALLBACK_MODELS = {
     "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5",
 }
-KEYRING_SERVICE = "blitzave"
 KEYRING_USERNAME = "anthropic_api_key"
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 TIMEOUT_SECONDS = 120  # a local model can take this long to load
@@ -87,11 +88,11 @@ def ollama_models(base_url: str) -> list[str]:
 
 
 def save_api_key(key: str) -> None:
-    keyring.set_password(KEYRING_SERVICE, KEYRING_USERNAME, key)
+    keyring.set_password(keychain.SERVICE, KEYRING_USERNAME, key)
 
 
 def has_api_key() -> bool:
-    return keyring.get_password(KEYRING_SERVICE, KEYRING_USERNAME) is not None
+    return keyring.get_password(keychain.SERVICE, KEYRING_USERNAME) is not None
 
 
 @dataclass(frozen=True)
@@ -155,7 +156,7 @@ class Claude:
     base_url: str = ANTHROPIC_URL
 
     def chat(self, system: str, messages: list[dict], schema: dict | None = None) -> Reply:
-        key = keyring.get_password(KEYRING_SERVICE, KEYRING_USERNAME)
+        key = keyring.get_password(keychain.SERVICE, KEYRING_USERNAME)
         if not key:
             raise ModelError("no Claude API key is saved")
         headers = {"x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}

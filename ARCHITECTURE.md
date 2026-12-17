@@ -121,7 +121,7 @@ flowchart TB
 | `api/routes.py` | Every `/api/*` endpoint and its Pydantic request models. Maps store errors to 404, 409 and 422. |
 | `api/money.py` | `parse_amount()` (text → integer cents) and `format_cents()` (cents → "$1,200.00"). The only money conversions. |
 | `sources/base.py` | Normalized row types: `AccountRow`, `TxRow`, `BalanceRow`, `Fetched` (which also carries the cleaned `errors` SimpleFIN sent). |
-| `keychain.py` | Where secrets live. The OS keychain when it answers; when it doesn't (a Linux server, WSL), `FileKeyring` keeps them in `credentials.json` (0600) in the data folder. `main()` decides once, at startup; everything else calls `keyring` as usual. |
+| `keychain.py` | Where secrets live. The OS keychain when it answers; when it doesn't (a Linux server, WSL), `FileKeyring` keeps them in `credentials.json` (0600) in the data folder. `main()` decides once, at startup; everything else calls `keyring` as usual. `SERVICE` is the name every secret is filed under: `blitzave` for the CLI; the app keeps its own, under its app ID. |
 | `sources/simplefin.py` | Claims a setup token, keeps the access URL in the keychain, and fetches accounts, balances and transactions. Guesses each account's type from its name. Cleans every message in SimpleFIN's `errors` before anything else sees it: web addresses, `user:pass@host` and hidden characters come out, and it's cut short. |
 | `sources/github.py` | One bare GET for the latest release, when the update check is on. |
 | `sources/models.py` | Goose's model adapters: `Ollama` and `Claude`, each one `chat(system, messages, schema)` returning a `Reply`: the text, and the usage the response already carries (tokens in and out; Ollama's load, prompt and output seconds; the model that answered). `make_model()` picks one from `ADAPTERS`. `is_remote()` decides by host. The Claude API key lives in the keychain. An Ollama model that can think (Ollama's `/api/show` lists the capability; asked once per model) is sent `think: false`: qwen3 thinks by default, which only costs time on a short JSON plan, and takes no level in between. |
@@ -612,7 +612,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | `~/BlitZave/blitzave.db` | Everything: accounts, transactions, categories, goals, rules, pairs, balances. |
 | `~/BlitZave/backups/blitzave-vNNN-YYYY-MM-DD.db` | A copy taken before migrating from version NNN. The last three are kept. |
 | `~/BlitZave/traces/YYYY-MM-DD.jsonl` | Dev mode only (`BLITZAVE_DEV=1`): what each Goose question sent a model and got back. Safe to delete. |
-| OS keychain, service `blitzave` | The SimpleFIN access URL, and a Claude API key if you add one for Goose. |
+| OS keychain, service `blitzave` | The SimpleFIN access URL, and a Claude API key if you add one for Goose. The app keeps its own, under its app ID, and never reads these. |
 | `~/BlitZave/credentials.json` | The same secrets, only on a machine with no keychain. 0600. Never exported or backed up. |
 
 `BLITZAVE_HOME` moves the data folder. The tests use it to get a fresh folder each.
