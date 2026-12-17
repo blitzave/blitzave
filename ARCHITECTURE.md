@@ -531,8 +531,8 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | PUT | `/profile` | Opens Live or Demo. Demo starts over; Live is 409 until there's a token or a database, and always in `--demo`. |
 | POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. |
 | POST | `/sync/month` | Re-fetches one calendar month. |
-| GET | `/updates` | What the update check last stored. Never goes online. |
-| PUT | `/updates` | Turns the daily update check on or off. |
+| GET | `/updates` | What the update check last stored. Never goes online. Inside the app, `handled_by_app` is true and there's never a newer version: the app updates itself. |
+| PUT | `/updates` | Turns the daily update check on or off. 409 inside the app, where the check stays off. |
 | GET | `/accounts` | Accounts with `name` (the user's, or SimpleFIN's until there is one), `simplefin_name`, type, job and latest balance; `sync_health`: `last_ok_on`, `problem` (`missing`, `bank_error` or null) and `note` (the line, when there's a problem); and `reconciliation` (null until a sync starts the check). |
 | PATCH | `/accounts/{id}` | Renames it (`name`; null goes back to SimpleFIN's), corrects its type and job, or both. 409 when the type or job can't change (it holds goals), and the name is then left as it was too. Returns the account in the same shape as `GET`. |
 | GET | `/categories` | Every category with its plan and goal fields. |

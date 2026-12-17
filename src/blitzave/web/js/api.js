@@ -107,8 +107,10 @@ export function syncMonth(month) {
 
 // ------------------------------- Updates -------------------------------
 
-// { enabled: true|false|null, installed_version, available_version|null,
-//   release_url|null } (release_url: the notes page for available_version).
+// { handled_by_app, enabled: true|false|null, installed_version,
+//   available_version|null, release_url|null } (release_url: the notes page
+//   for available_version). handled_by_app is true inside the BlitZave app,
+//   which updates itself: the engine never checks there.
 // Reads what the engine stored; this call never reaches the internet.
 export function updateStatus() {
   return request("/api/updates");

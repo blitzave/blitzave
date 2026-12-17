@@ -111,8 +111,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # Opt-in and at most once a day (see jobs.check_for_update). Offline or
     # no release yet just means there's nothing new to show. Never in Demo:
-    # it would touch the network for nothing.
-    if jobs.PROFILE is jobs.LIVE:
+    # it would touch the network for nothing. Never in the app, which updates
+    # itself (DESIGN-app.md, engine change 5).
+    if jobs.PROFILE is jobs.LIVE and not app.state.in_app:
         try:
             jobs.check_for_update(date.today())
         except jobs.UpdateCheckError as e:
@@ -121,8 +122,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def create_app() -> FastAPI:
+def create_app(in_app: bool = False) -> FastAPI:
+    """The engine's API and pages. in_app is True inside the BlitZave app
+    (host.py), which updates itself, so the engine's own update check is off
+    there; the CLI leaves it False."""
     app = FastAPI(title="BlitZave", lifespan=lifespan)
+    app.state.in_app = in_app
     app.middleware("http")(same_origin_writes)
     # Added last, so it runs first and wraps everything below: the API,
     # /docs, /dev and the UI.
