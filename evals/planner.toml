@@ -8,7 +8,10 @@
 # - A field the case leaves out must be empty in the model's plan: a filter
 #   nobody asked for is the commonest miss. The one exception is a summary's
 #   `months`, which is the model's pick unless the question says.
-# - A list gives every answer that counts: text = ["uber", "uber eats"].
+# - A list gives every answer that counts: text = ["uber", "uber eats"]. In a
+#   filter, category, not_category and account are the exception: they're
+#   lists in a plan too, so every label listed must be there.
+# - min_amount and max_amount are written as the engine keeps them: "100.00".
 # - For clarify, `options` lists the labels that must be among those offered.
 # - An end date on or after today counts as no end date.
 
@@ -126,6 +129,66 @@ group = "show"
 question = "show me my grocries from octobr"
 expect = [{ intent = "show_transactions", filter = { category = "Groceries", start = 2026-10-01, end = 2026-10-31 } }]
 
+[[case]]
+id = "show-over-an-amount"
+group = "show"
+question = "Show everything over $100 last month"
+expect = [{ intent = "show_transactions", filter = { min_amount = "100.00", start = 2026-10-01, end = 2026-10-31 } }]
+
+[[case]]
+id = "show-between-amounts"
+group = "show"
+question = "Show transactions between $20 and $50 in September"
+expect = [{ intent = "show_transactions", filter = { min_amount = "20.00", max_amount = "50.00", start = 2026-09-01, end = 2026-09-30 } }]
+
+[[case]]
+id = "show-category-under-an-amount"
+group = "show"
+question = "Show me coffee under $5"
+expect = [{ intent = "show_transactions", filter = { category = "Coffee", max_amount = "5.00" } }]
+
+[[case]]
+id = "show-two-categories"
+group = "show"
+question = "Show groceries and dining over $75"
+expect = [{ intent = "show_transactions", filter = { category = ["Groceries", "Dining"], min_amount = "75.00" } }]
+
+[[case]]
+id = "show-all-but-a-category"
+group = "show"
+question = "Show me everything except rent in October"
+expect = [{ intent = "show_transactions", filter = { not_category = "Rent", start = 2026-10-01, end = 2026-10-31 } }]
+
+[[case]]
+id = "show-all-but-two-categories"
+group = "show"
+question = "Show September without rent or utilities"
+expect = [{ intent = "show_transactions", filter = { not_category = ["Rent", "Utilities"], start = 2026-09-01, end = 2026-09-30 } }]
+
+[[case]]
+id = "show-money-in"
+group = "show"
+question = "What money came in last month?"
+expect = [{ intent = "show_transactions", filter = { direction = "in", start = 2026-10-01, end = 2026-10-31 } }]
+
+[[case]]
+id = "show-money-in-over-an-amount"
+group = "show"
+question = "Show deposits of $1,000 or more this year"
+expect = [{ intent = "show_transactions", filter = { direction = "in", min_amount = "1000.00", start = 2026-01-01 } }]
+
+[[case]]
+id = "show-money-out-of-an-account"
+group = "show"
+question = "Show money out of checking over $500"
+expect = [{ intent = "show_transactions", filter = { account = "A1", direction = "out", min_amount = "500.00" } }]
+
+[[case]]
+id = "show-two-accounts"
+group = "show"
+question = "Show yesterday's transactions in checking and on my credit card"
+expect = [{ intent = "show_transactions", filter = { account = ["A1", "A3"], start = 2026-11-14, end = 2026-11-14 } }]
+
 # --- tag: preview a tag, existing or new ------------------------------------------
 
 [[case]]
@@ -188,6 +251,12 @@ group = "tag"
 question = "Tag everything as Kids"
 expect = [{ intent = "propose_tag", tag_name = "Kids", filter = {} }]
 
+[[case]]
+id = "tag-over-an-amount"
+group = "tag"
+question = "Tag everything over $200 from Aug 2 to Aug 9 as Work trip"
+expect = [{ intent = "propose_tag", tag_name = "Work trip", filter = { min_amount = "200.00", start = 2026-08-02, end = 2026-08-09 } }]
+
 # --- category: preview filing under a category ----------------------------------
 
 [[case]]
@@ -243,6 +312,12 @@ id = "category-correction"
 group = "category"
 question = "CVS is health, not shopping"
 expect = [{ intent = "propose_category", category = "Health", filter = { text = "cvs" } }]
+
+[[case]]
+id = "category-under-an-amount"
+group = "category"
+question = "File Amazon orders under $15 under Gifts"
+expect = [{ intent = "propose_category", category = "Gifts", filter = { text = "amazon", max_amount = "15.00" } }]
 
 # --- summary: one category, one tag, or all spending, by month --------------------
 # Summary cases also put the question to the writer (run.py).

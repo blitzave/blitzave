@@ -113,20 +113,30 @@ def filed(count: int, name: str) -> str:
 def filter_chips(
     start: date | None,
     end: date | None,
-    category: str | None,
+    categories: list[str],
+    not_categories: list[str],
     tag: str | None,
-    account: str | None,
+    accounts: list[str],
+    direction: str | None,
+    min_cents: int | None,
+    max_cents: int | None,
     text: str | None,
 ) -> list[str]:
     """How the question was read, in the user's own names. The planner is the
     one part that can misread a question, so every card shows its reading."""
     chips = [_date_range(start, end)]
-    if category:
-        chips.append(f"Category: {category}")
+    if categories:
+        chips.append(f"Category: {_any_of(categories)}")
+    if not_categories:
+        chips.append(f"Not {_any_of(not_categories)}")
     if tag:
         chips.append(f"Tag: {tag}")
-    if account:
-        chips.append(f"Account: {account}")
+    if accounts:
+        chips.append(f"Account: {_any_of(accounts)}")
+    if direction:
+        chips.append(f"Money {direction}")
+    if min_cents is not None or max_cents is not None:
+        chips.append(_amount_range(min_cents, max_cents))
     if text:
         chips.append(f"Text: “{text}”")
     return chips
@@ -190,6 +200,21 @@ def _date_range(start: date | None, end: date | None) -> str:
     if end:
         return f"Through {_day(end)}"
     return "All dates"
+
+
+def _any_of(names: list[str]) -> str:
+    """"Groceries", "Groceries or Dining", "Groceries, Dining or Coffee"."""
+    if len(names) == 1:
+        return names[0]
+    return f"{', '.join(names[:-1])} or {names[-1]}"
+
+
+def _amount_range(low: int | None, high: int | None) -> str:
+    if high is None:
+        return f"{format_cents(low)} or more"
+    if low is None:
+        return f"{format_cents(high)} or less"
+    return f"{format_cents(low)} to {format_cents(high)}"
 
 
 def _day(day: date) -> str:

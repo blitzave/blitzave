@@ -23,7 +23,10 @@ Lucide-style inline SVG (24 viewBox, 1.75 stroke, round caps, currentColor).
 Status color stays un-moralistic: emerald = on-track/confirmed, amber = a
 neutral heads-up, red = a real failure only. **The hosted draft colored
 debits and "over target" red; we deliberately don't.** That's the Prime
-Directive, not a style choice. Nothing animates on page load.
+Directive, not a style choice. Nothing animates on page load. The one thing
+that moves by itself is the glow of dots behind Home's ring
+(`js/components/ring-glow.js`, maintainer's ask): slow, faint, gone when you
+leave Home, and still under `prefers-reduced-motion`.
 
 **The five rules — hold every screen to all five:**
 
@@ -35,8 +38,8 @@ Directive, not a style choice. Nothing animates on page load.
    (`--bg-lift`, also the active-nav fill). Don't drift to grey or warm.
 4. **Real iconography.** Inline SVG only; no icon fonts, no remote assets.
 5. **One signature moment per screen.** The credit-card faces on Accounts
-   (a clarity-blue gradient with a teal sheen) are the app's one decorative
-   surface. Restraint everywhere else.
+   (a clarity-blue gradient with a teal sheen) and the ring on Home are the
+   app's two decorative surfaces. Restraint everywhere else.
 
 The font is vendored at `/fonts/` (SIL OFL, `fonts/OFL.txt`) so the app
 makes no outbound request. Never link Google Fonts or any CDN.
@@ -146,7 +149,8 @@ export function render(root, params) { … }
 ```
 
 `root` is an `HTMLElement` — own it entirely (`root.innerHTML = …` or build DOM
-into it). `params` is whatever the router parsed from the URL (e.g. `{id}` on
+into it). Every visit gets a new one, so a request that comes back after the
+user has left paints into an element that's gone. `params` is whatever the router parsed from the URL (e.g. `{id}` on
 `#/accounts/:id`). Fetch your own data via `js/api.js`; don't call `fetch()`
 directly.
 
@@ -169,8 +173,10 @@ building its own table.
 
 **Query params:** a route may carry `?key=value` after the path; the router
 merges them into `params` (path params win). The transactions page uses this
-to open pre-filtered: `#/transactions?category=ID&month=YYYY-MM` (passed to
-the table as `initialFilters`). Link to that instead of listing transactions
+to open pre-filtered: `#/transactions?category=ID&month=YYYY-MM` (also `tag=ID`
+and `account=ID`; passed to the table as `initialFilters`). Categories has two
+views: `#/categories`, and `#/categories?view=totals&period=month` (or
+`3-months`, or `year`). Link to that instead of listing transactions
 inside another page.
 
 Savings uses them too: `#/savings/new?kind=milestone`, `#/savings/new?milestone=ID`

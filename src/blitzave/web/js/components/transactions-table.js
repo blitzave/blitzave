@@ -134,7 +134,7 @@ const KIND_FILTERS = [
  * No month: the current one.
  *
  * @param {{accountId?: string|null, onAdjustmentsChanged?: () => void,
- *   initialFilters?: {categoryId?: string, month?: string}}} [options]
+ *   initialFilters?: {categoryId?: string, tagId?: string, accountId?: string, month?: string}}} [options]
  */
 export function renderTransactionsTable(root, { accountId = null, onAdjustmentsChanged = null, initialFilters = {} } = {}) {
   const state = {
@@ -143,8 +143,8 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
     month: initialFilters.month && initialFilters.month <= currentMonth() ? initialFilters.month : currentMonth(),
     categoryId: initialFilters.categoryId || "",
     kind: "", // "", or one of KIND_FILTERS' values; never set with categoryId
-    tagId: "",
-    accountId: accountId || "",
+    tagId: initialFilters.tagId || "",
+    accountId: accountId || initialFilters.accountId || "",
     sort: "date",
     order: "desc",
     limit: PAGE_SIZE,

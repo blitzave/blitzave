@@ -89,6 +89,32 @@ def monthly_totals(conn: sqlite3.Connection, tag_id: int, start: str, end: str) 
     return dict(rows)
 
 
+def summary(conn: sqlite3.Connection) -> list[dict]:
+    """Every tag that's on some activity, over its own dates rather than a
+    month: how many transactions, the first and last of them, and what went
+    out per month (money back makes it smaller). A trip doesn't end when the
+    month does."""
+    found: dict[int, dict] = {}
+    for tag_id, name, month, count, first_on, last_on, cents in conn.execute(
+        """
+        SELECT g.id, g.name, substr(a.purchased_on, 1, 7), COUNT(*),
+               MIN(a.purchased_on), MAX(a.purchased_on), -SUM(a.amount_cents)
+        FROM activity a
+        JOIN transaction_tags tt ON tt.transaction_id = a.id
+        JOIN tags g ON g.id = tt.tag_id
+        GROUP BY 1, 3
+        ORDER BY 1, 3
+        """
+    ):
+        tag = found.setdefault(
+            tag_id, {"id": tag_id, "name": name, "count": 0, "first_on": first_on, "months": {}}
+        )
+        tag["count"] += count
+        tag["last_on"] = last_on
+        tag["months"][month] = cents
+    return list(found.values())
+
+
 def delete_tag(conn: sqlite3.Connection, tag_id: int) -> None:
     exists = conn.execute("SELECT 1 FROM tags WHERE id = ?", (tag_id,)).fetchone()
     if exists is None:

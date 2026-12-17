@@ -198,6 +198,34 @@ def spending_pace(spending: list[dict], today: date, first_day: date | None) -> 
     }
 
 
+def daily_spending(spending: list[dict], today: date, first_day: date | None) -> list[dict]:
+    """What went out on each day of this month, up to today, for Home's ring.
+
+    height (0 to 1) is how long the day's bar is drawn. It's full at twice an
+    average day's spending over the last 3 whole months (or this month's, when
+    there's no whole month yet) and stops there, so rent or one big purchase
+    never towers over the rest. The square root keeps small days visible: a
+    day with a quarter of the money gets half the bar."""
+    key = month_key(today)
+    by_day: dict[str, int] = {}
+    for s in spending:
+        by_day[s["purchased_on"]] = by_day.get(s["purchased_on"], 0) + s["amount_cents"]
+    past = complete_months(today, first_day, 3)
+    if past:
+        days = sum(monthrange(int(k[:4]), int(k[5:]))[1] for k in past)
+        total = sum(cents for day, cents in by_day.items() if day[:7] in past)
+    else:
+        days = today.day
+        total = sum(cents for day, cents in by_day.items() if day[:7] == key)
+    full = 2 * total / days
+    entries = []
+    for day in range(1, today.day + 1):
+        cents = by_day.get(f"{key}-{day:02d}", 0)
+        height = min(1.0, (cents / full) ** 0.5) if full else 0.0
+        entries.append({"day": day, "spent_cents": cents, "height": round(height, 3)})
+    return entries
+
+
 # --- P0.6 goal trajectory -------------------------------------------------------
 
 

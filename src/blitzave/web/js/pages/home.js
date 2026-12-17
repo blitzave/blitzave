@@ -1,24 +1,47 @@
 // BlitZave — Home (#/home, the landing page). The design canvas's chosen
-// "ring": one sentence, one number, calm on top. The ring is how far through
-// the month it is. Inside it, the one thing worth knowing today; below it,
-// one supporting sentence and three figures that open the detail one tap down.
+// "ring": one sentence, one number, calm on top. The ring is the month: a bar
+// for each day so far, a faint mark for each day to come. Inside it, the one
+// thing worth knowing today; below it, one supporting sentence and three
+// figures that open the detail one tap down.
 //
 // The engine picks the message (refine/home.py) and writes it (words/home.py).
-// This page only lays it out: every figure is a *_display string, and the
-// ring's geometry comes from the day of the month.
+// This page only lays it out: every figure is a *_display string, and a bar's
+// length is the engine's `height` for that day (refine/savings.daily_spending).
+// A bar's color is only its place in the month, never how much was spent.
 
 // Versioned import: a tab left open across an update still holds the old
 // api.js, which lacks the goal and export calls (LESSONS.md 13).
 import * as api from "../api.js?v=goals";
-import { openGooseDrawer } from "../components/goose-drawer.js";
+import { openGooseDrawer } from "../components/goose-drawer.js?v=2";
+import { startRingGlow } from "../components/ring-glow.js";
 
 const ICON_GOOSE = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
   </svg>`;
 
-const R = 190;
-const C = 2 * Math.PI * R;
+// The ring, in the drawing's own units (it's 400 wide, its center at 200).
+const BAR_FROM = 170; // every bar starts here and grows outward
+const BAR_SHORTEST = 5; // a day with nothing spent still has its place
+const BAR_LONGEST = 40;
+
+/** One line per day of the month, starting at the top and going clockwise. */
+function ringDays(home) {
+  return Array.from({ length: home.days_in_month }, (_, i) => {
+    const turn = `rotate(${((i / home.days_in_month) * 360).toFixed(2)} 200 200)`;
+    const spent = home.daily_spending[i];
+    const line = (length) => `x1="200" x2="200" y1="${200 - BAR_FROM}" y2="${(200 - BAR_FROM - length).toFixed(1)}"`;
+    if (!spent) return `<line class="home-ring-ahead" ${line(BAR_SHORTEST)} transform="${turn}" />`;
+    const length = BAR_SHORTEST + spent.height * (BAR_LONGEST - BAR_SHORTEST);
+    const through = Math.round((i / (home.days_in_month - 1)) * 100);
+    return `
+      <g transform="${turn}">
+        <line class="home-ring-day" ${line(length)} style="--through: ${through}%">
+          <title>${escapeHtml(home.month_label)} ${spent.day}: ${escapeHtml(spent.spent_display)}</title>
+        </line>
+      </g>`;
+  }).join("");
+}
 
 // A goal reached a progress mark (25/50/75%) or its whole amount: the words say
 // it, and a tiny star shimmers a few times beside them. Never confetti,
@@ -61,23 +84,15 @@ export async function render(root) {
     return;
   }
 
-  const through = home.day / home.days_in_month;
-  const arc = (through * C).toFixed(1);
-  // Where the arc ends: a small marker for today.
-  const angle = through * 2 * Math.PI - Math.PI / 2;
-  const dotX = (200 + R * Math.cos(angle)).toFixed(1);
-  const dotY = (200 + R * Math.sin(angle)).toFixed(1);
   const goals = home.goals_underway;
 
   root.innerHTML = `
     <section class="home-page" aria-labelledby="home-today">
       <div class="home-ring">
+        <canvas class="home-ring-glow" aria-hidden="true"></canvas>
         <svg class="home-ring-art" viewBox="0 0 400 400" aria-hidden="true">
-          <circle class="home-ring-track" cx="200" cy="200" r="${R}" />
-          <circle class="home-ring-month" cx="200" cy="200" r="${R}"
-                  stroke-dasharray="${arc} ${C.toFixed(1)}" transform="rotate(-90 200 200)" />
-          <circle class="home-ring-today" cx="${dotX}" cy="${dotY}" r="6" />
           <circle class="home-ring-face" cx="200" cy="200" r="150" />
+          ${ringDays(home)}
         </svg>
         <div class="home-ring-text">
           <span class="home-ring-date">${escapeHtml(home.month_label)}, day ${home.day}</span>
@@ -97,4 +112,5 @@ export async function render(root) {
     </section>
   `;
   root.querySelector(".home-goose").addEventListener("click", () => openGooseDrawer());
+  startRingGlow(root.querySelector(".home-ring-glow"));
 }

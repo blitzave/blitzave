@@ -457,6 +457,50 @@ def monthly_totals(conn: sqlite3.Connection, start: str, end: str) -> dict[int, 
     return totals
 
 
+def saved_elsewhere(conn: sqlite3.Connection, start: str, end: str) -> dict[int, dict[str, int]]:
+    """Money filed under a savings category outside the goal accounts, per
+    category and month: on its way to an account BlitZave can't see. Money
+    out is positive."""
+    totals: dict[int, dict[str, int]] = {}
+    for category_id, month, cents in conn.execute(
+        """
+        SELECT c.id, substr(a.purchased_on, 1, 7), -SUM(je.value)
+        FROM activity a, json_each(a.categories) je
+        JOIN categories c ON c.id = CAST(je.key AS INTEGER) AND c.kind = 'savings'
+        WHERE a.purchased_on >= ? AND a.purchased_on <= ?
+          AND NOT EXISTS (
+            SELECT 1 FROM assets s WHERE s.account_id = a.account_id AND s.asset_type = 'targeted'
+          )
+        GROUP BY 1, 2
+        """,
+        (start, end),
+    ):
+        totals.setdefault(category_id, {})[month] = cents
+    return totals
+
+
+def uncategorized_by_month(
+    conn: sqlite3.Connection, start: str, end: str
+) -> tuple[dict[str, int], dict[str, int]]:
+    """Activity filed under nothing, per month: money out, then money in,
+    both positive."""
+    out: dict[str, int] = {}
+    into: dict[str, int] = {}
+    for month, out_cents, in_cents in conn.execute(
+        """
+        SELECT substr(purchased_on, 1, 7),
+               SUM(CASE WHEN amount_cents < 0 THEN -amount_cents ELSE 0 END),
+               SUM(CASE WHEN amount_cents > 0 THEN amount_cents ELSE 0 END)
+        FROM activity
+        WHERE categories = '{}' AND purchased_on >= ? AND purchased_on <= ?
+        GROUP BY 1
+        """,
+        (start, end),
+    ):
+        out[month], into[month] = out_cents, in_cents
+    return out, into
+
+
 def summary(conn: sqlite3.Connection, start: str, end: str) -> tuple[list[dict], int]:
     """Per-category totals over activity rows (never transfer legs) in the
     date range, each row's part in cents added up, plus the

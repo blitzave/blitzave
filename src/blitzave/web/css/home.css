@@ -1,6 +1,6 @@
 /* BlitZave — Home (#/home). The ring: calm on top, one sentence, one
-   number. Namespaced .home-*. The month arc is a soft blue-grey, never the
-   action accent, and nothing here is red. */
+   number. Namespaced .home-*. A day's color is its place in the month, from
+   --ring-from to --ring-to, whatever was spent; nothing here is red. */
 
 .home-page {
   display: flex;
@@ -9,6 +9,12 @@
   gap: var(--space-6);
   padding-top: 4vh;
   text-align: center;
+  overflow-x: clip; /* on a phone the ring's glow is wider than the screen */
+}
+
+/* Above the ring's drifting dots, which can reach the line below it. */
+.home-page > :not(.home-ring) {
+  position: relative;
 }
 
 .home-ring {
@@ -27,25 +33,31 @@
   height: 100%;
 }
 
-.home-ring-track,
-.home-ring-month {
-  fill: none;
-  stroke-width: 2;
+/* Wider than the ring on every side, for the dots to drift into. */
+.home-ring-glow {
+  position: absolute;
+  inset: -35%;
+  width: 170%;
+  height: 170%;
+  pointer-events: none;
 }
 
-.home-ring-track {
-  stroke: var(--bg-lift);
+.home-ring-art {
+  overflow: visible;
 }
 
-.home-ring-month {
-  stroke: var(--progress-month);
+.home-ring-day,
+.home-ring-ahead {
+  stroke-width: 9;
   stroke-linecap: round;
 }
 
-.home-ring-today {
-  fill: var(--bg-raised);
-  stroke: var(--progress);
-  stroke-width: 2;
+.home-ring-day {
+  stroke: color-mix(in oklab, var(--ring-from), var(--ring-to) var(--through));
+}
+
+.home-ring-ahead {
+  stroke: var(--bg-lift);
 }
 
 .home-ring-face {

@@ -127,20 +127,21 @@ flowchart TB
 | `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. Updates a pending row in place until it posts, and deletes one the bank stops sending. `start_reconciling` starts an account's balance check at its first recorded balance. |
 | `store/accounts.py` | Lists accounts with their names, job and latest balance; renames one (`meta.nickname`, beside SimpleFIN's `meta.name`); corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). `reconciliation_facts` gathers what each balance check needs: its start, and every posted row that arrived since. |
 | `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line, milestone), milestones (completing one completes its goals), goal reordering, and "apply to all" rules. |
-| `store/transactions.py` | The transaction list (filters, sort, paging), split categories, tags, and the category summary. Goose's category Apply and Undo (`set_category`, `restore_categories`). |
+| `store/transactions.py` | The transaction list (filters, sort, paging), split categories, tags, and the category summary. `list_transactions()` is the one place a filter becomes SQL, for the Transactions page and for Goose: dates, text, tag, any of several accounts or categories, all but some categories, how big, and which way the money went. Goose's category Apply and Undo (`set_category`, `restore_categories`). |
 | `store/transfers.py` | Matched pairs: list, link, unlink, and the unlinked legs the matcher looks at. |
 | `store/export.py` | Export every table to one JSON document; import one into an empty database, all or nothing. Leaves out the connection hash and generated columns. |
 | `store/settings.py` | `settings.json` in Live's folder (0600): what Live and Demo share, today Goose's model. Never a secret, and not in exports. A file, not a table, since every table lives in one profile's database (maintainer call, 2026-11-20). |
-| `store/tags.py`, `store/users.py` | Tags (with Goose's additive `tag_transactions`, its undo, and a tag's monthly totals), and the single local user (with its `meta` settings). |
+| `store/tags.py`, `store/users.py` | Tags (with Goose's additive `tag_transactions`, its undo, a tag's monthly totals, and every tag's total over its own dates), and the single local user (with its `meta` settings). |
 | `store/migrations/` | `001` … `013`, numbered SQL files. The only way the schema changes. |
 | `refine/splits.py` | Splits one transaction across categories in whole cents: shares in, parts out, signed like the amount and adding up to it. `whole_shares` turns the API's numbers into whole shares; `percents` gives the editor's percentages back. |
 | `refine/categorize.py` | `match_key()` normalizes a description; `is_match()` compares keys. |
 | `refine/transfers.py` | Finds exactly opposite debit/credit legs and decides what a pair is called (transfer, refund, credit) when it's shown. |
 | `refine/budgets.py` | Monthly budget facts: spent, remaining, pace. |
-| `refine/savings.py` | The Savings arc's facts: money set aside per month (into goal accounts, minus out, interest left out), pay-yourself-first (did it go before the spending, under one switchable rule), spending pace against the usual, and each goal's arrival as a range (3- vs 6-month pace; shared accounts fill in order). A milestone's arrival uses the pace of all its accounts together; its goals have none of their own. More than 50 years away is no date (`FARTHEST_ARRIVAL_MONTHS`). |
+| `refine/savings.py` | The Savings arc's facts: money set aside per month (into goal accounts, minus out, interest left out), pay-yourself-first (did it go before the spending, under one switchable rule), spending pace against the usual, each day's spending this month with how long Home's bar for it is (`daily_spending`), and each goal's arrival as a range (3- vs 6-month pace; shared accounts fill in order). A milestone's arrival uses the pace of all its accounts together; its goals have none of their own. More than 50 years away is no date (`FARTHEST_ARRIVAL_MONTHS`). |
 | `refine/sync_health.py` | Which accounts didn't update on the last sync: left out of SimpleFIN's answer (and kept, not removed), or named by one of its messages. Keeps each one's last good day, and the messages that named no bank. Each account is called by its bank or issuer name, else SimpleFIN's name for it: never the user's, since SimpleFIN is where it gets reconnected. |
 | `refine/home.py` | Which one thing Home says: the design's seven rules, plus progress, top to bottom, first match wins (getting started, goal reached, progress, heavier month, goal close, saved first, not yet, steady). A one-time goal's progress marks are 25, 50, 75 and 100% of its amount; each is news for a week after a recorded balance first reached it, and only the highest it's at shows. 100% is "goal reached". A dip is never news. A milestone counts as one goal (its accounts' balances added up); its own goals never make moments of their own. |
 | `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line), `words/reconcile.py` (the balance check's one line), `words/sync.py` (the one calm line when a bank hasn't updated, and SimpleFIN's note) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
+| `refine/totals.py` | What each goal, category and tag adds up to, largest first, and how long its bar is. Goals and spending share one scale, so their bars compare. |
 | `refine/spending.py` | One scope's money by whole month, for Goose's summaries: total, average, highest and lowest month, and how the latest compares. A month the data starts partway through is left out. |
 | `refine/rounds.py` | Rounds for a recurring amount: the calendar-aligned stretch it covers (Oct–Dec for every 3 months), spending and pace in the current round, and what each closed round of the year came to. |
 | `refine/goals.py` | Splits a goal account's balance across its goals, top first, and gives each goal its state; adds up each milestone from its accounts, with how far each one is toward its own amount and its part of the whole. |
@@ -152,10 +153,10 @@ flowchart TB
 |---|---|
 | `index.html`, `css/*.css` | The shell and the "Clarity blue" design system (`tokens.css`, `base.css`, one stylesheet per page). Rules in `DESIGN.md`. |
 | `js/main.js` | The sidebar (with "Export your data"), top bar, Sync button (its "Synced 2h ago" hint comes from `/profile`, not the browser), update note, and the onboarding gate. |
-| `js/router.js` | Hash routes → page modules. |
+| `js/router.js` | Hash routes → page modules. Each visit gets an element of its own, so a page left while it loads can't paint over the next one. |
 | `js/api.js` | The only file that knows API URLs. Passes `*_display` strings through untouched. Pages that use calls added after a release import it as `api.js?v=…`, so a tab left open across an update loads the new one (LESSONS.md 13). |
 | `js/pages/*.js` | One module per page: `onboarding`, `home`, `savings`, `goal-form`, `accounts`, `account-detail`, `transactions`, `categories`, `settings`. `goal-form` hands a milestone to `milestone-detail` (its page) or `milestone-form`. |
-| `js/components/*.js` | The shared transactions table, the adjustments (pairs) panel, the Goose drawer, `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
+| `js/components/*.js` | The shared transactions table, the adjustments (pairs) panel, the Goose drawer, `category-totals` (the Totals view of Categories), `ring-glow` (the dots behind Home's ring), `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
 
 ### Outside the package
 
@@ -410,7 +411,11 @@ flowchart LR
    labels. A plan that doesn't fit gets one repair, which quotes the model's own reply.
    After a second miss, the card says so in fixed words.
 2. **Run.** Each intent goes to its lane:
-   - **Show** (`show_transactions`) lists the rows.
+   - **Show** (`show_transactions`) lists the rows, each with its account. Its filter is
+     whatever `list_transactions()` can narrow by, and every field is checked before it
+     runs: labels must be yours, and amounts go through `parse_amount()`. "Money in",
+     "money out" and "everything except rent" leave out card payments and transfers, and
+     say so, unless the question is about one account.
    - **Change** (`propose_tag`, `propose_category`) shows a preview with a box per row.
      It writes nothing until Apply, and Apply takes only rows the preview showed (422
      otherwise), once, in one commit. Undo takes back exactly what it wrote. Pair legs

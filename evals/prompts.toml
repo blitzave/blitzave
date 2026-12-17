@@ -10,3 +10,25 @@
 name = "v1"
 date = 2026-11-15
 changed = "The planner and writer prompts and the plan grammar the first eval runs used."
+
+[de753827]
+name = "v2"
+date = 2026-12-13
+changed = """
+Richer filters: several categories or accounts, not_category, direction,
+min_amount and max_amount, and three examples of a whole filter. Found on the
+way, with qwen3:8b: it does worse when text isn't the last field, it invents
+values for fields it may leave out (so every field is required and null is the
+answer for "not asked"), and without examples it lists every category it knows.
+"""
+
+[43c2c32b]
+name = "v3"
+date = 2026-12-15
+changed = """
+Says when direction is set: for money in, money received or deposits, and for
+"money out". Never for spending, charges, purchases or earnings, and never in
+propose_category or propose_tag. v2 set it whenever a question implied it, so
+"What did I spend at Costco last month?" left out a Costco refund; on Claude
+Haiku v2 passed 63 of the 68 older cases, v3 66, as v1 did.
+"""

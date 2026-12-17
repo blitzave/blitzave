@@ -72,9 +72,10 @@
      line's rail). A calm blue-grey: not the action accent, and not a status.
      --line-dashed draws the parts it hasn't reached yet. */
   --progress: #3d6a99;
+  --ring-from: #6ea8e6; /* Home's ring: the 1st of the month */
+  --ring-to: #35b3ad;   /* … to its last day. Where in the month, never how much */
   --progress-soft: rgba(61, 106, 153, 0.16);
   --line-dashed: #b8c7d9;
-  --progress-month: #7fa3cc; /* Home's ring: how far through the month it is */
 
   /* ----- Type -----
      Manrope for everything: interface, headings, and every numeral. */

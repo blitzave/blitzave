@@ -56,6 +56,9 @@ PROMPTS = HERE / "prompts.toml"
 RUNS = HERE / "runs"
 GROUPS = ["show", "tag", "category", "summary", "clarify", "decline", "multi"]
 LENIENT = {"months"}  # the model's pick, unless the case names it
+# A filter's lists of labels. A case can name one label or several, and all
+# of them must be there: here a list isn't a choice of answers.
+LABEL_LISTS = {"category", "not_category", "account"}
 EMPTY = "the model server sent back nothing"
 EMPTY_IN_A_ROW = 3  # this many cases of nothing in a row, and the run stops
 # The stamp's fields --compare lines up: what can make two runs differ.
@@ -105,7 +108,7 @@ def first_choice(expect: list[dict]) -> list[dict]:
     def pick(key, value):
         if isinstance(value, dict):
             return {k: pick(k, v) for k, v in value.items()}
-        if isinstance(value, list) and key != "options":
+        if isinstance(value, list) and key != "options" and key not in LABEL_LISTS:
             return value[0]
         return value
 
@@ -149,7 +152,11 @@ def differences(plan: assistant.Plan, expect: list[dict], today: date) -> list[t
 
 def _flat(intent: dict) -> dict:
     flat = {key: value for key, value in intent.items() if key != "filter"}
-    flat.update({f"filter.{key}": value for key, value in (intent.get("filter") or {}).items()})
+    for key, value in (intent.get("filter") or {}).items():
+        if key in LABEL_LISTS:  # one label or several, in any order; none is None
+            several = [value] if isinstance(value, str) else value or []
+            value = " + ".join(sorted(several)) or None
+        flat[f"filter.{key}"] = value
     return flat
 
 
