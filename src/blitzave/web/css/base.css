@@ -279,7 +279,7 @@ h3 {
   gap: var(--space-4);
 }
 
-/* This laptop, which profile is showing (Live or Demo), and the way into
+/* This device, which profile is showing (Live or Demo), and the way into
    Settings. A nav link too, so it lights up on #/settings. */
 .sidebar-profile {
   display: flex;

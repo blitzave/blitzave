@@ -219,7 +219,7 @@ function renderWelcome(panel, ctx) {
         <button type="button" class="btn btn-primary onboarding-cta" data-action="next">Get started</button>
       </div>
       <p class="onboarding-import">
-        Moving from another laptop?
+        Moving from another device?
         <button type="button" class="link-button" data-action="import">Bring in your export</button>
         <input type="file" accept="application/json,.json" data-role="import-file" hidden />
       </p>

@@ -43,20 +43,25 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **Make Goose's drawer wider or narrower:** drag its left edge, or use the arrow keys
   on it. It remembers the width. Double-click the edge to go back to the usual one.
 
-- **In the app, Settings has a Your data card.** It lists your safety copies, each with
-  its date and a **Restore** button. What's there now is kept as a safety copy first, so
-  you can always go back. **Delete all my data** removes everything BlitZave keeps on the
-  device, in two steps, and offers **Export** first.
-
 ### Changed
 
+- **BlitZave says "this device" where it said "this laptop":** in the sidebar,
+  Settings, setup, Home's footnote and Goose's model choices. It runs on desktops too.
+- **A sync never deletes an account's history.** Until now, an account SimpleFIN
+  stopped returning was removed at the next sync, with its transactions and balances.
+  Now it stays, with everything it had, and Home says it hasn't updated. Only
+  **Remove account** on its page removes it, after a safety copy in
+  `~/BlitZave/backups/`; an account that holds a goal can't be removed until its goals
+  move. Reconnecting a bank gives its accounts new ids: an account with the same type
+  and last four now carries on under the new id, with its name, goals, categories and
+  history, and the days SimpleFIN sends again are counted once.
 - **Your browser is told never to keep a copy of your money data.** Every answer from
   BlitZave's API now says not to store it, and SQLite keeps its scratch work in memory
   instead of the system's temp folder.
 - **Home opens right away.** The bank catches up behind it: the Sync button spins while
   it works, and the page refreshes itself when it's done.
 - **The soft blue and teal glow behind every page is gone.** It took more memory than the
-  rest of a page put together, and the coming app has to stay light.
+  rest of a page put together.
 
 ### Fixed
 
@@ -119,16 +124,15 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Fixed
 
-- **Reconnecting a bank no longer keeps BlitZave from opening, or costs you its
-  history.** Reconnecting a bank at SimpleFIN gives its accounts new ids, and the old
-  accounts clashed with the new ones and stopped BlitZave as it started. Now an
-  account with the same type and last four carries on under the new id: its name,
-  type, goals, categories and everything it had stay, and the days SimpleFIN sends
-  again are counted once. An account SimpleFIN stops returning stays, with its
-  transactions and balances, and Home says it hasn't updated; **Remove account** on
-  its page removes it, after a safety copy in `~/BlitZave/backups/`. An account that
-  holds a goal can't be removed until its goals move. A new account arrives with its
-  history, and if the sync at startup fails, BlitZave opens anyway.
+- **Reconnecting a bank no longer keeps BlitZave from opening.** Reconnecting a
+  bank at SimpleFIN gives its accounts new ids, and the old accounts clashed with
+  the new ones and stopped BlitZave as it started. Now an account SimpleFIN no
+  longer returns is removed at the next sync, with its transactions and
+  balances, after a safety copy in `~/BlitZave/backups/`. Nothing is removed
+  when SimpleFIN reports an error or returns no accounts. An account that holds
+  a goal stays; once it doesn't, **Remove account** on its page removes it. A
+  new account arrives with its history, and if the sync at startup fails,
+  BlitZave opens anyway.
 - **A split adds up to the cent.** Splitting $10.01 in half used to count $5.01
   in each category, $10.02 in all. Each part is now kept in whole cents and the
   parts always add up to the purchase: the bigger shares are rounded first and
