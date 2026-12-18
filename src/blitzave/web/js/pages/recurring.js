@@ -4,7 +4,7 @@
 // that have stopped sit below, quieter. Never a count, never an alarm.
 //
 // Money rule: every figure is a *_display string straight from the API.
-// Rows don't link to Transactions: that page can't be filtered by merchant yet.
+// Each row opens in place to list its charges; the dates and amounts come from the API.
 
 // Versioned import: recurring() is newer than the api.js an open tab may
 // still hold (LESSONS.md 13).
@@ -32,13 +32,72 @@ function el(tag, className, text) {
   return node;
 }
 
-function activeRow(s) {
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// The same chevron as the Transactions tiles; it turns when its row is open.
+function chevron() {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "recurring-chevron");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", "M6 9l6 6 6-6");
+  svg.append(path);
+  return svg;
+}
+
+// "2026-12-11" → "Dec 11, 2026", in the browser's locale.
+function fullDate(iso) {
+  return dateOf(iso).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+// Every charge in the series, newest first, as the API sent them. Closed
+// until its row is opened.
+function chargeList(s, id) {
+  const list = el("ul", "recurring-charges");
+  list.id = id;
+  list.hidden = true;
+  for (const c of s.charges) {
+    const item = el("li", "recurring-charge");
+    item.append(el("span", "recurring-charge-date", fullDate(c.purchased_on)));
+    item.append(el("span", "recurring-charge-amount", c.amount_display));
+    list.append(item);
+  }
+  return list;
+}
+
+// The row's top line is a button that opens and closes the list of charges
+// under it. Each row keeps its own state.
+function disclosure(s, id, ...parts) {
+  const button = el("button", "recurring-line");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", id);
+  button.append(...parts, chevron());
+  const charges = chargeList(s, id);
+  button.addEventListener("click", () => {
+    const open = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(open));
+    charges.hidden = !open;
+  });
+  return { button, charges };
+}
+
+function activeRow(s, n) {
   const row = el("li", "recurring-row");
-  const line = el("div", "recurring-line");
   const who = el("div", "recurring-who");
   who.append(el("span", "recurring-merchant", s.merchant), el("span", "recurring-every", s.every_display));
-  line.append(who, el("span", "recurring-amount", s.amount_display));
-  row.append(line);
+  const { button, charges } = disclosure(
+    s,
+    `recurring-charges-${n}`,
+    who,
+    el("span", "recurring-amount", s.amount_display),
+  );
+  row.append(button);
   if (s.price_change) {
     const c = s.price_change;
     row.append(
@@ -49,17 +108,19 @@ function activeRow(s) {
       ),
     );
   }
+  row.append(charges);
   return row;
 }
 
-function stoppedRow(s) {
+function stoppedRow(s, n) {
   const row = el("li", "recurring-row recurring-row--stopped");
-  const line = el("div", "recurring-line");
-  line.append(
+  const { button, charges } = disclosure(
+    s,
+    `recurring-charges-${n}`,
     el("span", "recurring-merchant", s.merchant),
     el("span", "recurring-every", `Last charged ${shortDate(s.last_on)}`),
   );
-  row.append(line);
+  row.append(button, charges);
   return row;
 }
 
@@ -86,14 +147,14 @@ function draw(root, data) {
       el("p", "recurring-lede", `About ${data.monthly_display} a month in charges that repeat.`),
     );
     const list = el("ul", "recurring-list card");
-    active.forEach((s) => list.append(activeRow(s)));
+    active.forEach((s, i) => list.append(activeRow(s, `a${i}`)));
     page.append(list);
   }
 
   if (stopped.length) {
     page.append(el("h2", "recurring-stopped-title", "Stopped"));
     const list = el("ul", "recurring-list recurring-list--stopped card");
-    stopped.forEach((s) => list.append(stoppedRow(s)));
+    stopped.forEach((s, i) => list.append(stoppedRow(s, `s${i}`)));
     page.append(list);
   }
 
