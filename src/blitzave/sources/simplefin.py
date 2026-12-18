@@ -242,7 +242,13 @@ def parse_fetched(payload: dict) -> Fetched:
                 asset_type=subtype if account_type == "asset" else None,
                 issuer_name=org_name if account_type == "liability" else None,
                 liability_type=subtype if account_type == "liability" else None,
-                meta={"name": name, "account_number_source": account_number_source},
+                # job_guessed: the job is our guess, so the Accounts page asks about
+                # it. parse_fetched only builds rows; the flag lands on first insert.
+                meta={
+                    "name": name,
+                    "account_number_source": account_number_source,
+                    "job_guessed": True,
+                },
             )
         )
 

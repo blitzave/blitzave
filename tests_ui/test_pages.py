@@ -72,3 +72,67 @@ def test_accounts_says_nothing_when_nothing_was_left_out(page, watch, engine):
     expect(page.locator("h2.accounts-group-title").first).to_be_visible()
     expect(page.locator(".accounts-left-out")).to_have_count(0)
     watch.check()
+
+
+def _plant_a_guess(external_id="demo-chk-4821"):
+    """Demo's accounts are never asked about, so one is flagged the way a
+    first sync flags a new account."""
+    conn = db.connect()
+    try:
+        conn.execute(
+            "UPDATE accounts SET meta = json_set(meta, '$.job_guessed', json('true')) "
+            "WHERE external_id = ?",
+            (external_id,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _group_titles(page):
+    return page.locator("h2.accounts-group-title").all_inner_texts()
+
+
+def test_accounts_asks_about_a_guessed_job_above_the_rest(page, watch, engine):
+    _plant_a_guess()
+    page.goto("/#/accounts")
+    expect(page.locator("h2.accounts-group-title").first).to_have_text("Not sorted yet")
+    asked = page.locator(".account-asked")
+    expect(asked).to_have_count(1)
+    expect(asked.locator(".account-question-line")).to_have_text(
+        "Looks like checking. Is that right?"
+    )
+    watch.check()
+
+
+def test_that_is_right_moves_the_account_to_its_group(page, watch, engine):
+    _plant_a_guess()
+    page.goto("/#/accounts")
+    page.get_by_role("button", name="That's right").click()
+    expect(page.locator(".account-question")).to_have_count(0)
+    assert "Not sorted yet" not in _group_titles(page)
+    page.reload()
+    expect(page.locator("h2.accounts-group-title").first).to_be_visible()
+    expect(page.locator(".account-question")).to_have_count(0)
+    assert "Not sorted yet" not in _group_titles(page)
+    watch.check()
+
+
+def test_change_it_opens_the_edit_menu_and_saving_answers(page, watch, engine):
+    _plant_a_guess()
+    page.goto("/#/accounts")
+    page.get_by_role("button", name="Change it").click()
+    popover = page.locator(".account-asked .account-edit-popover")
+    expect(popover).to_be_visible()
+    popover.get_by_text("Savings", exact=True).click()
+    popover.get_by_role("button", name="Save").click()
+    expect(page.locator(".account-question")).to_have_count(0)
+    assert "Not sorted yet" not in _group_titles(page)
+    watch.check()
+
+
+def test_accounts_has_no_not_sorted_group_when_nothing_is_guessed(page, watch, engine):
+    page.goto("/#/accounts")
+    expect(page.locator("h2.accounts-group-title").first).to_be_visible()
+    assert "Not sorted yet" not in _group_titles(page)
+    watch.check()

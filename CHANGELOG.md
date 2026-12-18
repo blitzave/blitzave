@@ -8,6 +8,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **Accounts asks about a new account's job.** BlitZave guesses checking, savings or credit
+  card from the bank's name, and the guess can be wrong. Each new account now sits under
+  "Not sorted yet" with a question, "Looks like checking. Is that right?" Say "That's
+  right," or change it in the account's menu, and it moves to its group. Accounts you
+  already have count as answered.
 - **Accounts names what it left out.** BlitZave tracks checking, savings and credit card
   accounts, so a Roth IRA or a mortgage isn't brought in; the Accounts page now says which
   ones. Names are matched as whole words, so "Admiral Checking" and "Miranda's Savings"
