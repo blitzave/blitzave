@@ -228,11 +228,11 @@ def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, mo
 
     page.goto("/")
     page.get_by_role("button", name="Ask Goose about your money").click()
-    drawer = page.get_by_role("dialog", name="Goose")
-    drawer.locator(".goose-input").fill("Tag these as Goose test")
-    drawer.get_by_role("button", name="Send").click()
+    goose = page.get_by_role("dialog", name="Goose")
+    goose.locator(".goose-input").fill("Tag these as Goose test")
+    goose.get_by_role("button", name="Send").click()
     # The words and the rows come from the engine's code, not from the model.
-    card = drawer.locator(".goose-card")
+    card = goose.locator(".goose-card")
     expect(card).to_contain_text("(a new tag)")
     expect(card.locator(".goose-row").first).to_be_visible()
     assert model.asked == 1
@@ -241,12 +241,12 @@ def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, mo
     other = context.new_page()
     expect(tag_chips(other)).to_have_count(0)  # a preview writes nothing
 
-    drawer.get_by_role("button", name="Apply").click()
-    expect(drawer.locator(".goose-actions")).to_contain_text("Tagged")
+    goose.get_by_role("button", name="Apply").click()
+    expect(goose.locator(".goose-actions")).to_contain_text("Tagged")
     expect(tag_chips(other).first).to_have_text("Goose test")
 
-    drawer.get_by_role("button", name="Undo").click()
-    expect(drawer.locator(".goose-actions")).to_contain_text("Undone")
+    goose.get_by_role("button", name="Undo").click()
+    expect(goose.locator(".goose-actions")).to_contain_text("Undone")
     expect(tag_chips(other)).to_have_count(0)
     watch.check()
 

@@ -8,6 +8,16 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **Home shows where your money stands.** The ring and its one sentence still lead.
+  Beneath them: what's in checking and savings, what's set aside for goals, what's on
+  your cards and what went out this month; then this month's budgets, your goals, and
+  the next few charges coming up. Each line opens its page. Nothing turns red, and
+  nothing is a score.
+- **Fold the sidebar** to a strip of icons with the button at its top, for more room.
+  It stays folded until you open it again.
+- **Goose is a bar at the foot of every page.** Click "Ask Goose about your money" or
+  press ⌘K (Ctrl+K on Windows and Linux), then type a question or pick a suggestion.
+  The answer opens over the page; Esc or a click outside closes it.
 - **A Recurring page,** after Categories: the charges that come back on their own, like a
   subscription, a coffee plan or a weekly delivery, with how often and how much. It's
   anything from the same merchant at an even rhythm and a steady amount, so weekly
@@ -40,8 +50,6 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   "everything except rent", "what money came in last month?". The card shows how Goose
   read it, as before.
 - **Goose's lists say which account or card** each transaction was on.
-- **Make Goose's drawer wider or narrower:** drag its left edge, or use the arrow keys
-  on it. It remembers the width. Double-click the edge to go back to the usual one.
 
 ### Changed
 

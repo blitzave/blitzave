@@ -156,11 +156,11 @@ flowchart TB
 | File | Job |
 |---|---|
 | `index.html`, `css/*.css` | The shell and the "Clarity blue" design system (`tokens.css`, `base.css`, one stylesheet per page). Rules in `DESIGN.md`. |
-| `js/main.js` | The sidebar (with "Export your data"), top bar, Sync button (its "Synced 2h ago" hint comes from `/profile`, not the browser), update note, and the onboarding gate. |
+| `js/main.js` | The sidebar (with "Export your data"; it folds to icons, remembered in this browser), top bar, Sync button (its "Synced 2h ago" hint comes from `/profile`, not the browser), update note, and the onboarding gate. |
 | `js/router.js` | Hash routes → page modules. Each visit gets an element of its own, so a page left while it loads can't paint over the next one. |
 | `js/api.js` | The only file that knows API URLs. Passes `*_display` strings through untouched. Pages that use calls added after a release import it as `api.js?v=…`, so a tab left open across an update loads the new one (LESSONS.md 13). |
 | `js/pages/*.js` | One module per page: `onboarding`, `home`, `savings`, `goal-form`, `accounts`, `account-detail`, `transactions`, `categories`, `settings`. `goal-form` hands a milestone to `milestone-detail` (its page) or `milestone-form`. |
-| `js/components/*.js` | The shared transactions table, the adjustments (pairs) panel, the Goose drawer, `category-totals` (the Totals view of Categories), `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
+| `js/components/*.js` | The shared transactions table, the adjustments (pairs) panel, the Goose bar (`goose-bar`: a pill at the foot of every page that opens into an input bar, the answer in a layer over the page; it calls `/goose`, `/goose/proposals/{id}/apply` and `/undo`, `/goose/settings`), `category-totals` (the Totals view of Categories), `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
 
 ### Outside the package
 
@@ -541,7 +541,7 @@ rewritten with made-up names: the repo is public.
 |---|---|---|
 | `#/onboarding` | Bring in an export (optional), connect SimpleFIN, first sync, accounts, update-check choice, an optional first goal | `/import`, `/connect`, `/sync`, `/accounts`, `/updates` |
 | `#/settings` | The profile row above the sidebar footer opens it. Demo or Live (Live greyed until a bank is connected), and Goose's model: provider, model list, key with Save and Reset, the disclosure | `/profile`, `/connect`, `/goose/settings`, `/goose/models` |
-| `#/home` (default) | The ring: how far through the month, one headline and sentence, and three figures. "Ask Goose about your money" opens the Goose drawer. When a bank hasn't updated, one quiet line under the sentence links to Accounts. | `GET /home`; the drawer: `/goose`, `/goose/proposals/{id}/apply` and `/undo`, `/goose/settings` |
+| `#/home` (default) | The ring: how far through the month, one headline and sentence. Beneath it, four figures (in checking and savings, set aside for goals, on your cards, spent this month), then cards for this month's budgets, the goals and the next few charges; every row is a link to its page. The cards fill in after the ring, and a card with nothing to show is left out. When a bank hasn't updated, one quiet line under the sentence links to Accounts. | `GET /home`; the cards: `GET /categories/summary` (this month), `GET /goals`, `GET /recurring` |
 | `#/savings` | The total in goal accounts; "was that the goal?" questions; milestones with each account's progress, critical goals, shared lines, free goal accounts, completed this year; reorder | `GET /goals`, `PUT /accounts/{id}/goal-order`, `POST /goals/questions/{id}` |
 | `#/savings/new`, `#/savings/:id` | Goal form: name and amount, level, home, when; mark as bought; delete. `new?kind=milestone` makes a milestone; `new?milestone=ID` adds an account to one | `GET /goals`, `POST/PATCH/DELETE /categories` |
 | `#/savings/:id` (a milestone) | Its page: one bar made of its accounts, then each account's progress, and the ones already completed. `?edit=1` is its form | `GET /goals`, `PATCH/DELETE /categories` |
