@@ -38,6 +38,15 @@ class BalanceRow:
 
 
 @dataclass(frozen=True)
+class SkippedAccount:
+    """An account the source returned that BlitZave doesn't track (an IRA, a
+    mortgage). Only its names are kept, so the user can be told it was left out."""
+
+    name: str
+    bank_name: str | None  # None when SimpleFIN doesn't say
+
+
+@dataclass(frozen=True)
 class Fetched:
     accounts: list[AccountRow]
     transactions: list[TxRow]
@@ -45,6 +54,8 @@ class Fetched:
     # What SimpleFIN said about this sync (the Account Set's `errors`), each
     # already cleaned in sources/simplefin.py. Empty when all went well.
     errors: list[str] = field(default_factory=list)
+    # Accounts left out because BlitZave doesn't track their kind yet.
+    skipped: list[SkippedAccount] = field(default_factory=list)
 
 
 class Source(Protocol):

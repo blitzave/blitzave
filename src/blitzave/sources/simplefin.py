@@ -10,7 +10,7 @@ import keyring
 
 from blitzave import keychain
 from blitzave.api.money import parse_amount
-from blitzave.sources.base import AccountRow, BalanceRow, Fetched, TxRow
+from blitzave.sources.base import AccountRow, BalanceRow, Fetched, SkippedAccount, TxRow
 
 KEYRING_USERNAME = "simplefin_access_url"
 
@@ -145,37 +145,43 @@ def _split_credentials(access_url: str) -> tuple[str, str, str]:
     return base_url, parts.username or "", parts.password or ""
 
 
-_SKIP_KEYWORDS = (
-    "invest",
-    "401k",
-    "401(k)",
-    "ira",
-    "brokerage",
-    "roth",
-    "retirement",
-    "loan",
-    "mortgage",
+# Names of accounts BlitZave doesn't track yet (investment, retirement, loans),
+# matched as whole words. A bare substring test dropped "Admiral Checking" and
+# "Miranda's Savings" because both hold "ira". \b won't do: it can't see the
+# end of "401(k)" (a ")" is not a word character), so the edges are spelled
+# out: not preceded or followed by a letter or digit. "invest" is the start of
+# a word (investment, investing, investor), so it has no right edge.
+_SKIPPED = re.compile(
+    r"(?<![a-z0-9])(?:ira|roth|401k|401\(k\)|brokerage|retirement|mortgage|loans?"
+    r"|invest[a-z]*)(?![a-z0-9])",
+    re.IGNORECASE,
 )
+_SHARE = re.compile(r"\bshare\b", re.IGNORECASE)
+
+
+def _is_skipped(name: str) -> bool:
+    """True for a name BlitZave doesn't track yet (TODOS.md P1.15 for the
+    retirement ones)."""
+    return _SKIPPED.search(name) is not None
 
 
 def _guess_account_kind(name: str) -> tuple[str, str] | None:
-    """SimpleFIN gives an account name, not a type. Guess from the name; the
-    user corrects it with PATCH /api/accounts/{id}. Returns None for
-    accounts that aren't supported in the MVP (investment, loan, unknown) —
-    those get no accounts row at all, per AGENTS.md's "Supported accounts
-    only" note.
+    """SimpleFIN gives an account name, not a type. This is a guess; the user
+    corrects it with PATCH /api/accounts/{id}. Returns None for accounts that
+    aren't supported in the MVP (investment, loan), which get no accounts row
+    at all, per AGENTS.md's "Supported accounts only" note.
 
     Real card products are branded unpredictably ("Venture X", "Platinum
     Card", "Sapphire Reserve") so matching credit-card keywords misses most
-    of them. checking/savings accounts are reliably named, so it's simpler
-    and more accurate to key off those and treat everything else as a
-    liability credit card."""
-    lowered = name.lower()
-    if any(kw in lowered for kw in _SKIP_KEYWORDS):
+    of them. Cash accounts are easier to name: "checking" and "saving", plus
+    a credit union's "share draft" (its checking), "money market" and plain
+    "share" (its savings). Everything else is a liability credit card."""
+    if _is_skipped(name):
         return None
-    if "checking" in lowered:
+    lowered = name.lower()
+    if "checking" in lowered or "share draft" in lowered:
         return "asset", "checking"
-    if "saving" in lowered:
+    if "saving" in lowered or "money market" in lowered or _SHARE.search(lowered):
         return "asset", "savings"
     return "liability", "credit_card"
 
@@ -212,16 +218,20 @@ def parse_fetched(payload: dict) -> Fetched:
     account_rows: list[AccountRow] = []
     tx_rows: list[TxRow] = []
     balance_rows: list[BalanceRow] = []
+    skipped: list[SkippedAccount] = []
 
     for account in payload.get("accounts", []):
         external_id = account["id"]
         name = account.get("name", "")
+        org_name = (account.get("org") or {}).get("name") or "Unknown"
         kind = _guess_account_kind(name)
         if kind is None:
-            continue  # investment/loan/unknown — not ingested in the MVP
+            # Investment or loan: not ingested in the MVP, but named to the user.
+            bank = (account.get("org") or {}).get("name")  # no "Unknown": the line omits it
+            skipped.append(SkippedAccount(name=name, bank_name=bank))
+            continue
         account_type, subtype = kind
         account_number, account_number_source = _account_number(external_id, name)
-        org_name = (account.get("org") or {}).get("name") or "Unknown"
 
         account_rows.append(
             AccountRow(
@@ -232,7 +242,13 @@ def parse_fetched(payload: dict) -> Fetched:
                 asset_type=subtype if account_type == "asset" else None,
                 issuer_name=org_name if account_type == "liability" else None,
                 liability_type=subtype if account_type == "liability" else None,
-                meta={"name": name, "account_number_source": account_number_source},
+                # job_guessed: the job is our guess, so the Accounts page asks about
+                # it. parse_fetched only builds rows; the flag lands on first insert.
+                meta={
+                    "name": name,
+                    "account_number_source": account_number_source,
+                    "job_guessed": True,
+                },
             )
         )
 
@@ -276,7 +292,8 @@ def parse_fetched(payload: dict) -> Fetched:
     cleaned = (clean_message(m) for m in (raw if isinstance(raw, list) else []))
     errors = list(dict.fromkeys(m for m in cleaned if m))  # once each, in order
     return Fetched(
-        accounts=account_rows, transactions=tx_rows, balances=balance_rows, errors=errors
+        accounts=account_rows, transactions=tx_rows, balances=balance_rows, errors=errors,
+        skipped=skipped,
     )
 
 

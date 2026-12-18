@@ -3,6 +3,8 @@ import sqlite3
 import time
 from datetime import date
 
+from blitzave.refine.goals import is_near
+
 
 class CategoryNotFoundError(Exception):
     """No category exists with the given id."""
@@ -329,7 +331,17 @@ def answer_goal_question(
         raise CategoryNotFoundError(f"no goal with id {goal_id}")
     if answered:
         raise GoalQuestionError("that withdrawal was already answered")
-    if amount >= 0 or goal[0] != account or goal[1] != -amount or goal[2] is not None:
+    goal_account, goal_cents, completed_on = goal
+    # The same nearness the question was asked with (refine/goals.is_near), or a
+    # $299.99 withdrawal for a $300 goal could be asked about but never answered.
+    fits = (
+        amount < 0
+        and goal_account == account
+        and goal_cents is not None
+        and is_near(-amount, goal_cents)
+        and completed_on is None
+    )
+    if not fits:
         raise GoalQuestionError("that withdrawal doesn't match this goal anymore")
     answer = json.dumps({"goal_id": goal_id, "answer": "bought" if bought else "other"})
     try:

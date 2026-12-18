@@ -180,7 +180,9 @@ QUESTION_WINDOW_DAYS = 30
 QUESTION_NEAR_SHARE = 0.10
 
 
-def _near(spent: int, amount: int) -> bool:
+def is_near(spent: int, amount: int) -> bool:
+    """Close enough to be the goal: tax, shipping or a sale move a price a little.
+    Asking (goal_questions) and answering (store/categories) share this rule."""
     return abs(spent - amount) <= amount * QUESTION_NEAR_SHARE
 
 
@@ -210,7 +212,7 @@ def goal_questions(homes: list[dict], withdrawals: list[dict]) -> list[dict]:
         near = [
             g
             for g in before
-            if g["state"] == "done" and _near(spent, g["budget_cents"]) and g["id"] not in asked
+            if g["state"] == "done" and is_near(spent, g["budget_cents"]) and g["id"] not in asked
         ]
         if not near:
             continue

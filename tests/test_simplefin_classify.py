@@ -15,6 +15,14 @@ from blitzave.sources import simplefin
         ("Venture X (1863)", ("liability", "credit_card")),
         ("Platinum Card® (1002)", ("liability", "credit_card")),
         ("Sapphire Reserve", ("liability", "credit_card")),
+        # "ira", "roth" and friends inside a longer word are not those words
+        ("Admiral Checking", ("asset", "checking")),
+        ("Miranda's Savings", ("asset", "savings")),
+        # a credit union's names; still a guess the user can correct
+        ("Share Draft", ("asset", "checking")),
+        ("Primary Share", ("asset", "savings")),
+        ("Regular Share ...0001", ("asset", "savings")),
+        ("Money Market", ("asset", "savings")),
         ("American Express Gold Card (1007)", ("liability", "credit_card")),
     ],
 )
@@ -32,6 +40,12 @@ def test_guess_account_kind_classifies_by_checking_savings_keywords(name, expect
         "Home Mortgage",
         "Auto Loan",
         "Retirement Investment Account",
+        "Rollover IRA",
+        "Investment Account",
+        "Investing",
+        "Mortgage",
+        "Auto Loans",
+        "IRA",
     ],
 )
 def test_guess_account_kind_skips_unsupported_account_types(name):
