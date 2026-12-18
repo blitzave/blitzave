@@ -43,11 +43,11 @@ There's one guard. The old price has to have held at least twice. One odd charge
 
 ## Tap a charge to see each time it came
 
-Every charge on the page opens the transactions behind it. All of them, across every month, newest first.
+Every charge on the page opens in place. Tap the streaming service and its eight charges unfold beneath it, newest first: three at $17.99, then five at $15.49. The rise in October is right there, and you never leave the page.
 
-<figure class="shot"><img src="../../assets/blog/charges-that-come-back/one-merchant.webp" width="984" height="758" loading="lazy" decoding="async" alt="Transactions on the demo household, filtered to one merchant. The filter bar says From STREAMLY MONTHLY, with the search box reading Search these charges. Eight rows from Northwind Rewards ...9012, all under Subscriptions: Dec 11, Nov 11 and Oct 11, 2026 at -$17.99, then Sep 11, Aug 11, Jul 11, Jun 11 and May 11, 2026 at -$15.49."><figcaption>Eight charges, the rise in October plain to see.</figcaption></figure>
+Tap it again and it folds away.
 
-Transactions usually shows one month at a time. Here a month would show one charge, which proves nothing. So with a merchant picked, the month bar steps aside and the whole history is there. Clear filters brings the month view back.
+<figure class="shot"><img src="../../assets/blog/charges-that-come-back/open-row.webp" width="680" height="551" loading="lazy" decoding="async" alt="Part of the Recurring page on the demo household. Ironleaf Gym Membership, $49.00 every month, is closed. Streamly Monthly, $17.99 every month, is open: under the line Went from $15.49 to $17.99 in October, it lists Dec 11, Nov 11 and Oct 11, 2026 at $17.99, then Sep 11, Aug 11, Jul 11, Jun 11 and May 11, 2026 at $15.49. Cloudnote Pro, $9.99 every month, is closed below it."><figcaption>Eight charges, the rise in October plain to see.</figcaption></figure>
 
 ## What it doesn't do
 

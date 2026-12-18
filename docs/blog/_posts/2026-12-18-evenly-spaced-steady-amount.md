@@ -7,9 +7,9 @@ published: false
 ---
 
 <!-- EDIT: publish with "Charges that come back", once PRs #71 and #73 are merged and released. -->
-<!-- EDIT: every number here is from refine/recurring.py on that branch and tests/test_recurring.py (32 tests). Demo figures are GET /api/recurring on the demo household. -->
+<!-- EDIT: every number here is from refine/recurring.py on that branch and tests/test_recurring.py (29 tests). Demo figures are GET /api/recurring on the demo household. -->
 
-The [Recurring page](../charges-that-come-back/) answers one question: which charges come back on their own? This is how BlitZave decides, in one file of pure Python (158 lines, docstrings included), and the one place it was wrong before it shipped.
+The [Recurring page](../charges-that-come-back/) answers one question: which charges come back on their own? This is how BlitZave decides, in one file of pure Python (165 lines, docstrings included), and the one place it was wrong before it shipped.
 
 ## The rule, as I wrote it down
 
@@ -140,4 +140,4 @@ That keeps two things simple. Nothing can go stale: relink a bank, recategorize 
 - **The same merchant on two cards is one group.** Two monthly charges interleaved break the spacing.
 - **Card payments and paychecks** repeat at even rhythms with amounts that swing. This rule deliberately leaves them out. How to show them is still an open question for me.
 
-The detector's test file holds 32 tests, covering the rules above, the API, and the merchant filter in [the next post](../every-charge-from-one-merchant/). The engine suite is 1,104 tests, all passing on the branch this ships from.
+The detector's test file holds 29 tests, covering the rules above and the API. The engine suite is 1,101 tests, all passing on the branch this ships from.
