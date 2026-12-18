@@ -13,6 +13,7 @@ merchant that also has an odd one-off purchase under the same key is not
 flagged, since the one-off breaks the spacing or the amount.
 """
 
+from calendar import monthrange
 from datetime import date, timedelta
 from itertools import pairwise
 
@@ -30,6 +31,16 @@ MONTHLY_DAYS = range(28, 32)  # a monthly bill's gap drifts with the month's len
 def is_monthly(every_days: int) -> bool:
     """A gap of 28 to 31 days is a bill charged once a month."""
     return every_days in MONTHLY_DAYS
+
+
+def next_on(last: date, every_days: int) -> date:
+    """When the next charge is expected. A monthly bill comes on the same day
+    next month (the 31st becomes a shorter month's last day); any other rhythm
+    comes its usual gap after the last charge."""
+    if not is_monthly(every_days):
+        return last + timedelta(days=every_days)
+    year, month = (last.year + 1, 1) if last.month == 12 else (last.year, last.month + 1)
+    return date(year, month, min(last.day, monthrange(year, month)[1]))
 
 
 def _median(values: list[int]) -> int:
@@ -102,6 +113,8 @@ def _series_of(group: list[dict], today: date) -> dict | None:
         old, amount = prices
         change = {"from_cents": old, "to_cents": amount, "on": dates[start].isoformat()}
     last = group[-1]
+    # Active until the next charge is later than the usual gap plus its slack.
+    active = today <= dates[-1] + timedelta(days=every_days + _gap_slack(every_days))
     return {
         # The latest charge's wording: banks tidy names over time.
         "merchant": last.get("merchant_name") or last["description"],
@@ -110,8 +123,10 @@ def _series_of(group: list[dict], today: date) -> dict | None:
         "price_change": change,
         "first_on": dates[0].isoformat(),
         "last_on": dates[-1].isoformat(),
-        # Active until the next charge is later than the usual gap plus its slack.
-        "active": today <= dates[-1] + timedelta(days=every_days + _gap_slack(every_days)),
+        "active": active,
+        # None once lapsed. While a charge is late but within its slack, this
+        # date has passed: it says when the charge was due.
+        "next_on": next_on(dates[-1], every_days).isoformat() if active else None,
         # Every charge in the series, newest first, as positive cents.
         "charges": [
             {

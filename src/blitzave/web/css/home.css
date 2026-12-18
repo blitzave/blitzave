@@ -5,21 +5,42 @@
 .home-page {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-6);
-  padding-top: 4vh;
-  text-align: center;
-  overflow-x: clip; /* on a phone the ring's glow is wider than the screen */
+  gap: var(--space-4);
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-top: var(--space-4);
+  overflow-x: clip; /* the ring's glow can be wider than a phone screen */
 }
 
 /* Above the ring's drifting dots, which can reach the line below it. */
-.home-page > :not(.home-ring) {
+.home-page > :not(.home-banner) {
   position: relative;
+}
+
+/* The one answer: the ring, and its sentence beside it. */
+.home-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  background: var(--bg-raised);
+  border: 1px solid var(--line-faint);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.home-banner-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .home-ring {
   position: relative;
-  width: min(400px, 82vw);
+  flex: 0 0 210px;
+  width: 210px;
   aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
@@ -62,12 +83,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
-  max-width: 250px;
+  gap: var(--space-1);
+  max-width: 130px;
+  text-align: center;
 }
 
 .home-ring-date {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   color: var(--text-secondary);
 }
 
@@ -88,56 +110,195 @@
 
 .home-headline {
   margin: 0;
-  font-size: 2rem;
+  font-size: var(--text-lg);
   line-height: var(--leading-tight);
   font-weight: var(--weight-regular);
   letter-spacing: -0.02em;
 }
 
 .home-support {
-  max-width: 30em;
+  max-width: 34em;
+  margin: 0;
   font-size: 1.1875rem;
   line-height: var(--leading-body);
-  color: #46505f;
+  color: var(--text-secondary);
   text-wrap: balance;
 }
 
-.home-snapshots {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
+/* Four figures, each a tap to the page behind it. A missing one is simply
+   not drawn, and the row reflows. */
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-4);
 }
 
-.home-snapshot {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-chip);
+.home-tile,
+.home-card {
   background: var(--bg-raised);
   border: 1px solid var(--line-faint);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.home-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  color: inherit;
   text-decoration: none;
   transition: box-shadow var(--t-fast) var(--ease-out);
 }
 
-.home-snapshot:hover {
+.home-tile:hover {
   box-shadow: var(--shadow-card-hover);
 }
 
-.home-snapshot strong {
-  font-weight: var(--weight-semibold);
-}
-
-.home-snapshot span {
+.home-tile-label {
+  font-size: var(--text-sm);
   color: var(--text-secondary);
 }
 
+.home-tile-figure {
+  font-size: var(--text-display);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.home-board-slot {
+  display: contents; /* empty, it takes no room and no gap */
+}
+
+.home-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.home-card {
+  padding: var(--space-4) var(--space-5);
+  min-width: 0;
+}
+
+.home-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.home-card-head h2 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.home-card-head a {
+  font-size: var(--text-sm);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.home-card-head a:hover {
+  text-decoration: underline;
+}
+
+.home-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.home-row {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-control);
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+
+.home-row:hover .home-name {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.home-name {
+  overflow-wrap: anywhere;
+}
+
+.home-amount {
+  font-weight: var(--weight-semibold);
+  text-align: right;
+}
+
+.home-amount i {
+  font-style: normal;
+  font-weight: var(--weight-regular);
+  color: var(--text-faint);
+}
+
+/* A bar fills to what the engine says. Over budget is the same calm color:
+   it just stops at the end of the track. The thin mark is where the month is. */
+.home-bar {
+  grid-column: 1 / -1;
+  position: relative;
+  display: block;
+  height: 6px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-chip);
+  background: var(--bg-well);
+}
+
+.home-bar b {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-chip);
+  background: var(--progress);
+}
+
+.home-bar--goal b {
+  background: linear-gradient(90deg, var(--ring-from), var(--ring-to));
+}
+
+.home-marker {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--text-faint);
+}
+
+/* Coming up: date, merchant, amount; a rule between, no bars. */
+.home-row--charge {
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+}
+
+.home-list li + li .home-row--charge {
+  border-top: 1px solid var(--line-faint);
+  border-radius: 0;
+}
+
+.home-date {
+  color: var(--text-faint);
+}
+
+.home-note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
 .home-footnote {
-  margin-top: var(--space-6);
+  margin: var(--space-4) 0 0;
+  text-align: center;
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
@@ -145,3 +306,38 @@
 /* one quiet line, never an alarm: no icon, no colour */
 .home-sync-note { max-width: 30em; font-size: var(--text-sm); color: var(--text-secondary); text-decoration: none; text-wrap: balance; }
 .home-sync-note:hover, .home-sync-note:focus-visible { text-decoration: underline; }
+
+/* Same break as the rest of the app (base.css): the banner stacks, the tiles
+   go two by two, and the cards stack under each other. */
+@media (max-width: 760px) {
+  .home-banner {
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-4);
+    text-align: center;
+  }
+
+  .home-banner-text {
+    align-items: center;
+  }
+
+  .home-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-tile {
+    padding: var(--space-4);
+  }
+
+  .home-tile-figure {
+    font-size: var(--text-lg);
+  }
+}
+
+/* Two by two holds even on a phone, so the four figures read at a glance;
+   only the narrowest screens take one a row. */
+@media (max-width: 359px) {
+  .home-tiles {
+    grid-template-columns: 1fr;
+  }
+}

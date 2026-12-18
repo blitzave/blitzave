@@ -7,6 +7,7 @@
 
 import * as api from "./api.js";
 import { startRouter, navigate } from "./router.js";
+import { mountGoose } from "./components/goose-bar.js";
 
 // The how-to guide lives on the public site, not in the app: a link goes
 // online only when it's clicked, in a new tab, and is never framed in here.
@@ -77,7 +78,7 @@ const ICON_CLOSE = `
   </svg>
 `;
 
-// The profile row above the footer: this laptop, and a way into Settings.
+// The profile row above the footer: this device, and a way into Settings.
 const ICON_LAPTOP = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <rect x="4" y="5" width="16" height="11" rx="2" />
@@ -104,6 +105,17 @@ const ICON_RECURRING = `
     <path d="M21 13v2a3 3 0 0 1-3 3H3"></path>
   </svg>
 `;
+
+// The sidebar's fold button: the same panel icon whether it is open or folded.
+const ICON_SIDEBAR = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M9 3v18" />
+  </svg>
+`;
+
+// Kept in this browser: "folded", or absent when the sidebar is open.
+const SIDEBAR_KEY = "bz.sidebar";
 
 const NAV_ITEMS = [
   { label: "Home", path: "/home", icon: ICON_HOME },
@@ -151,11 +163,12 @@ let updateStatus = null;
 let demoNoteEl = null;
 
 function shellMarkup() {
+  const folded = localStorage.getItem(SIDEBAR_KEY) === "folded";
   return `
-    <div class="app-shell" id="app-shell">
+    <div class="app-shell${folded ? " is-folded" : ""}" id="app-shell">
       <aside class="sidebar">
         <div class="sidebar-top">
-          <a class="sidebar-brand" href="#/home">
+          <a class="sidebar-brand" href="#/home" aria-label="BlitZave home">
             ${BRAND_MARK}
             <span class="sidebar-brand-text">
               <span class="sidebar-brand-name">BlitZave</span>
@@ -168,18 +181,19 @@ function shellMarkup() {
                 `<a class="sidebar-link" data-nav-link href="#${item.path}">${item.icon}<span>${item.label}</span></a>`
             ).join("")}
           </nav>
+          <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="app-shell">${ICON_SIDEBAR}</button>
         </div>
         <div class="sidebar-bottom">
           <a class="sidebar-profile" data-nav-link href="#/settings" aria-label="Profile and settings">
             <span class="sidebar-profile-avatar">${ICON_LAPTOP}</span>
             <span class="sidebar-profile-text">
-              <span class="sidebar-profile-name">This laptop</span>
+              <span class="sidebar-profile-name">This device</span>
               <span class="sidebar-profile-sub" id="sidebar-profile-sub"></span>
             </span>
             ${ICON_SETTINGS}
           </a>
           <div class="sidebar-footer">
-            <p class="sidebar-footer-note">${ICON_LOCK}<span>Runs on this laptop. Bank access is read-only.</span></p>
+            <p class="sidebar-footer-note">${ICON_LOCK}<span>Runs on this device. Bank access is read-only.</span></p>
             <p class="sidebar-footer-meta">Open source · self-hosted</p>
             <p class="sidebar-footer-meta"><a class="link" href="${api.exportUrl()}" download>Export your data</a> ·
               <a class="link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">Guide</a></p>
@@ -215,6 +229,30 @@ function shellMarkup() {
     </div>
     <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
   `;
+}
+
+/** Folds or opens the sidebar to match `is-folded` on the shell: the toggle's
+ * name and state, and a tooltip on each icon (the names stay in the links). */
+function showFold() {
+  const folded = shellEl.classList.contains("is-folded");
+  const toggle = document.getElementById("sidebar-toggle");
+  toggle.setAttribute("aria-label", folded ? "Expand the sidebar" : "Collapse the sidebar");
+  toggle.setAttribute("aria-expanded", String(!folded));
+  toggle.title = folded ? "Expand the sidebar" : "Collapse the sidebar";
+  shellEl.querySelectorAll(".sidebar-link").forEach((link) => {
+    if (folded) link.title = link.textContent.trim();
+    else link.removeAttribute("title");
+  });
+  const profile = shellEl.querySelector(".sidebar-profile");
+  if (folded) profile.title = "This device: profile and settings";
+  else profile.removeAttribute("title");
+}
+
+function toggleFold() {
+  const folded = shellEl.classList.toggle("is-folded");
+  if (folded) localStorage.setItem(SIDEBAR_KEY, "folded");
+  else localStorage.removeItem(SIDEBAR_KEY);
+  showFold();
 }
 
 function refreshTopbar() {
@@ -435,6 +473,10 @@ function wireShell() {
   demoNoteEl = document.getElementById("demo-note");
 
   syncBtn.addEventListener("click", handleSync);
+  document.getElementById("sidebar-toggle").addEventListener("click", toggleFold);
+  showFold();
+  // Goose: a pill at the foot of the main column, not offered during setup.
+  mountGoose(shellEl.querySelector(".main-col"), () => !shellEl.classList.contains("is-onboarding"));
   updatesEl.addEventListener("click", handleUpdateFooterClick);
   updateNoteEl.querySelector("[data-update-dismiss]").addEventListener("click", dismissUpdateNote);
   window.addEventListener("hashchange", refreshTopbar);

@@ -221,6 +221,6 @@ def test_an_ollama_that_cant_say_is_a_model_error(monkeypatch, answer):
 def test_an_ollama_on_another_machine_is_never_asked(monkeypatch):
     asked = _tags(monkeypatch, httpx.ConnectError("should not be called"))
 
-    with pytest.raises(models.ModelError, match="on this laptop"):
+    with pytest.raises(models.ModelError, match="on this device"):
         models.ollama_models("http://192.168.1.20:11434")
     assert asked == []

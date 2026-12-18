@@ -219,7 +219,7 @@ function renderWelcome(panel, ctx) {
         <button type="button" class="btn btn-primary onboarding-cta" data-action="next">Get started</button>
       </div>
       <p class="onboarding-import">
-        Moving from another laptop?
+        Moving from another device?
         <button type="button" class="link-button" data-action="import">Bring in your export</button>
         <input type="file" accept="application/json,.json" data-role="import-file" hidden />
       </p>
@@ -322,8 +322,8 @@ function renderConnectForm(body, ctx) {
     <div class="onboarding-trust">
       ${ICON_LOCK}
       <p class="onboarding-body onboarding-body-sm">SimpleFIN gives BlitZave read-only access to your accounts — it can see
-        balances and transactions, but it can never move money. The setup token stays in your Mac's
-        keychain, and nothing leaves this machine except the sync itself.</p>
+        balances and transactions, but it can never move money. The setup token stays in your system's
+        keychain, and nothing leaves this device except the sync itself.</p>
     </div>
     <form id="connect-form" class="onboarding-form" novalidate>
       <div class="field">

@@ -31,7 +31,7 @@ export async function render(root) {
   root.innerHTML = `
     <div class="settings-page">
       <header class="settings-intro">
-        <p class="eyebrow">This laptop</p>
+        <p class="eyebrow">This device</p>
         <h1 class="settings-intro-title">Settings</h1>
         <p class="settings-intro-lede">Which profile you're in, and the model Goose uses.</p>
       </header>
@@ -130,7 +130,7 @@ async function renderGoose(card) {
   };
   card.innerHTML = `
     <h2 class="settings-card-title" id="settings-goose-title">Goose's model</h2>
-    <p class="settings-hint">Goose turns your question into steps BlitZave runs on this laptop.
+    <p class="settings-hint">Goose turns your question into steps BlitZave runs on this device.
       The model plans those steps; it never sees your transactions.</p>
     <div class="settings-goose" data-form></div>
   `;
@@ -171,7 +171,7 @@ function drawGoose(card, state) {
     <div class="settings-row">
       <label class="field"><span class="field-label">Provider</span>
         <select class="select" data-provider>
-          <option value="ollama" ${!claude ? "selected" : ""}>Ollama, on this laptop</option>
+          <option value="ollama" ${!claude ? "selected" : ""}>Ollama, on this device</option>
           <option value="anthropic" ${claude ? "selected" : ""}>Claude, from Anthropic</option>
         </select>
       </label>
@@ -218,7 +218,7 @@ function drawGoose(card, state) {
           <p>${esc(state.saved.disclosure)}</p>
           <label><input type="checkbox" data-remote-ok ${state.remoteOk ? "checked" : ""} /> That's fine, send those</label>
         </div>`
-      : `<p class="settings-local">Runs on this laptop. Nothing leaves it.</p>`}
+      : `<p class="settings-local">Runs on this device. Nothing leaves it.</p>`}
     <div class="settings-status-row">
       <p class="settings-status"><i class="settings-status-dot ${ready ? "is-ready" : ""}"></i>${esc(statusLine(state, ready, claude, remote))}</p>
       ${complete && !ready ? `<button type="button" class="btn btn-primary" data-use>Use ${esc(state.model)}</button>` : ""}
@@ -245,7 +245,7 @@ function statusLine(state, ready, claude, remote) {
   if (!ready) return state.saved.provider ? "Not saved yet." : "Goose doesn't have a model yet.";
   return claude
     ? `Goose uses ${state.model}, with the key in your keychain.`
-    : `Goose uses ${state.model}${remote ? ", on that machine" : ", on this laptop"}.`;
+    : `Goose uses ${state.model}${remote ? ", on that machine" : ", on this device"}.`;
 }
 
 function wireGoose(card, state) {
