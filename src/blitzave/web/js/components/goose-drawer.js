@@ -281,7 +281,7 @@ function wireProposal(el, card) {
 function showSetUp(note = "") {
   body().innerHTML = `
     <div class="goose-setup">
-      <p class="goose-quiet">${esc(note || "Goose needs a model first: Ollama on this laptop, or Claude.")}</p>
+      <p class="goose-quiet">${esc(note || "Goose needs a model first: Ollama on this device, or Claude.")}</p>
       <a class="btn btn-primary" href="#/settings" data-settings>Choose one in Settings</a>
     </div>
   `;

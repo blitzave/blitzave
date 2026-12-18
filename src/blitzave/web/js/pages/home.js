@@ -106,7 +106,7 @@ export async function render(root) {
         <a class="home-snapshot" href="#/savings"><strong class="u-tabular">${goals}</strong><span>${goals === 1 ? "goal underway" : "goals underway"}</span></a>
       </nav>
       <button class="btn btn-ghost home-goose" type="button">${ICON_GOOSE}<span>Ask Goose about your money</span></button>
-      <p class="home-footnote">Everything here stays on this laptop.</p>
+      <p class="home-footnote">Everything here stays on this device.</p>
     </section>
   `;
   root.querySelector(".home-goose").addEventListener("click", () => openGooseDrawer());

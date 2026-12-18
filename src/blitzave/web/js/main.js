@@ -77,7 +77,7 @@ const ICON_CLOSE = `
   </svg>
 `;
 
-// The profile row above the footer: this laptop, and a way into Settings.
+// The profile row above the footer: this device, and a way into Settings.
 const ICON_LAPTOP = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <rect x="4" y="5" width="16" height="11" rx="2" />
@@ -173,13 +173,13 @@ function shellMarkup() {
           <a class="sidebar-profile" data-nav-link href="#/settings" aria-label="Profile and settings">
             <span class="sidebar-profile-avatar">${ICON_LAPTOP}</span>
             <span class="sidebar-profile-text">
-              <span class="sidebar-profile-name">This laptop</span>
+              <span class="sidebar-profile-name">This device</span>
               <span class="sidebar-profile-sub" id="sidebar-profile-sub"></span>
             </span>
             ${ICON_SETTINGS}
           </a>
           <div class="sidebar-footer">
-            <p class="sidebar-footer-note">${ICON_LOCK}<span>Runs on this laptop. Bank access is read-only.</span></p>
+            <p class="sidebar-footer-note">${ICON_LOCK}<span>Runs on this device. Bank access is read-only.</span></p>
             <p class="sidebar-footer-meta">Open source · self-hosted</p>
             <p class="sidebar-footer-meta"><a class="link" href="${api.exportUrl()}" download>Export your data</a> ·
               <a class="link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">Guide</a></p>

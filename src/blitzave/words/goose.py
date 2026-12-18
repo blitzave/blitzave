@@ -34,10 +34,10 @@ DECLINE = {
     ),
 }
 
-# Shown before any model that isn't on this laptop is used. It lists exactly
+# Shown before any model that isn't on this device is used. It lists exactly
 # what assistant.py puts in a request; keep the two in step.
 DISCLOSURE = (
-    "This model isn't on your laptop, so each question sends it: your question and"
+    "This model isn't on this device, so each question sends it: your question and"
     " today's date; your category and tag names, goals included; and your accounts"
     " as types only, like \"A1 (checking)\". Never sent: a transaction, a"
     " description or merchant, an amount or total, a balance, an account number,"
