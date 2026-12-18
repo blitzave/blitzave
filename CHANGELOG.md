@@ -29,6 +29,9 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Changed
 
+- **Your browser is told never to keep a copy of your money data.** Every answer from
+  BlitZave's API now says not to store it, and SQLite keeps its scratch work in memory
+  instead of the system's temp folder.
 - **Home opens right away.** The bank catches up behind it: the Sync button spins while
   it works, and the page refreshes itself when it's done.
 - **The soft blue and teal glow behind every page is gone.** It took more memory than the

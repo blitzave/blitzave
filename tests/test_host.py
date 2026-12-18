@@ -3,13 +3,17 @@ server and no port (DESIGN-app.md, engine change 1). The routes themselves
 are tested through the CLI's app; these check what host.py adds: opening a
 folder, carrying each request in and its answer out, and stopping."""
 
+import hashlib
 import json
 import logging
 import os
+import shutil
+import sqlite3
 import subprocess
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import keyring
 import pytest
@@ -208,4 +212,102 @@ def test_a_failed_startup_leaves_nothing_running_and_a_later_start_works(tmp_pat
     with pytest.raises(RuntimeError, match="isn't started"):
         ask("GET", "/api/health")
     host.start(tmp_path, SERVICE)
+    assert ask("GET", "/api/health")[0] == 200
+
+
+def newest_version():
+    return max(int(m.name.split("_", 1)[0]) for m in db.MIGRATIONS_DIR.glob("*.sql"))
+
+
+def whole_folder(folder):
+    """Every file and folder under `folder`, with a hash of each file."""
+    return {
+        str(p.relative_to(folder)): hashlib.sha256(p.read_bytes()).hexdigest()
+        if p.is_file()
+        else None
+        for p in sorted(folder.rglob("*"))
+    }
+
+
+def live_database(folder, monkeypatch):
+    """A real Live database made by the engine, closed cleanly."""
+    monkeypatch.setenv("BLITZAVE_HOME", str(folder))
+    db.connect().close()
+    return folder / "blitzave.db"
+
+
+def set_version(database, version):
+    conn = sqlite3.connect(database)
+    conn.execute(f"PRAGMA user_version = {version}")
+    conn.commit()
+    conn.close()
+
+
+def test_newer_data_is_refused_and_not_one_byte_changes(tmp_path, monkeypatch):
+    database = live_database(tmp_path, monkeypatch)
+    set_version(database, newest_version() + 1)
+    assert not (tmp_path / "blitzave.db-wal").exists()  # closed cleanly
+    before = whole_folder(tmp_path)
+    with pytest.raises(host.NewerData) as refused:
+        host.start(tmp_path, SERVICE, keychain_in_folder=True)
+    assert refused.value.data_version == newest_version() + 1
+    assert refused.value.engine_version == newest_version()
+    assert str(newest_version() + 1) in str(refused.value)
+    assert whole_folder(tmp_path) == before
+    with pytest.raises(RuntimeError, match="isn't started"):
+        ask("GET", "/api/health")
+
+
+def test_newer_data_left_in_a_wal_is_still_refused_and_untouched(tmp_path, monkeypatch):
+    # The newer app migrated, then crashed: its version is in the -wal only.
+    database = live_database(tmp_path, monkeypatch)
+    conn = sqlite3.connect(database)
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA wal_autocheckpoint = 0")
+    conn.execute(f"PRAGMA user_version = {newest_version() + 1}")
+    conn.commit()
+    crashed = tmp_path.parent / (tmp_path.name + "-crashed")
+    crashed.mkdir()
+    for name in ("blitzave.db", "blitzave.db-wal", "blitzave.db-shm"):
+        if (tmp_path / name).exists():
+            shutil.copy(tmp_path / name, crashed / name)
+    conn.close()
+    shutil.rmtree(tmp_path)
+    crashed.rename(tmp_path)
+    assert (tmp_path / "blitzave.db-wal").stat().st_size > 0
+    with sqlite3.connect(f"file:{tmp_path / 'blitzave.db'}?immutable=1", uri=True) as plain:
+        assert plain.execute("PRAGMA user_version").fetchone()[0] <= newest_version()
+    before = whole_folder(tmp_path)
+    copied_to = []
+    real_copy = shutil.copy
+    monkeypatch.setattr(
+        shutil, "copy", lambda src, dst: copied_to.append(dst) or real_copy(src, dst)
+    )
+    with pytest.raises(host.NewerData) as refused:
+        host.start(tmp_path, SERVICE, keychain_in_folder=True)
+    assert refused.value.data_version == newest_version() + 1
+    assert whole_folder(tmp_path) == before
+    # The copy it reads is made inside the data folder, never the system's temp folder.
+    assert copied_to and all(Path(dst).is_relative_to(tmp_path) for dst in copied_to)
+
+
+def test_a_refused_start_can_be_tried_again_once_the_data_is_fine(tmp_path, monkeypatch):
+    database = live_database(tmp_path, monkeypatch)
+    set_version(database, newest_version() + 1)
+    with pytest.raises(host.NewerData):
+        host.start(tmp_path, SERVICE)
+    set_version(database, newest_version())
+    host.start(tmp_path, SERVICE)
+    assert ask("GET", "/api/health")[0] == 200
+
+
+def test_data_at_this_engines_own_version_opens_normally(tmp_path, monkeypatch):
+    database = live_database(tmp_path, monkeypatch)
+    set_version(database, newest_version())
+    host.start(tmp_path, SERVICE)
+    assert json.loads(ask("GET", "/api/profile")[2])["name"] == "live"
+
+
+def test_a_folder_with_no_database_is_a_first_run(tmp_path):
+    host.start(tmp_path / "not-made-yet", SERVICE)
     assert ask("GET", "/api/health")[0] == 200

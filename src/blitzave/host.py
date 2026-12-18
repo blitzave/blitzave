@@ -17,6 +17,9 @@ The shell calls three functions (DESIGN-app.md, engine change 1):
 import asyncio
 import logging
 import os
+import shutil
+import sqlite3
+import tempfile
 import threading
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -25,6 +28,7 @@ import keyring
 
 from blitzave import jobs, keychain
 from blitzave.api.app import create_app
+from blitzave.store import db
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +38,46 @@ _loop: asyncio.AbstractEventLoop | None = None
 _thread: threading.Thread | None = None
 _app = None
 _lifespan = None
+
+
+class NewerData(Exception):
+    """The data in the folder was last opened by a newer BlitZave than this
+    engine. Opening it here could damage it, so start() refuses and leaves
+    every file as it was."""
+
+    def __init__(self, data_version: int, engine_version: int):
+        self.data_version = data_version
+        self.engine_version = engine_version
+        super().__init__(
+            f"This data was last opened by a newer BlitZave (its layout is version "
+            f"{data_version}; this one knows up to {engine_version}). It is untouched."
+        )
+
+
+def _data_version(database: Path) -> int:
+    """The layout version a database was left at, read without changing any
+    file. SQLite can't open a WAL-mode database read-only without creating
+    its -wal and -shm files, so a clean one is read as immutable. A -wal
+    left behind (the app crashed) may hold the newest version, and immutable
+    ignores it, so then a copy of both files is read in a scratch folder. The
+    scratch folder is inside the data folder, never the system's temp folder,
+    so no copy of the money ever lands outside it; it's gone once read."""
+    wal = database.with_name(database.name + "-wal")
+    if not wal.exists():
+        conn = sqlite3.connect(f"{database.as_uri()}?immutable=1", uri=True)
+        try:
+            return conn.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            conn.close()
+    with tempfile.TemporaryDirectory(dir=database.parent) as scratch:
+        copy = Path(scratch) / database.name
+        shutil.copy(database, copy)
+        shutil.copy(wal, copy.with_name(copy.name + "-wal"))
+        conn = sqlite3.connect(f"{copy.as_uri()}?mode=ro", uri=True)
+        try:
+            return conn.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            conn.close()
 
 
 def start(folder: Path, service: str, *, keychain_in_folder: bool = False) -> None:
@@ -46,10 +90,19 @@ def start(folder: Path, service: str, *, keychain_in_folder: bool = False) -> No
     they never mix with the CLI's. keychain_in_folder keeps them in a file in
     `folder` and never asks the system keychain: for the self-check, which
     runs in a throwaway folder. If startup fails, nothing is left running, so
-    the shell can say so and start again."""
+    the shell can say so and start again.
+
+    Data left by a newer BlitZave is refused with NewerData before anything
+    is written (DESIGN-app.md, engine change 7). Only Live's database counts:
+    Demo holds made-up data and is made again, never migrated."""
     global _loop, _thread, _app, _lifespan
     if _loop is not None:
         raise RuntimeError("the engine is already started")
+    database = folder / "blitzave.db"
+    if database.exists():
+        newest = max(int(m.name.split("_", 1)[0]) for m in db.MIGRATIONS_DIR.glob("*.sql"))
+        if (found := _data_version(database)) > newest:
+            raise NewerData(found, newest)
     os.umask(0o077)
     os.environ["BLITZAVE_HOME"] = str(folder)  # db reads it on every connect
     keychain.SERVICE = service  # before anything reads or saves a secret
