@@ -110,3 +110,21 @@ def test_a_rename_alone_does_not_answer(client, monkeypatch):
 
 def test_demo_asks_about_nothing():
     assert not any("job_guessed" in a.meta for a in demo.ACCOUNTS)
+
+
+def test_a_bank_linked_again_is_not_asked_about_again(client, monkeypatch):
+    # #65: the same type and last four under a new SimpleFIN id carries on as the
+    # same stored account, so an answered question stays answered.
+    _sync(monkeypatch)
+    assert client.patch("/api/accounts/ACT-chase-0001", json=CHECKING).status_code == 200
+    assert _account(client, "ACT-chase-0001")["job_guessed"] is False
+
+    relinked = copy.deepcopy(FIXTURE)
+    for account in relinked["accounts"]:
+        if account["id"] == "ACT-chase-0001":
+            account["id"] = "ACT-chase-0002"
+            for txn in account.get("transactions", []):
+                txn["id"] = "NEW-" + txn["id"]
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(200, json=relinked))
+    assert jobs.sync()["accounts_joined"] == 1
+    assert _account(client, "ACT-chase-0002")["job_guessed"] is False

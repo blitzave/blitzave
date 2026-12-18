@@ -14,7 +14,7 @@ from blitzave.refine import sync_health
 from blitzave.refine import transfers as match
 from blitzave.refine.categorize import is_match, match_key
 from blitzave.sources import github, simplefin
-from blitzave.sources.base import Fetched
+from blitzave.sources.base import AccountRow, Fetched
 from blitzave.store import (
     accounts,
     categories,
@@ -408,13 +408,11 @@ def _sync() -> dict:
         stored = ingest.simplefin_accounts(conn)
         returned = {row.external_id for row in fetched.accounts}
 
-        # Before ingest, so a reconnected account's old row is gone before its
-        # new one (same type and last four, so the same display_name) arrives.
-        # Decided on this usual fetch, the one every sync makes: a note on the
-        # wider one below could be about the wider request, not a connection.
-        removed = _remove_missing_accounts(
-            conn, stored, returned, fetched.errors, path.parent / "backups"
-        )
+        # A bank linked again comes back under new ids: carry its stored account
+        # over to them before ingest (same type and last four, so the same
+        # display_name). "New" is judged on the ids stored before this join, so
+        # a joined account still gets the wider fetch below to fill the gap.
+        joined = _join_relinked_accounts(conn, usual.accounts, stored)
 
         # A new account (a bank added, or reconnected under new ids) gets the
         # same history a first-ever sync would, not just the days since the
@@ -423,9 +421,10 @@ def _sync() -> dict:
         if returned - stored.keys() and since > first_window:
             since = first_window
             fetched = _fetch(profile, since)
+        _join_overlapping_rows(conn, fetched, joined)
 
         result = _ingest(conn, user_id, fetched)
-        _record_sync_health(conn, user_id, usual, today)  # the fetch removals use
+        _record_sync_health(conn, user_id, usual, today)  # the fetch the pending cleanup uses
         result["pending_removed"] = _remove_vanished_pending(conn, usual, usual_since)
         if returned:  # an empty answer is a glitch, not every account leaving
             untracked = sorted(ingest.simplefin_accounts(conn).keys() - returned)
@@ -434,13 +433,13 @@ def _sync() -> dict:
             left_out = [{"name": a.name, "bank_name": a.bank_name} for a in usual.skipped]
             users.update_meta(conn, user_id, {SKIPPED_ACCOUNTS: left_out or None})
         ingest.set_watermark(conn, SYNC_JOB, today.isoformat())
-        return {**result, "accounts_removed": removed, "since": since.isoformat()}
+        return {**result, "accounts_joined": len(joined), "since": since.isoformat()}
     finally:
         conn.close()
 
 
 # users.meta key: stored accounts SimpleFIN left out of the last sync's answer
-# (kept there by a sync that reported errors, or because they hold goals).
+# (a sync never deletes an account; only the Remove button does).
 UNTRACKED_ACCOUNTS = "untracked_accounts"
 
 
@@ -462,7 +461,8 @@ def untracked_accounts(conn) -> set[str]:
 def remove_account(external_id: str) -> None:
     """The Remove button: delete an account SimpleFIN no longer returns, and
     everything on it. An account SimpleFIN still tracks is refused, as is one
-    that is home to a goal. Snapshot first, as for a sync's removals."""
+    that is home to a goal. Snapshot first: this is the only way an account
+    and its history go."""
     conn = db.connect()
     try:
         user_id = users.get_or_create_user(conn)
@@ -485,32 +485,85 @@ def remove_account(external_id: str) -> None:
         conn.close()
 
 
-def _remove_missing_accounts(
-    conn, stored: dict[str, int], returned: set[str], errors: list[str], backups_dir: Path
-) -> int:
-    """Delete stored accounts SimpleFIN no longer returns (maintainer call,
-    2026-11-30: a connection removed or redone in SimpleFIN means that
-    account's data goes too). Only on a clean sync: when SimpleFIN reports
-    an error, a broken connection may be what's hiding the account, so
-    nothing is removed that run. Nor when it returns no accounts at all:
-    that's a glitch far more often than a choice. An account that is home to
-    a goal is kept; the user moves its goals first. A snapshot is taken
-    before anything goes."""
-    if errors or not returned:
-        if stored.keys() - returned:
-            logger.info("SimpleFIN reported errors or no accounts; nothing removed this sync")
-        return 0
-    missing = [stored[eid] for eid in stored.keys() - returned]
-    to_remove = [aid for aid in missing if not ingest.holds_goals(conn, aid)]
-    for aid in set(missing) - set(to_remove):
-        logger.info("account id=%s is missing from SimpleFIN but holds goals; kept", aid)
-    if not to_remove:
-        return 0
-    backup.snapshot_before_removal(conn, backups_dir)
-    for aid in to_remove:
-        ingest.remove_account(conn, aid)
-    logger.info("removed %s account(s) SimpleFIN no longer returns", len(to_remove))
-    return len(to_remove)
+def _join_relinked_accounts(
+    conn, answer_accounts: list[AccountRow], stored: dict[str, int]
+) -> set[str]:
+    """Keep an account's history when its bank is linked again (maintainer
+    call, 2026-12-17, reversing 2026-11-30's removal). SimpleFIN then gives
+    every account a new id. For each account in this answer whose id isn't
+    stored, a stored account that isn't in the answer and has the same type and
+    last four (the schema's own identity, `display_name`) is that account: it
+    takes the new id and keeps its row id, so its name, job, goals, categories,
+    splits and history stay. An account that IS in the answer is never taken:
+    two live accounts are never merged. The schema allows one stored account
+    per identity, so two candidates can't happen; if they somehow did, none is
+    joined and the insert reports the clash as it always did. Returns the new
+    ids it joined."""
+    returned = {row.external_id for row in answer_accounts}
+    joined = set()
+    for row in answer_accounts:
+        if row.external_id in stored:
+            continue
+        candidates = [
+            (account_id, external_id)
+            for account_id, external_id in conn.execute(
+                "SELECT id, external_id FROM accounts WHERE source = 'simplefin' "
+                "AND account_type = ? AND account_number = ?",
+                (row.account_type, row.account_number),
+            )
+            if external_id not in returned
+        ]
+        if len(candidates) != 1:
+            if candidates:
+                logger.warning(
+                    "%s stored accounts match a new SimpleFIN account; none joined", len(candidates)
+                )
+            continue
+        conn.execute(
+            "UPDATE accounts SET external_id = ? WHERE id = ?", (row.external_id, candidates[0][0])
+        )
+        conn.commit()
+        logger.info("account id=%s carried over to its new SimpleFIN id", candidates[0][0])
+        joined.add(row.external_id)
+    return joined
+
+
+def _join_overlapping_rows(conn, fetched: Fetched, joined: set[str]) -> None:
+    """A relinked bank resends about 90 days the old link already stored, under
+    new transaction ids. For an account joined in this sync, an incoming row
+    whose id isn't stored takes over a stored row of the same amount and day
+    that this answer doesn't send (the old link's copy), lowest id first so two
+    same-day, same-amount rows pair one to one. Then the normal upsert sees a
+    known row, and a pending one updates as usual. With no such row, the
+    incoming one is a late post the old link never saw: it's inserted."""
+    for external_id in joined:
+        account_id = conn.execute(
+            "SELECT id FROM accounts WHERE source = 'simplefin' AND external_id = ?", (external_id,)
+        ).fetchone()[0]
+        incoming = [t for t in fetched.transactions if t.account_external_id == external_id]
+        sent = {t.external_id for t in incoming}
+        stored_ids = {
+            row[0]
+            for row in conn.execute(
+                "SELECT external_id FROM transactions WHERE account_id = ?", (account_id,)
+            )
+        }
+        for tx in incoming:
+            if tx.external_id in stored_ids:
+                continue
+            old = conn.execute(
+                "SELECT id, external_id FROM transactions WHERE account_id = ? AND amount_cents = ? "
+                "AND purchased_on = ? ORDER BY id",
+                (account_id, tx.amount_cents, tx.purchased_on),
+            ).fetchall()
+            claim = next((row for row in old if row[1] not in sent), None)
+            if claim is not None:
+                conn.execute(
+                    "UPDATE transactions SET external_id = ? WHERE id = ?",
+                    (tx.external_id, claim[0]),
+                )
+                sent.add(tx.external_id)
+        conn.commit()
 
 
 def sync_month(year: int, month: int) -> dict:
