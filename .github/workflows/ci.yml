@@ -130,6 +130,22 @@ jobs:
         run: |
           cat "$RUNNER_TEMP/blitzave.log" || echo "No server log; it never started."
 
+  ui:
+    name: Pages in WebKit and Chromium
+    runs-on: ubuntu-latest
+    # About 4 minutes on a runner, browsers included (first run, 2026-12-17).
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3 # exact pin: setup-uv stopped publishing @vN tags in v8
+      - name: Install
+        run: uv sync --locked --group ui
+      - name: Browsers
+        run: uv run --group ui playwright install --with-deps webkit chromium
+      - name: Pages and journeys
+        # Every request goes into host.handle(): no server, no port (tests_ui/README.md).
+        run: uv run --group ui pytest -q tests_ui --browser webkit --browser chromium
+
   app:
     name: App
     # Builds the Mac app and checks the installed package (tests_app/check.py).
@@ -144,7 +160,7 @@ jobs:
     # The one check `main` requires, so the list of jobs above can change
     # without touching the branch rules. It runs even when a job failed.
     if: always()
-    needs: [test, engine, install, app]
+    needs: [test, engine, install, ui, app]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
