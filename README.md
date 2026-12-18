@@ -5,7 +5,7 @@
 # BlitZave
 
 **Clarity over money.**<br>
-A calm, open-source personal finance app that runs on your own computer.
+A calm, open-source personal finance app that runs on your own device.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-1072CB?style=flat-square)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-1072CB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
@@ -66,7 +66,7 @@ hasn't moved." Below it: spent so far, set aside, and goals underway, each one
 tap from the detail.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/home.webp" alt="Home: a ring for November with the words Japan trip: halfway there, and three figures below"></td>
+<td width="50%"><img src="docs/assets/guide/home.webp" alt="Home: a ring of day bars for December with the words Almost there, and three figures below"></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -79,7 +79,7 @@ math, and nothing changes until you press Apply. Use a model on your device
 through Ollama, or Claude if you opt in.
 
 </td>
-<td width="50%"><img src="docs/assets/blog/meet-goose/summary.webp" alt="Goose, asked How's my grocery spending?, answers with October's total, and chips showing how it read the question"></td>
+<td width="50%"><img src="docs/assets/guide/goose-summary.webp" alt="Goose, asked How's my grocery spending?, answers that over 6 months Groceries averaged $562.55, with chips showing how it read the question"></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -103,7 +103,7 @@ Search, filter by category, tag or account, and re-sync any single month from
 your bank with one click.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/transactions.webp" alt="The transactions ledger for November 2026"></td>
+<td width="50%"><img src="docs/assets/guide/transactions.webp" alt="The transactions ledger for December 2026"></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -303,8 +303,9 @@ Goose needs a model before its first question. For one on your device, install
 ollama pull qwen3:8b
 ```
 
-Then open Home, press **Ask Goose about your money**, keep **Ollama, on this
-device**, type `qwen3:8b`, and press **Save**. To use Claude instead, choose
+Then open Home, press **Ask Goose about your money**, then **Choose one in
+Settings**. Under **Goose's model**, keep **Ollama, on this device**, type
+`qwen3:8b`, and press **Save**. To use Claude instead, choose
 **Claude, from Anthropic** and paste an API key. BlitZave lists what each
 question would send (never a transaction or an amount), and nothing goes until
 you tick **That's fine, send those**. Drag the drawer's left edge to make it
