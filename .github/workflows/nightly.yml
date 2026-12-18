@@ -53,6 +53,9 @@ jobs:
           uv export --frozen --no-hashes --no-emit-project --all-groups > "$RUNNER_TEMP/locked.txt"
           uvx pip-audit --requirement "$RUNNER_TEMP/locked.txt" --no-deps --disable-pip --strict
       - name: Rust packages
+        # Runs even when the Python check found something, so one finding
+        # never hides the other.
+        if: ${{ !cancelled() }}
         # Built from source at one version, so a new cargo-deny can't change
         # what counts as a failure. It's a plain `cargo install`, with the
         # toolchain the runner already has, not one more action to trust.
