@@ -5,8 +5,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 # Snapshots are taken only right before something rewrites the user's only
-# database: an update's migrations (maintainer call, 2026-11-01), and a sync
-# removing accounts SimpleFIN no longer returns (2026-11-30). A normal start
+# database: an update's migrations (maintainer call, 2026-11-01), and the Remove
+# button deleting an account (a sync never does; 2026-12-17). A normal start
 # or sync takes none.
 KEEP = 3
 

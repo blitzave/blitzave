@@ -103,15 +103,16 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Fixed
 
-- **Reconnecting a bank no longer keeps BlitZave from opening.** Reconnecting a
-  bank at SimpleFIN gives its accounts new ids, and the old accounts clashed with
-  the new ones and stopped BlitZave as it started. Now an account SimpleFIN no
-  longer returns is removed at the next sync, with its transactions and
-  balances, after a safety copy in `~/BlitZave/backups/`. Nothing is removed
-  when SimpleFIN reports an error or returns no accounts. An account that holds
-  a goal stays; once it doesn't, **Remove account** on its page removes it. A
-  new account arrives with its history, and if the sync at startup fails,
-  BlitZave opens anyway.
+- **Reconnecting a bank no longer keeps BlitZave from opening, or costs you its
+  history.** Reconnecting a bank at SimpleFIN gives its accounts new ids, and the old
+  accounts clashed with the new ones and stopped BlitZave as it started. Now an
+  account with the same type and last four carries on under the new id: its name,
+  type, goals, categories and everything it had stay, and the days SimpleFIN sends
+  again are counted once. An account SimpleFIN stops returning stays, with its
+  transactions and balances, and Home says it hasn't updated; **Remove account** on
+  its page removes it, after a safety copy in `~/BlitZave/backups/`. An account that
+  holds a goal can't be removed until its goals move. A new account arrives with its
+  history, and if the sync at startup fails, BlitZave opens anyway.
 - **A split adds up to the cent.** Splitting $10.01 in half used to count $5.01
   in each category, $10.02 in all. Each part is now kept in whole cents and the
   parts always add up to the purchase: the bigger shares are rounded first and
