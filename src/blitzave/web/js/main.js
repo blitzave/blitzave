@@ -96,12 +96,22 @@ const ICON_SETTINGS = `
 const UPDATE_DISCLOSURE =
   "BlitZave can ask GitHub once a day whether a newer version exists. It sends nothing about you or your money.";
 
+const ICON_RECURRING = `
+  <svg class="sidebar-link-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M17 2l4 4-4 4"></path>
+    <path d="M3 11V9a3 3 0 0 1 3-3h15"></path>
+    <path d="M7 22l-4-4 4-4"></path>
+    <path d="M21 13v2a3 3 0 0 1-3 3H3"></path>
+  </svg>
+`;
+
 const NAV_ITEMS = [
   { label: "Home", path: "/home", icon: ICON_HOME },
   { label: "Savings", path: "/savings", icon: ICON_SAVINGS },
   { label: "Accounts", path: "/accounts", icon: ICON_ACCOUNTS },
   { label: "Transactions", path: "/transactions", icon: ICON_TRANSACTIONS },
   { label: "Categories", path: "/categories", icon: ICON_CATEGORIES },
+  { label: "Recurring", path: "/recurring", icon: ICON_RECURRING },
 ];
 
 // What the sticky top bar says for each section. Matched by prefix, so
@@ -111,6 +121,7 @@ const TOPBAR_COPY = [
   { prefix: "/accounts", title: "Accounts", subtitle: "Balances across everything you've connected." },
   { prefix: "/transactions", title: "Transactions", subtitle: "Review and categorize your recent activity." },
   { prefix: "/categories", title: "Categories", subtitle: "Monthly budgets, with room to adjust." },
+  { prefix: "/recurring", title: "Recurring", subtitle: "Charges that come back on their own." },
   { prefix: "/home", title: "Home", subtitle: "The one thing worth knowing today." },
   { prefix: "/savings", title: "Savings", subtitle: "Your goals, and the accounts they live in." },
   { prefix: "/onboarding", title: "Setup", subtitle: "One token to paste, then you're done." },
