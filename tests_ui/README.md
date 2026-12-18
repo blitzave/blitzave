@@ -8,7 +8,7 @@ Chromium (WebView2 on Windows), and click through the journeys a person takes. T
   and dark, at a laptop size (1280×800) and an iPad size (1180×820). Each page must draw its
   main content.
 - `test_journeys.py`: first run, recategorize, set a goal, export, bring in an export, quit and
-  reopen. "Ask Goose" (needs a language model) and "restore" (not built yet) are left out.
+  reopen, ask Goose (a scripted model stands in for the real one) and restore a safety copy.
 
 Any console error, script error, request to anywhere but the app, or `/api` answer of 400 or
 more fails the test.

@@ -1,0 +1,7 @@
+# cargo deny check advisories, run by nightly.yml.
+# A known vulnerability in any crate fails the night. An "unmaintained" notice
+# only counts for crates the app names itself: Tauri's Linux GTK bindings are
+# unmaintained upstream, and replacing them is Tauri's job, not ours, so they
+# would fail every night with nothing to do.
+[advisories]
+unmaintained = "workspace"

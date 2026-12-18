@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call: # nightly.yml runs all of this on main
 
 permissions:
   contents: read

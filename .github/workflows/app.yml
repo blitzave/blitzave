@@ -3,7 +3,7 @@ name: App packages
 # Builds the Mac app and checks it the way a person would install it. ci.yml
 # calls this on every pull request. Mac only, and unsigned, for now: the
 # Windows and Linux shells don't exist yet, and signing needs Apple's
-# Developer Program. Other macOS versions are a nightly job, later.
+# Developer Program. nightly.yml also checks the install on an older macOS.
 
 on:
   workflow_call:
@@ -17,6 +17,11 @@ on:
       signed:
         type: boolean
         required: true
+      check_runner:
+        # Where the package is installed and checked. nightly.yml names the
+        # older image; a pull request keeps the newest.
+        type: string
+        default: macos-26
 
 permissions:
   contents: read
@@ -74,7 +79,7 @@ jobs:
   check:
     name: Install and check
     needs: build
-    runs-on: macos-26 # a different, clean machine from the one that built it
+    runs-on: ${{ inputs.check_runner }} # a different, clean machine from the one that built it
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
