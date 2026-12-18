@@ -13,17 +13,20 @@
 //!            what the last run left there. Run twice, the second report
 //!            shows the first run's value: WebKit's storage lasts across
 //!            launches.
+//!   links    Outside links stay outside: a plain link and a target="_blank"
+//!            link to a made-up address leave the window on blitzave://, and the
+//!            shell catches both URLs (it records them; it opens no browser).
 //!   certs    HTTPS has the certificates it needs inside the app, found
 //!            without touching the network.
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tauri::http::{Request, Response, StatusCode};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Url};
 
 /// The page is given this long to answer before the check fails.
 const TIMEOUT: Duration = Duration::from_secs(20);
@@ -31,6 +34,11 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 static STARTED: OnceLock<Instant> = OnceLock::new();
 /// Seconds from launch until Home's headline was on the page.
 static HOME_SECONDS: OnceLock<f64> = OnceLock::new();
+/// Outside links the shell caught, in place of opening them.
+static CAUGHT: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// The made-up addresses the page clicks, and where they were clicked from.
+const PLAIN_LINK: &str = "https://example.com/blitzave-self-check?plain";
+const BLANK_LINK: &str = "https://example.com/blitzave-self-check?blank";
 static FOLDER: OnceLock<PathBuf> = OnceLock::new();
 /// Set once the result is printed, so the timeout never prints a second one.
 static REPORTED: AtomicBool = AtomicBool::new(false);
@@ -38,8 +46,8 @@ static REPORTED: AtomicBool = AtomicBool::new(false);
 /// Run in the page once it has loaded. It tells the shell when Home's headline
 /// is on screen, saves and reads back a category, then reports what it found.
 /// The shell routes (/__self-check/...) exist only during a self-check.
-pub const SCRIPT: &str = r#"(async () => {
-  const report = { home: false, save: false, storage: false, storage_previous: null };
+const SCRIPT_TEMPLATE: &str = r#"(async () => {
+  const report = { home: false, save: false, storage: false, storage_previous: null, links: false };
   const post = (path, body) => fetch("/__self-check/" + path, { method: "POST", body });
   try {
     // Home: wait for its headline (an h1 whose id is home-today) to have text.
@@ -67,11 +75,49 @@ pub const SCRIPT: &str = r#"(async () => {
     const stamp = new Date().toISOString();
     localStorage.setItem("bz.self-check", stamp);
     report.storage = localStorage.getItem("bz.self-check") === stamp;
+
+    // Links: click a plain and a target=_blank link to made-up addresses. The
+    // window must stay on blitzave:// (the shell checks that it caught both).
+    for (const [href, target] of [["@PLAIN@", null], ["@BLANK@", "_blank"]]) {
+      const link = document.createElement("a");
+      link.href = href;
+      if (target) link.target = target;
+      document.body.append(link);
+      link.click();
+      link.remove();
+    }
+    await new Promise((done) => setTimeout(done, 500));
+    report.links = location.protocol === "blitzave:";
   } catch (error) {
     report.error = String(error);
   }
   await post("done", JSON.stringify(report));
 })();"#;
+
+/// The script to run, with the two made-up links filled in.
+pub fn script() -> String {
+    SCRIPT_TEMPLATE
+        .replace("@PLAIN@", PLAIN_LINK)
+        .replace("@BLANK@", BLANK_LINK)
+}
+
+/// In a self-check, remembers an outside link instead of opening it, and
+/// returns true. Outside a self-check, returns false and does nothing.
+pub fn record(url: &Url) -> bool {
+    if STARTED.get().is_none() {
+        return false;
+    }
+    CAUGHT.lock().unwrap().push(url.to_string());
+    true
+}
+
+/// True if the shell caught both made-up links (each exactly as written).
+fn caught_both() -> bool {
+    let caught = CAUGHT.lock().unwrap();
+    [PLAIN_LINK, BLANK_LINK]
+        .iter()
+        .all(|link| caught.iter().any(|url| url == link))
+}
 
 /// Called first, as the app starts: the clock for "seconds to Home" and the
 /// throwaway folder start here.
@@ -129,6 +175,7 @@ fn report(app: &AppHandle, page: &[u8]) {
     }
     let page: Value = serde_json::from_slice(page).unwrap_or(Value::Null);
     let passed = |name: &str| page[name].as_bool() == Some(true);
+    let links = passed("links") && caught_both();
     let resources = app.path().resource_dir().unwrap_or_default();
     let (version, certs) = crate::python::version_and_certs(&resources).unwrap_or_else(|e| {
         eprintln!("self-check: {e}");
@@ -142,6 +189,7 @@ fn report(app: &AppHandle, page: &[u8]) {
             "save": passed("save"),
             "storage": passed("storage"),
             "storage_previous": page["storage_previous"],
+            "links": links,
             "certs": certs,
             "version": version,
             "seconds_to_home": seconds,
@@ -150,7 +198,7 @@ fn report(app: &AppHandle, page: &[u8]) {
     if let Some(error) = page["error"].as_str() {
         eprintln!("self-check: the page said: {error}");
     }
-    let ok = passed("home") && passed("save") && passed("storage") && certs;
+    let ok = passed("home") && passed("save") && passed("storage") && links && certs;
     app.exit(if ok { 0 } else { 1 });
 }
 
