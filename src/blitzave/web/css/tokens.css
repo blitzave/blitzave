@@ -131,6 +131,7 @@
 
   /* ----- Layout ----- */
   --sidebar-width: 288px;
+  --sidebar-rail: 84px; /* the sidebar folded to icons */
   --content-max: 1080px;
 
   /* ----- Focus ring ----- */
@@ -149,11 +150,15 @@
   --blur-nav: blur(8px);
   --bg-frost: rgba(247, 250, 255, 0.8);
 
+  /* The dim layer behind Goose's answer. */
+  --scrim: rgba(16, 22, 31, 0.22);
+
   /* ----- Skeleton sheen ----- */
   --sheen: rgba(255, 255, 255, 0.75);
 
   /* ----- Stacking ----- */
   --z-shell: 1;
   --z-topbar: 20;
+  --z-goose: 50;
   --z-toast: 100;
 }

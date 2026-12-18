@@ -1,10 +1,155 @@
-/* BlitZave — Goose (js/components/goose-drawer.js). A native <dialog> pinned to
-   the right edge, so Home stays put underneath and its one card stays alone.
-   Namespaced .goose-*, plus .home-goose for the way in. */
+/* BlitZave — Goose (js/components/goose-bar.js). A pill at the bottom of the
+   main column on every page; it opens into an input bar, and an answer lands
+   in a card layered above it, over a dim scrim. Namespaced .goose-*.
 
-.home-goose svg {
-  width: 16px;
-  height: 16px;
+   The dock is a zero-height sticky strip at the foot of the main column, so
+   everything in it centers on the column (not the window) and follows the
+   sidebar when it folds. The scrim is fixed to the window. */
+
+.goose-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-goose);
+  height: 0;
+}
+
+/* Onboarding has nothing to ask about yet. */
+.app-shell.is-onboarding .goose-dock {
+  display: none;
+}
+
+.goose-pill,
+.goose-bar {
+  position: absolute;
+  bottom: var(--space-5);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 3.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-chip);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.goose-pill {
+  padding: 0 var(--space-3) 0 var(--space-5);
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.goose-pill:hover {
+  border-color: var(--line-accent);
+  color: var(--text-primary);
+}
+
+.goose-pill svg,
+.goose-bar > svg,
+.goose-head > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.goose-pill kbd {
+  font: inherit;
+  font-size: var(--text-xs);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--space-2);
+  background: var(--bg-well);
+  color: var(--text-faint);
+}
+
+.goose-scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  animation: goose-fade var(--t-base) var(--ease-out);
+}
+
+@keyframes goose-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.goose-panel {
+  position: static;
+}
+
+.goose-bar {
+  width: min(42.5rem, calc(100% - var(--space-6)));
+  height: 3.75rem;
+  padding: 0 var(--space-3) 0 var(--space-5);
+  border-color: var(--line-accent);
+  box-shadow: var(--shadow-float), 0 0 0 4px var(--accent-soft);
+  animation: goose-rise var(--t-base) var(--ease-out);
+}
+
+@keyframes goose-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, var(--space-2));
+  }
+}
+
+.goose-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+
+.goose-input:focus,
+.goose-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.goose-input::placeholder {
+  color: var(--text-faint);
+}
+
+.goose-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease-out);
+}
+
+.goose-send:hover {
+  background: var(--accent-hover);
+}
+
+.goose-send:disabled {
+  background: var(--bg-lift);
+  cursor: default;
+}
+
+.goose-send svg {
+  width: 1.25rem;
+  height: 1.25rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -12,90 +157,89 @@
   stroke-linejoin: round;
 }
 
-.goose-drawer {
-  position: fixed;
-  inset: 0 0 0 auto;
-  width: min(var(--goose-width, 460px), 100vw);
-  height: 100dvh;
-  max-width: 100vw;
-  max-height: none;
+.goose-hint {
+  position: absolute;
+  bottom: var(--space-1);
+  left: 50%;
+  transform: translateX(-50%);
   margin: 0;
-  padding: 0;
-  border: none;
-  border-left: 1px solid var(--line-faint);
-  background: var(--bg-page);
-  color: var(--text-primary);
-  box-shadow: var(--shadow-float);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  white-space: nowrap;
 }
 
-.goose-drawer[open] {
+/* The column above the bar: the answer, a line about the model, the starters.
+   It grows upward from the bar. */
+.goose-above {
+  position: absolute;
+  bottom: calc(var(--space-5) + 3.75rem + var(--space-3));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(42.5rem, calc(100% - var(--space-6)));
   display: flex;
   flex-direction: column;
-  animation: goose-slide var(--t-base) var(--ease-out);
+  align-items: stretch;
+  gap: var(--space-3);
 }
 
-.goose-drawer::backdrop {
-  background: rgba(15, 23, 42, 0.18);
+.goose-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
 }
 
-@keyframes goose-slide {
+.goose-suggestion {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-chip);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-xs);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.goose-suggestion:hover {
+  border-color: var(--line-accent);
+  color: var(--text-primary);
+}
+
+.goose-note {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+/* The answer: a card above the bar. It scrolls inside itself. */
+.goose-layer {
+  display: flex;
+  flex-direction: column;
+  max-height: min(66dvh, calc(100dvh - 10rem));
+  border: 1px solid var(--line-faint);
+  border-radius: var(--radius-card);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-float);
+  animation: goose-rise-in var(--t-base) var(--ease-out);
+}
+
+@keyframes goose-rise-in {
   from {
     opacity: 0;
-    transform: translateX(24px);
-  }
-}
-
-/* The left edge, to drag. Its line shows only when it's reached for. */
-.goose-grip {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 10px;
-  cursor: ew-resize;
-  touch-action: none;
-}
-
-.goose-grip::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--line-accent);
-  opacity: 0;
-  transition: opacity var(--t-fast) var(--ease-out);
-}
-
-.goose-grip:hover::before,
-.goose-grip:focus-visible::before,
-.goose-drawer.is-resizing .goose-grip::before {
-  opacity: 1;
-}
-
-.goose-grip:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-.goose-drawer.is-resizing {
-  user-select: none;
-}
-
-/* A phone has no room to give: the drawer is the whole screen. */
-@media (max-width: 600px) {
-  .goose-drawer {
-    width: 100vw;
-  }
-
-  .goose-grip {
-    display: none;
+    transform: translateY(var(--space-2));
   }
 }
 
 .goose-head {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--line-faint);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-2);
 }
 
 .goose-head h2 {
@@ -104,9 +248,13 @@
   font-weight: var(--weight-semibold);
 }
 
+.goose-head .btn {
+  margin-right: calc(var(--space-1) * -1);
+}
+
 .goose-close svg {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -115,20 +263,23 @@
 
 .goose-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-5);
+  padding: var(--space-2) var(--space-5) var(--space-5);
 }
 
-.goose-form {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.goose-form .input {
-  flex: 1;
+/* What was asked, as the bubble it was typed in. */
+.goose-question {
+  align-self: flex-end;
+  max-width: 85%;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
 }
 
 .goose-answer {
@@ -139,9 +290,12 @@
 
 .goose-card {
   display: flex;
+  border: none;
+  box-shadow: none;
+  background: transparent;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: 0;
 }
 
 .goose-text,
@@ -187,7 +341,7 @@
 }
 
 .goose-rows {
-  max-height: 60dvh;
+  max-height: 40dvh;
   overflow-y: auto;
   margin: 0;
   padding: 0;
@@ -275,6 +429,6 @@
 }
 
 /* A display rule would otherwise beat [hidden]. */
-.goose-drawer [hidden] {
+.goose-dock [hidden] {
   display: none !important;
 }

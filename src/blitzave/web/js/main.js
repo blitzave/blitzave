@@ -7,6 +7,7 @@
 
 import * as api from "./api.js";
 import { startRouter, navigate } from "./router.js";
+import { mountGoose } from "./components/goose-bar.js";
 
 // The how-to guide lives on the public site, not in the app: a link goes
 // online only when it's clicked, in a new tab, and is never framed in here.
@@ -105,6 +106,17 @@ const ICON_RECURRING = `
   </svg>
 `;
 
+// The sidebar's fold button: the same panel icon whether it is open or folded.
+const ICON_SIDEBAR = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M9 3v18" />
+  </svg>
+`;
+
+// Kept in this browser: "folded", or absent when the sidebar is open.
+const SIDEBAR_KEY = "bz.sidebar";
+
 const NAV_ITEMS = [
   { label: "Home", path: "/home", icon: ICON_HOME },
   { label: "Savings", path: "/savings", icon: ICON_SAVINGS },
@@ -151,11 +163,12 @@ let updateStatus = null;
 let demoNoteEl = null;
 
 function shellMarkup() {
+  const folded = localStorage.getItem(SIDEBAR_KEY) === "folded";
   return `
-    <div class="app-shell" id="app-shell">
+    <div class="app-shell${folded ? " is-folded" : ""}" id="app-shell">
       <aside class="sidebar">
         <div class="sidebar-top">
-          <a class="sidebar-brand" href="#/home">
+          <a class="sidebar-brand" href="#/home" aria-label="BlitZave home">
             ${BRAND_MARK}
             <span class="sidebar-brand-text">
               <span class="sidebar-brand-name">BlitZave</span>
@@ -168,6 +181,7 @@ function shellMarkup() {
                 `<a class="sidebar-link" data-nav-link href="#${item.path}">${item.icon}<span>${item.label}</span></a>`
             ).join("")}
           </nav>
+          <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="app-shell">${ICON_SIDEBAR}</button>
         </div>
         <div class="sidebar-bottom">
           <a class="sidebar-profile" data-nav-link href="#/settings" aria-label="Profile and settings">
@@ -215,6 +229,30 @@ function shellMarkup() {
     </div>
     <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
   `;
+}
+
+/** Folds or opens the sidebar to match `is-folded` on the shell: the toggle's
+ * name and state, and a tooltip on each icon (the names stay in the links). */
+function showFold() {
+  const folded = shellEl.classList.contains("is-folded");
+  const toggle = document.getElementById("sidebar-toggle");
+  toggle.setAttribute("aria-label", folded ? "Expand the sidebar" : "Collapse the sidebar");
+  toggle.setAttribute("aria-expanded", String(!folded));
+  toggle.title = folded ? "Expand the sidebar" : "Collapse the sidebar";
+  shellEl.querySelectorAll(".sidebar-link").forEach((link) => {
+    if (folded) link.title = link.textContent.trim();
+    else link.removeAttribute("title");
+  });
+  const profile = shellEl.querySelector(".sidebar-profile");
+  if (folded) profile.title = "This device: profile and settings";
+  else profile.removeAttribute("title");
+}
+
+function toggleFold() {
+  const folded = shellEl.classList.toggle("is-folded");
+  if (folded) localStorage.setItem(SIDEBAR_KEY, "folded");
+  else localStorage.removeItem(SIDEBAR_KEY);
+  showFold();
 }
 
 function refreshTopbar() {
@@ -435,6 +473,10 @@ function wireShell() {
   demoNoteEl = document.getElementById("demo-note");
 
   syncBtn.addEventListener("click", handleSync);
+  document.getElementById("sidebar-toggle").addEventListener("click", toggleFold);
+  showFold();
+  // Goose: a pill at the foot of the main column, not offered during setup.
+  mountGoose(shellEl.querySelector(".main-col"), () => !shellEl.classList.contains("is-onboarding"));
   updatesEl.addEventListener("click", handleUpdateFooterClick);
   updateNoteEl.querySelector("[data-update-dismiss]").addEventListener("click", dismissUpdateNote);
   window.addEventListener("hashchange", refreshTopbar);
