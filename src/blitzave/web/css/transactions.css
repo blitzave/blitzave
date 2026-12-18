@@ -140,6 +140,16 @@
   text-overflow: ellipsis;
 }
 
+/* "From STREAMLY MONTHLY": the merchant filter, shown as a quiet pill. */
+.txn-merchant-chip {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--bg-well);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .txn-clear-filters {
   font-size: var(--text-sm);
   white-space: nowrap;

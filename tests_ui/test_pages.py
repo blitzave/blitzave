@@ -105,3 +105,26 @@ def test_recurring_fits_a_phone(page, watch, engine):
     wide = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
     assert not wide
     watch.check()
+
+
+def test_a_recurring_row_opens_that_merchants_charges_and_clearing_returns_to_the_month(
+    page, watch, engine
+):
+    streamly = next(s for s in ask("/api/recurring")["series"] if "STREAMLY" in s["merchant"])
+    assert len(streamly["transaction_ids"]) > 1
+    open_recurring(page)
+    page.locator(".recurring-row a", has_text=streamly["merchant"]).click()
+    expect(page.locator(".txns-page-title")).to_be_visible()
+
+    rows = page.locator(".txn-row")
+    expect(rows).to_have_count(len(streamly["transaction_ids"]))
+    expect(page.locator(".txn-merchant-chip")).to_have_text(f"From {streamly['merchant']}")
+    expect(page.locator(".txns-monthbar")).to_be_hidden()  # every month at once
+
+    page.locator(".txn-clear-filters").click()
+    expect(page.locator(".txn-merchant-chip")).to_have_count(0)
+    expect(page.locator(".txns-monthbar .month-nav")).to_be_visible()
+    expect(rows.first).to_be_visible()
+    assert rows.count() != len(streamly["transaction_ids"])
+    page.wait_for_load_state("networkidle")
+    watch.check()

@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from blitzave.__main__ import URL
 from blitzave.api.app import create_app
+from blitzave.refine.categorize import match_key
 from blitzave.refine.recurring import find_series, monthly_cents
 from blitzave.sources.base import AccountRow, TxRow
 from blitzave.store import db, ingest, users
@@ -252,3 +253,52 @@ def test_transfer_legs_are_never_counted(client):
                                                      "counterpart_id": f"C{i}"})
         assert paired.status_code == 201
     assert client.get("/api/recurring").json()["series"] == []
+
+
+# --- GET /api/transactions?merchant= -------------------------------------------
+
+
+def _ids(client, **params):
+    body = client.get("/api/transactions", params=params).json()
+    return body["total"], sorted(t["id"] for t in body["transactions"])
+
+
+def test_a_series_carries_the_key_it_was_grouped_under():
+    [series] = find_series(_charges("STREAMLY MONTHLY", "2026-09-01", 30, [1549] * 3), TODAY)
+    assert series["key"] == match_key("STREAMLY MONTHLY")
+
+
+def test_merchant_returns_exactly_that_keys_rows_across_dates(client):
+    _put([(f"S{i}", -1549, 400 - 30 * i, "STREAMLY MONTHLY") for i in range(14)]
+         + [("G1", -2500, 10, "streamly monthly gift card"), ("W1", -900, 5, "Corner Store")])
+    [series] = client.get("/api/recurring").json()["series"]
+    total, ids = _ids(client, merchant=series["key"])
+    assert total == 14
+    assert ids == sorted(f"S{i}" for i in range(14))
+    # Without the filter, nothing changes: every row is listed.
+    assert _ids(client)[0] == 16
+
+
+def test_merchant_is_an_exact_key_not_a_fuzzy_match(client):
+    _put([("S1", -1549, 10, "STREAMLY MONTHLY"), ("G1", -2500, 5, "streamly monthly gift card")])
+    assert _ids(client, merchant=match_key("STREAMLY MONTHLY"))[1] == ["S1"]
+    assert _ids(client, merchant=match_key("streamly monthly gift card"))[1] == ["G1"]
+    assert _ids(client, merchant="streamly")[0] == 0  # only part of a key
+
+
+def test_an_unknown_merchant_has_no_rows(client):
+    _put([("S1", -1549, 10, "STREAMLY MONTHLY")])
+    assert client.get("/api/transactions", params={"merchant": "nobody"}).json() == {
+        "total": 0, "limit": 100, "offset": 0, "transactions": []}
+
+
+def test_merchant_shows_unpaired_credits_but_not_paired_legs(client):
+    _put([("D1", -50000, 60, "Move to savings"), ("D2", -50000, 30, "Move to savings"),
+          ("R1", 700, 20, "Move to savings")])
+    _put([("C1", 50000, 60, "Move from checking")], "ACT-2")
+    key = match_key("Move to savings")
+    assert _ids(client, merchant=key)[0] == 3
+    paired = client.post("/api/transfers", json={"transaction_id": "D1", "counterpart_id": "C1"})
+    assert paired.status_code == 201
+    total, _ = _ids(client, merchant=key)
+    assert total == 2  # the paired leg is gone; the unpaired debit and credit stay

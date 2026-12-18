@@ -134,7 +134,8 @@ const KIND_FILTERS = [
  * No month: the current one.
  *
  * @param {{accountId?: string|null, onAdjustmentsChanged?: () => void,
- *   initialFilters?: {categoryId?: string, tagId?: string, accountId?: string, month?: string}}} [options]
+ *   initialFilters?: {categoryId?: string, tagId?: string, accountId?: string, month?: string,
+ *     merchant?: string, merchantName?: string}}} [options]
  */
 export function renderTransactionsTable(root, { accountId = null, onAdjustmentsChanged = null, initialFilters = {} } = {}) {
   const state = {
@@ -145,6 +146,10 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
     kind: "", // "", or one of KIND_FILTERS' values; never set with categoryId
     tagId: initialFilters.tagId || "",
     accountId: accountId || initialFilters.accountId || "",
+    // One merchant's every charge (the Recurring page links in with this). It
+    // spans all months, so the month bar is hidden while it's on.
+    merchant: initialFilters.merchant || "",
+    merchantName: initialFilters.merchantName || initialFilters.merchant || "",
     sort: "date",
     order: "desc",
     limit: PAGE_SIZE,
@@ -223,6 +228,11 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
   // -------------------------------- month bar --------------------------------
 
   function renderMonthBar() {
+    els.monthBar.hidden = Boolean(state.merchant);
+    if (state.merchant) {
+      els.monthBar.replaceChildren();
+      return;
+    }
     const label = monthLabel(state.month);
     const isCurrent = state.month >= currentMonth();
     const syncingThis = syncingMonth === state.month;
@@ -291,6 +301,7 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
         state.categoryId ||
         state.kind ||
         state.tagId ||
+        state.merchant ||
         (!accountId && state.accountId)
     );
   }
@@ -324,12 +335,14 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
         </select>
       `;
 
+    const searchLabel = state.merchant ? "Search these charges" : `Search ${monthLabel(state.month)}`;
     els.filterBar.innerHTML = `
       <div class="txn-filter-search">
         ${ICON_SEARCH}
-        <input type="text" class="input txn-search" placeholder="Search ${esc(monthLabel(state.month))}"
-          aria-label="Search ${esc(monthLabel(state.month))}" value="${esc(state.q)}" />
+        <input type="text" class="input txn-search" placeholder="${esc(searchLabel)}"
+          aria-label="${esc(searchLabel)}" value="${esc(state.q)}" />
       </div>
+      ${state.merchant ? `<span class="txn-merchant-chip">From ${esc(state.merchantName)}</span>` : ""}
       <select class="select txn-tag-filter" aria-label="Filter by tag">
         <option value="">All tags</option>
         ${tagOptions}
@@ -378,9 +391,13 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
     els.filterBar.querySelector(".txn-clear-filters").addEventListener("click", resetFilters);
   }
 
-  // The month is navigation, not a filter: clearing filters keeps it.
+  // The month is navigation, not a filter: clearing filters keeps it. A
+  // merchant is a filter, so it goes, and the month view (and its bar) returns.
   function resetFilters() {
     state.q = "";
+    state.merchant = "";
+    state.merchantName = "";
+    renderMonthBar();
     state.categoryId = "";
     state.kind = "";
     state.tagId = "";
@@ -393,11 +410,13 @@ export function renderTransactionsTable(root, { accountId = null, onAdjustmentsC
   // --------------------------------- fetch ---------------------------------
 
   function buildParams() {
-    const { start, end } = monthRange(state.month);
+    // One merchant's charges span every month, so no start/end with it.
+    const { start, end } = state.merchant ? {} : monthRange(state.month);
     return {
       account_id: accountId || state.accountId,
       start,
       end,
+      merchant: state.merchant,
       q: state.q,
       category_id: state.categoryId,
       kind: state.kind,

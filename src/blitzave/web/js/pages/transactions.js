@@ -17,7 +17,8 @@ const ICON_ADJUSTMENT = `
 
 // Other pages can link in pre-filtered, e.g. the categories page's
 // "October transactions": #/transactions?category=5&month=2026-10. Its totals
-// link by tag and account too.
+// link by tag and account too. The Recurring page links by merchant (its
+// match key, plus the name to show): #/transactions?merchant=…&name=….
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function render(root, params = {}) {
@@ -45,6 +46,8 @@ export function render(root, params = {}) {
       categoryId: params.category || "",
       tagId: params.tag || "",
       accountId: params.account || "",
+      merchant: params.merchant || "",
+      merchantName: params.name || "",
       month: MONTH_RE.test(params.month || "") ? params.month : "",
     },
     onAdjustmentsChanged: () => {

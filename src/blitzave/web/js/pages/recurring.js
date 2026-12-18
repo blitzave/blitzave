@@ -4,7 +4,7 @@
 // that have stopped sit below, quieter. Never a count, never an alarm.
 //
 // Money rule: every figure is a *_display string straight from the API.
-// Rows don't link to Transactions: that page can't be filtered by merchant yet.
+// Each row is one link to Transactions, filtered to that merchant.
 
 // Versioned import: recurring() is newer than the api.js an open tab may
 // still hold (LESSONS.md 13).
@@ -32,16 +32,25 @@ function el(tag, className, text) {
   return node;
 }
 
+// A row is one link: the merchant's key, and its name as shown, in the hash.
+function rowLink(s) {
+  const link = el("a", "recurring-link");
+  link.href = `#/transactions?merchant=${encodeURIComponent(s.key)}&name=${encodeURIComponent(s.merchant)}`;
+  return link;
+}
+
 function activeRow(s) {
   const row = el("li", "recurring-row");
+  const link = rowLink(s);
+  row.append(link);
   const line = el("div", "recurring-line");
   const who = el("div", "recurring-who");
   who.append(el("span", "recurring-merchant", s.merchant), el("span", "recurring-every", s.every_display));
   line.append(who, el("span", "recurring-amount", s.amount_display));
-  row.append(line);
+  link.append(line);
   if (s.price_change) {
     const c = s.price_change;
-    row.append(
+    link.append(
       el(
         "p",
         "recurring-change",
@@ -54,12 +63,14 @@ function activeRow(s) {
 
 function stoppedRow(s) {
   const row = el("li", "recurring-row recurring-row--stopped");
+  const link = rowLink(s);
+  row.append(link);
   const line = el("div", "recurring-line");
   line.append(
     el("span", "recurring-merchant", s.merchant),
     el("span", "recurring-every", `Last charged ${shortDate(s.last_on)}`),
   );
-  row.append(line);
+  link.append(line);
   return row;
 }
 

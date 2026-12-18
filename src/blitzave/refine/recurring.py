@@ -81,8 +81,9 @@ def _price_change(amounts: list[int]) -> tuple | None:
     return None
 
 
-def _series_of(group: list[dict], today: date) -> dict | None:
-    """One merchant's charges (oldest first) as a series, or None."""
+def _series_of(key: str, group: list[dict], today: date) -> dict | None:
+    """One merchant's charges (oldest first) as a series, or None. key is the
+    match_key they were grouped under."""
     if len(group) < MIN_CHARGES:
         return None
     dates = [date.fromisoformat(r["purchased_on"]) for r in group]
@@ -102,6 +103,8 @@ def _series_of(group: list[dict], today: date) -> dict | None:
         change = {"from_cents": old, "to_cents": amount, "on": dates[start].isoformat()}
     last = group[-1]
     return {
+        # What the Transactions page filters on to show every charge in the series.
+        "key": key,
         # The latest charge's wording: banks tidy names over time.
         "merchant": last.get("merchant_name") or last["description"],
         "every_days": every_days,
@@ -125,9 +128,9 @@ def find_series(rows: list[dict], today: date) -> list[dict]:
         if key:
             groups.setdefault(key, []).append(row)
     found = []
-    for group in groups.values():
+    for key, group in groups.items():
         group.sort(key=lambda r: (r["purchased_on"], r["external_id"]))
-        series = _series_of(group, today)
+        series = _series_of(key, group, today)
         if series is not None:
             found.append(series)
     found.sort(key=lambda s: (not s["active"], -s["amount_cents"], s["merchant"].lower()))
