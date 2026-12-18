@@ -9,6 +9,11 @@ from blitzave.refine import splits
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 
 
+def newest_version() -> int:
+    """The layout version this engine's newest migration brings a database to."""
+    return max(int(m.name.split("_", 1)[0]) for m in MIGRATIONS_DIR.glob("*.sql"))
+
+
 def home_path() -> Path:
     """The data folder, without creating it."""
     override = os.environ.get("BLITZAVE_HOME")

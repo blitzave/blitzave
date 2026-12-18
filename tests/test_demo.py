@@ -265,7 +265,8 @@ def test_a_fresh_install_shows_demo_and_cant_open_live_yet(home):
 
     with _client() as client:
         assert client.get("/api/profile").json() == {
-            "name": "demo", "live_available": False, "syncs": False, "last_synced_at": None, "syncing": False
+            "name": "demo", "live_available": False, "syncs": False, "last_synced_at": None, "syncing": False,
+            "in_app": False
         }
         refused = client.put("/api/profile", json={"name": "live"})
 
@@ -282,16 +283,17 @@ def test_with_a_token_the_switch_goes_both_ways(home):
 
     with _client() as client:
         assert client.get("/api/profile").json() == {
-            "name": "live", "live_available": True, "syncs": True, "last_synced_at": None, "syncing": False
+            "name": "live", "live_available": True, "syncs": True, "last_synced_at": None, "syncing": False,
+            "in_app": False
         }
         in_demo = client.put("/api/profile", json={"name": "demo"}).json()
         demo_names = _category_names(client)
         back = client.put("/api/profile", json={"name": "live"}).json()
         live_names = _category_names(client)
 
-    assert in_demo == {"name": "demo", "live_available": True, "syncs": False, "last_synced_at": None, "syncing": False}
+    assert in_demo == {"name": "demo", "live_available": True, "syncs": False, "last_synced_at": None, "syncing": False, "in_app": False}
     assert "Mine, not made up" not in demo_names
-    assert back == {"name": "live", "live_available": True, "syncs": True, "last_synced_at": None, "syncing": False}
+    assert back == {"name": "live", "live_available": True, "syncs": True, "last_synced_at": None, "syncing": False, "in_app": False}
     assert "Mine, not made up" in live_names
 
 
@@ -457,7 +459,7 @@ def test_the_demo_flag_has_no_live_to_switch_to(throwaway):
         status = client.get("/api/profile").json()
         refused = client.put("/api/profile", json={"name": "live"})
 
-    assert status == {"name": "demo", "live_available": False, "syncs": False, "last_synced_at": None, "syncing": False}
+    assert status == {"name": "demo", "live_available": False, "syncs": False, "last_synced_at": None, "syncing": False, "in_app": False}
     assert refused.status_code == 409
     assert "run `blitzave`" in refused.json()["detail"]
 

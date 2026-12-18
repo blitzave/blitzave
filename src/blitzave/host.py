@@ -21,12 +21,13 @@ import shutil
 import sqlite3
 import tempfile
 import threading
+from importlib import metadata
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import keyring
 
-from blitzave import jobs, keychain
+from blitzave import backup, errorlog, jobs, keychain
 from blitzave.api.app import create_app
 from blitzave.store import db
 
@@ -94,16 +95,39 @@ def start(folder: Path, service: str, *, keychain_in_folder: bool = False) -> No
 
     Data left by a newer BlitZave is refused with NewerData before anything
     is written (DESIGN-app.md, engine change 7). Only Live's database counts:
-    Demo holds made-up data and is made again, never migrated."""
-    global _loop, _thread, _app, _lifespan
+    Demo holds made-up data and is made again, never migrated.
+
+    The first time this version of BlitZave opens Live's data, a copy of it
+    goes in backups/ first (engine change 8). If the copy can't be made,
+    start() raises and the database is untouched.
+
+    From the umask on, warnings and errors also go to logs/blitzave.log
+    (errorlog.py: never an amount or a name)."""
     if _loop is not None:
         raise RuntimeError("the engine is already started")
     database = folder / "blitzave.db"
     if database.exists():
-        newest = max(int(m.name.split("_", 1)[0]) for m in db.MIGRATIONS_DIR.glob("*.sql"))
+        newest = db.newest_version()
         if (found := _data_version(database)) > newest:
             raise NewerData(found, newest)
-    os.umask(0o077)
+    os.umask(0o077)  # before the copy below, so it is private too
+    errorlog.start(folder)
+    try:
+        _open(folder, service, keychain_in_folder)
+    except BaseException:
+        errorlog.stop()
+        raise
+
+
+def _open(folder: Path, service: str, keychain_in_folder: bool) -> None:
+    global _loop, _thread, _app, _lifespan
+    database = folder / "blitzave.db"
+    if database.exists():
+        # Before jobs.start() migrates it. If this fails, start() raises and
+        # nothing has opened the database.
+        backup.safety_copy_before_version(
+            database, metadata.version("blitzave"), folder / "backups"
+        )
     os.environ["BLITZAVE_HOME"] = str(folder)  # db reads it on every connect
     keychain.SERVICE = service  # before anything reads or saves a secret
     if keychain_in_folder:
@@ -147,6 +171,7 @@ def stop() -> None:
     _thread.join()
     _loop.close()
     _loop = _thread = _app = _lifespan = None
+    errorlog.stop()
 
 
 def _run(coroutine):

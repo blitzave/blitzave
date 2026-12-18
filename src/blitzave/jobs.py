@@ -2,6 +2,7 @@ import logging
 import os
 import threading
 from collections import defaultdict
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from importlib import metadata
@@ -97,6 +98,18 @@ _sync_lock = threading.Lock()
 
 def is_syncing() -> bool:
     return _sync_lock.locked()
+
+
+@contextmanager
+def no_sync_meanwhile():
+    """Holds the sync lock, so no sync starts until the block ends; refuses
+    (SyncRunning) when one is running now. For work that replaces the data."""
+    if not _sync_lock.acquire(blocking=False):
+        raise SyncRunning("A sync is running. Try again when it has finished.")
+    try:
+        yield
+    finally:
+        _sync_lock.release()
 
 
 def simplefin_connected() -> bool:
