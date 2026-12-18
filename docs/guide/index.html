@@ -358,13 +358,13 @@
 
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
-            <img src="../assets/guide/onboarding-welcome.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="BlitZave's welcome screen: the name, the line 'Clarity over money', a Get started button, and a link to bring in an export from another laptop."></div>
+            <img src="../assets/guide/onboarding-welcome.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="ALT-CHECK BlitZave's welcome screen: the name, the line 'Clarity over money', a Get started button, and a link to bring in an export from another laptop."></div>
           <figcaption>Choose <span class="ui">connect your bank</span> in the demo's top line to get here. The next chapter starts from <span class="ui">Get started</span>.</figcaption>
         </figure>
 
         <h3>Day to day</h3>
         <div class="prose">
-          <p>Run <code>blitzave</code> whenever you want to look. It syncs with your bank as it starts, so the latest is already there when the page opens. <span class="ui">Sync now</span> in the top bar fetches again any time.</p>
+          <p>Run <code>blitzave</code> whenever you want to look. Home opens right away while it syncs with your bank behind it: the sync button spins while it works, and the page refreshes itself when it's done. <span class="ui">Sync now</span> in the top bar fetches again any time.</p>
         </div>
 
         <h3>Updating</h3>
@@ -434,7 +434,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
 
         <h3>The last two steps</h3>
         <div class="prose">
-          <p><strong>Meet your accounts</strong> lists what came in. Checking, savings and credit cards are supported today; investment and loan accounts are skipped for now. You'll give each account its job in the next chapter.</p>
+          <p><strong>Meet your accounts</strong> lists what came in. BlitZave tracks checking, savings and credit card accounts, so others, like a Roth IRA or a mortgage, are left out; the <span class="ui">Accounts</span> page says which. You'll give each account its job in the next chapter.</p>
           <p><strong>You're set</strong> asks one question: should BlitZave check GitHub once a day for a new version? It's off unless you say yes, and it sends nothing about you. Then choose <span class="ui">Take me in</span>, or <span class="ui">Set my first goal</span> if you already know what you're saving for.</p>
         </div>
 
@@ -460,7 +460,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
               <tr><td>"Your SimpleFIN subscription needs payment"</td><td>Renew it with SimpleFIN, then choose <span class="ui">Sync now</span>.</td></tr>
               <tr><td>"Chase hasn't updated since Tuesday"</td><td>Sign in at SimpleFIN Bridge and reconnect that bank, or check it's still connected there, then choose <span class="ui">Sync now</span>. The line goes away on the first sync that brings the account in.</td></tr>
               <tr><td>"SimpleFIN left a note on the last sync"</td><td>That's SimpleFIN's own message. Check SimpleFIN Bridge, then choose <span class="ui">Sync now</span>.</td></tr>
-              <tr><td>A bank is missing</td><td>Check it's connected in SimpleFIN, then sync again. Investment and loan accounts aren't brought in yet.</td></tr>
+              <tr><td>A bank is missing</td><td>Check it's connected in SimpleFIN, then sync again. BlitZave tracks checking, savings and credit card accounts. Others, like a Roth IRA or a mortgage, are left out, and the <span class="ui">Accounts</span> page names them.</td></tr>
             </tbody>
           </table>
         </div>
@@ -497,13 +497,23 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
 
         <h3>Mark your goal accounts</h3>
         <div class="prose">
-          <p>BlitZave guesses checking or savings from each account's name, and it never guesses a goal account. That one is your call.</p>
+          <p>BlitZave guesses checking, savings or credit card from each account's name, and it never guesses a goal account. That one is your call.</p>
         </div>
         <ol class="steps">
           <li>On <span class="ui">Accounts</span>, open the <span class="ui">⋯</span> menu on the savings account you save toward goals in.</li>
           <li>Under <span class="ui">What's this account for?</span>, choose <span class="ui">Goal account</span>, then <span class="ui">Save</span>.</li>
           <li>Do the same for any other account that holds goals. Your choice survives every sync, and an account stays a goal account until its goals move.</li>
         </ol>
+
+        <h3>A new account asks about its job</h3>
+        <div class="prose">
+          <p>The guess comes from the bank's name, so it can be wrong. Each new account waits under <span class="ui">Not sorted yet</span> with one question: <em>"Looks like checking. Is that right?"</em> Choose <span class="ui">That's right</span>, or <span class="ui">Change it</span> to pick another job in the account's menu. Either way, it moves to its group. Accounts you already had count as answered.</p>
+        </div>
+        <figure class="shot">
+          <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
+            <img src="../assets/guide/accounts-not-sorted.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="ALT-PENDING"></div>
+          <figcaption>CAPTION-PENDING</figcaption>
+        </figure>
 
         <h3>Call it by your own name</h3>
         <div class="prose">
@@ -524,6 +534,10 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </figure>
 
         <div class="note"><b>One account per critical goal.</b> An emergency fund, a down payment, months of runway: each of these gets a goal account to itself, so its money is never mixed with a trip. If you only have one savings account, opening a second one at your bank is the usual fix. Smaller goals can share.</div>
+
+        <div class="note"><b>Left out.</b> BlitZave tracks checking, savings and credit card accounts, so a Roth IRA or a mortgage isn't brought in. A line at the bottom of <span class="ui">Accounts</span> says which ones. A credit union's Share Draft starts as checking, and Money Market and Share accounts as savings. That's a guess too: change it in the account's menu.</div>
+
+        <div class="note"><b>An account SimpleFIN stops sending stays.</b> A sync never deletes an account's history. If SimpleFIN stops returning one, it keeps everything it had, and Home says it hasn't updated. Only <span class="ui">Remove account</span> on its page removes it, after BlitZave saves a safety copy in <code>~/BlitZave/backups</code>. An account that holds a goal can't be removed until its goals move. If you reconnect a bank, its accounts carry on: the same type and last four digits mean the same account, with its name, goals and history.</div>
 
         <div class="note"><b>Does it add up?</b> Open an account, and under its balance BlitZave says whether the transactions it has add up to what the bank reports. If they're off, it says by how much. Usually a transaction just hasn't come through yet, and the next sync closes the gap on its own. If it stays, use the month's Sync button above that account's transactions.</div>
 
@@ -548,6 +562,10 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
             <img src="../assets/guide/transactions.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The ledger for November 2026: a month stepper, a Sync November 2026 button, search and filters, and transactions with their category chips."></div>
           <figcaption>Looking further back than your first sync? Open that month and choose <span class="ui">Sync <i>Month Year</i></span>.</figcaption>
         </figure>
+
+        <div class="prose">
+          <p>A purchase the bank hasn't finished yet shows as <span class="ui">Pending</span>. You can give it a category and tags right away, and they stay with it when it posts. Until then it isn't in any total, because the amount can still change. If the bank drops it, like a canceled order, it goes from BlitZave at the next sync. Each transaction shows the day you bought something, not the day it posted.</p>
+        </div>
 
         <h3>Categorize a purchase, and all like it</h3>
         <ol class="steps">
@@ -633,6 +651,32 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
             <li><strong>Uncategorized activity</strong> sits at the bottom with its total. <span class="ui">Review</span> opens those transactions so you can sort them.</li>
           </ul>
         </div>
+
+        <h3>What it all adds up to</h3>
+        <div class="prose">
+          <p>Next to the budgets, <span class="ui">Totals</span> shows what each goal, category and tag adds up to, goals first, over <span class="ui">This month</span>, <span class="ui">Last 3 months</span> or <span class="ui">This year</span>. Open a row to see its months, and a month to see its transactions. A tag adds up over its own dates, so a trip isn't cut in two by the end of a month.</p>
+        </div>
+        <figure class="shot">
+          <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
+            <img src="../assets/guide/categories-totals.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="ALT-PENDING"></div>
+          <figcaption>CAPTION-PENDING</figcaption>
+        </figure>
+
+        <h3>Charges that come back</h3>
+        <div class="prose">
+          <p>The <span class="ui">Recurring</span> page, after <span class="ui">Categories</span> in the sidebar, lists charges from the same merchant at an even rhythm and a steady amount: a subscription, a coffee plan, a weekly delivery. Weekly groceries don't count, because the amount changes. Each row says how often and how much.</p>
+          <ul>
+            <li><strong>If the price moved,</strong> a quiet line under the row says so: "Went from $15.49 to $17.99 in March."</li>
+            <li><strong>Charges that stopped</strong> sit below, under <span class="ui">Stopped</span>, with the day of the last one.</li>
+            <li><strong>Open a row</strong> to see every time it came, in place.</li>
+          </ul>
+          <p>It's never on Home, and it has no badge and no nudge. It's there when you look. BlitZave needs at least three charges, a week or more apart, before it calls them a pattern, so a yearly one takes a while to show.</p>
+        </div>
+        <figure class="shot">
+          <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
+            <img src="../assets/guide/recurring.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="ALT-PENDING"></div>
+          <figcaption>CAPTION-PENDING</figcaption>
+        </figure>
 
         <p class="next"><span>Next</span><a href="#goals">Goals and Savings<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
       </section>
@@ -731,7 +775,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         <figure class="shot" style="margin-top: 0;">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
             <img src="../assets/guide/home.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="Home: a ring showing November, day 8, with a small star and the words Japan trip: halfway there. Below, one sentence and three figures: spent so far, set aside, and goals underway."></div>
-          <figcaption>The ring is the month, and the dot is today. A goal passed halfway this week, so that's what Home says.</figcaption>
+          <figcaption>CAPTION-CHECK The ring is the month, and the dot is today. A goal passed halfway this week, so that's what Home says.</figcaption>
         </figure>
 
         <div class="prose" style="margin-top: 22px;">
@@ -754,6 +798,8 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </div>
         <div class="prose" style="margin-top: 22px;">
           <ul>
+            <li><strong>The ring is the month, one bar per day.</strong> Each day so far has a bar, longer when more went out, and the days to come are faint marks. A bar's color only says where in the month the day falls. Point at one for its day and amount.</li>
+            <li><strong>If an account hasn't updated,</strong> a line on Home says so and links to <span class="ui">Accounts</span>.</li>
             <li><strong>Progress</strong> at 25, 50, 75 and 100% gets one moment each, in words, with a tiny star. A dip is never news: nothing is ever "lost."</li>
             <li><strong>Set aside</strong> means money that went into goal accounts this month, minus money that came out. Interest doesn't count; it isn't something you did.</li>
             <li><strong>The three figures</strong> under the sentence open the detail: spent so far goes to Transactions, set aside and goals underway go to Savings.</li>
@@ -772,28 +818,28 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </div>
 
         <div class="prose">
-          <p>Goose turns your question into a plan, and BlitZave runs that plan here on your laptop. The model gets your question, today's date and your category and tag names. It never sees a transaction, an amount or an answer, and every number you read comes from BlitZave.</p>
+          <p>Goose turns your question into a plan, and BlitZave runs that plan here on your device. The model gets your question, today's date and your category and tag names. It never sees a transaction, an amount or an answer, and every number you read comes from BlitZave.</p>
           <p>Goose needs a model before its first question. You pick one once.</p>
         </div>
 
-        <h3>A model on your laptop, with Ollama</h3>
-        <div class="prose"><p>Nothing leaves your machine. A small model misreads you more often than a big one, which is why every answer shows how Goose read your question.</p></div>
+        <h3>A model on your device, with Ollama</h3>
+        <div class="prose"><p>Nothing leaves your device. A small model misreads you more often than a big one, which is why every answer shows how Goose read your question.</p></div>
         <ol class="steps">
           <li><b>Install Ollama</b> from <a href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">ollama.com</a> and open it. It runs in the background.</li>
           <li>
             <b>Download a model.</b> qwen3:8b is a few gigabytes; it only downloads once.
             <div class="code"><pre><code>ollama pull qwen3:8b</code></pre><button class="copy" type="button" aria-label="Copy command"><svg class="idle" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></div>
           </li>
-          <li>In BlitZave, open Home and press <span class="ui">Ask Goose about your money</span>. The first time, it asks for a model: keep <span class="ui">Ollama, on this laptop</span>, type <code>qwen3:8b</code> as the model name, and press <span class="ui">Save</span>.</li>
+          <li>In BlitZave, open Home and press <span class="ui">Ask Goose about your money</span>. The first time, it asks for a model: keep <span class="ui">Ollama, on this device</span>, type <code>qwen3:8b</code> as the model name, and press <span class="ui">Save</span>.</li>
         </ol>
 
         <h3>Or Claude, if you opt in</h3>
         <div class="prose">
           <p>Choose <span class="ui">Claude, from Anthropic</span>, paste an API key from your Anthropic account, and keep <code>claude-opus-5-5</code> or type <code>claude-haiku-5-5</code>, which costs less. The key goes to your computer's keychain, never the database.</p>
-          <p>Claude isn't on your laptop, so before the first question BlitZave lists exactly what each question sends, and what it never will. Nothing goes until you tick <span class="ui">That's fine, send those</span>.</p>
+          <p>Claude isn't on your device, so before the first question BlitZave lists exactly what each question sends, and what it never will. Nothing goes until you tick <span class="ui">That's fine, send those</span>.</p>
         </div>
         <figure class="shot narrow">
-          <div class="frame"><img src="../assets/blog/meet-goose/disclosure.webp" width="928" height="1537" loading="lazy" decoding="async" alt="Goose's model settings with Claude chosen. A box reads: This model isn't on your laptop, so each question sends it: your question and today's date; your category and tag names, goals included; and your accounts as types only, like A1 (checking). Never sent: a transaction, a description or merchant, an amount or total, a balance, an account number, or your bank's name. Below it, a checkbox: That's fine, send those."></div>
+          <div class="frame"><img src="../assets/guide/goose-disclosure.webp" width="928" height="1537" loading="lazy" decoding="async" alt="ALT-CHECK Goose's model settings with Claude chosen. A box reads: This model isn't on your laptop, so each question sends it: your question and today's date; your category and tag names, goals included; and your accounts as types only, like A1 (checking). Never sent: a transaction, a description or merchant, an amount or total, a balance, an account number, or your bank's name. Below it, a checkbox: That's fine, send those."></div>
           <figcaption>You can switch models any time with <span class="ui">Model</span> at the top of the drawer.</figcaption>
         </figure>
 
@@ -806,21 +852,25 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
               <tr><td>Add up spending, by category, tag or all of it</td><td class="said">How's my grocery spending?</td></tr>
               <tr><td>Tag transactions</td><td class="said">Tag May 13–27 as PNW</td></tr>
               <tr><td>File them under a category</td><td class="said">Put the Lantern Bistro dinners under Dining out</td></tr>
+              <tr><td>Narrow by amount</td><td class="said">Anything over $100, or between $20 and $50</td></tr>
+              <tr><td>Name more than one category, or leave one out</td><td class="said">Groceries and dining, or everything except rent</td></tr>
+              <tr><td>Find money that came in</td><td class="said">What money came in last month?</td></tr>
             </tbody>
           </table>
         </div>
         <div class="prose" style="margin-top: 22px;">
-          <p>Under every answer, chips show how Goose read you: the dates, the category, the words it searched for. If one is wrong, ask again in other words.</p>
+          <p>Under every answer, chips show how Goose read you: the dates, the category, the words it searched for. If one is wrong, ask again in other words. Each transaction in a list says which account or card it was on.</p>
+          <p>The drawer's width is yours to set: drag its left edge, or use the arrow keys on it. BlitZave remembers the width, and a double-click on the edge goes back to the usual one.</p>
         </div>
 
         <h3>Nothing changes until you press Apply</h3>
         <div class="pair">
           <figure class="shot">
-            <div class="frame"><img src="../assets/blog/meet-goose/tag-preview.webp" width="930" height="1282" loading="lazy" decoding="async" alt="Goose, asked to tag the Lantern Bistro dinners as date night, asks: Tag these 7 transactions &quot;date night&quot; (a new tag)? Seven Lantern Bistro rows from April to October, each with a ticked box, and Apply and Cancel buttons."></div>
+            <div class="frame"><img src="../assets/guide/goose-tag-preview.webp" width="930" height="1282" loading="lazy" decoding="async" alt="ALT-CHECK Goose, asked to tag the Lantern Bistro dinners as date night, asks: Tag these 7 transactions &quot;date night&quot; (a new tag)? Seven Lantern Bistro rows from April to October, each with a ticked box, and Apply and Cancel buttons."></div>
             <figcaption>A tag or a category starts as a preview. Untick any row you want left alone.</figcaption>
           </figure>
           <figure class="shot">
-            <div class="frame"><img src="../assets/blog/meet-goose/tagged.webp" width="928" height="1292" loading="lazy" decoding="async" alt="The same seven rows after Apply, with the line: Tagged 7 transactions &quot;date night&quot;, and an Undo button."></div>
+            <div class="frame"><img src="../assets/guide/goose-tagged.webp" width="928" height="1292" loading="lazy" decoding="async" alt="ALT-CHECK The same seven rows after Apply, with the line: Tagged 7 transactions &quot;date night&quot;, and an Undo button."></div>
             <figcaption>Undo takes back exactly what Apply wrote.</figcaption>
           </figure>
         </div>
@@ -853,7 +903,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
       <section class="chapter" id="data" aria-labelledby="data-title">
         <div class="chapter-head">
           <span class="chapter-num" aria-hidden="true">9</span>
-          <h2 id="data-title">Your data, on your laptop</h2>
+          <h2 id="data-title">Your data, on your device</h2>
           <p>One file you own, and a way to take it with you.</p>
         </div>
 
@@ -869,10 +919,10 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           </table>
         </div>
 
-        <h3>Export, and move to a new laptop</h3>
+        <h3>Export, and move to a new device</h3>
         <ol class="steps">
           <li>Choose <span class="ui">Export your data</span> at the bottom of the sidebar. It saves one file with every account, transaction, category, goal, rule and link, and nothing about your bank login.</li>
-          <li>On the new laptop, install BlitZave (chapter 1) and start it.</li>
+          <li>On the new device, install BlitZave (chapter 1) and start it.</li>
           <li>On the welcome screen, choose <span class="ui">Bring in your export</span> and pick the file. It only goes into a fresh install, and it's all or nothing.</li>
           <li>Connect SimpleFIN again (chapter 2). Your categories, rules and goals are already there.</li>
         </ol>
@@ -882,12 +932,12 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         <div class="code"><pre><code>sqlite3 ~/BlitZave/blitzave.db ".backup ~/blitzave-backup.db"</code></pre><button class="copy" type="button" aria-label="Copy command"><svg class="idle" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></div>
         <div class="prose" style="margin-top: 14px;"><p>To keep the data folder somewhere else, start BlitZave with <code>BLITZAVE_HOME=~/Documents/BlitZave blitzave</code>.</p></div>
 
-        <h3>What leaves your laptop</h3>
+        <h3>What leaves your device</h3>
         <div class="prose">
           <ul>
             <li><strong>The bank sync,</strong> to your own SimpleFIN account. That's the only call BlitZave makes by default.</li>
             <li><strong>The update check,</strong> if you turned it on: one request to GitHub a day, which sends nothing about you or your money.</li>
-            <li><strong>Goose's questions,</strong> only if you chose Claude: your question, today's date, your category and tag names, and your accounts as types. Never a transaction or an amount. With Ollama on your laptop, nothing leaves.</li>
+            <li><strong>Goose's questions,</strong> only if you chose Claude: your question, today's date, your category and tag names, and your accounts as types. Never a transaction or an amount. With Ollama on your device, nothing leaves.</li>
             <li><strong>Nothing else.</strong> BlitZave only answers on 127.0.0.1, so other devices on your network can't reach it. No analytics, no telemetry, no remote fonts.</li>
           </ul>
         </div>

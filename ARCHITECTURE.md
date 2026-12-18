@@ -1,6 +1,6 @@
 # How BlitZave is built
 
-BlitZave is one Python process on your laptop. It keeps one SQLite file and serves one
+BlitZave is one Python process on your device. It keeps one SQLite file and serves one
 web page. This document maps the pieces and follows the data through them. The tables
 themselves are in [SCHEMA.md](SCHEMA.md).
 
@@ -24,7 +24,7 @@ Current as of 2026-11-29, schema version 12.
 
 ```mermaid
 flowchart LR
-  subgraph laptop["Your laptop"]
+  subgraph device["Your device"]
     browser["Browser tab<br/>http://127.0.0.1:8742"]
     subgraph engine["blitzave process: FastAPI on uvicorn"]
       web["web/<br/>the UI, static files served at /"]
@@ -65,7 +65,7 @@ flowchart LR
   sources -.->|"HTTPS, only if chosen"| claude
 ```
 
-Everything inside the laptop box works with Wi-Fi off. Only three calls leave the machine:
+Everything inside the device box works with Wi-Fi off. Only three calls leave the machine:
 
 - the sync with SimpleFIN;
 - the update check, which is off until you turn it on;
@@ -599,7 +599,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | POST | `/goose/proposals/{id}/undo` | Takes back exactly what that Apply wrote. |
 | GET | `/goose/settings` | The chosen model, whether it's remote, whether a key is saved (never the key), and the disclosure. |
 | PUT | `/goose/settings` | Chooses the model, for Live and Demo both (`settings.json`). A remote one needs `remote_ok: true`; a Claude key goes to the keychain. |
-| GET | `/goose/models` | Names to offer: Claude's short list, or what an Ollama on this laptop has (never another machine's). Empty when Ollama can't say. |
+| GET | `/goose/models` | Names to offer: Claude's short list, or what an Ollama on this device has (never another machine's). Empty when Ollama can't say. |
 
 ## Safety rails
 
