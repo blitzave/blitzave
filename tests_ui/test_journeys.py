@@ -1,7 +1,8 @@
 """Check 6: clicking through BlitZave as a person would, in both engines.
 
-Left out, on purpose: "ask Goose" needs a language model, and "restore" is not
-built yet. Add them here when they are.
+Journey 7 (Goose) never reaches a model: a scripted one stands in for it, so the
+engine's own deterministic part runs for real. Journey 8 (restore) runs in the app's
+engine, which is the only place Settings has "Your data".
 
 A made-up household (Demo) starts over every time it opens, so what a person
 changes in it is gone after a quit. Journey 6 therefore works in a folder that
@@ -10,8 +11,11 @@ has been brought in from an export, which opens as Live and keeps its changes.""
 import json
 
 import pytest
-from conftest import ask
+from conftest import ORIGIN, ask
 from playwright.sync_api import expect
+
+from blitzave import host
+from blitzave.sources import models
 
 
 def reload(page):
@@ -169,4 +173,133 @@ def test_6_quit_and_reopen_keeps_the_change(page, watch, engine, new_engine, tmp
     # A Live folder with no bank connected opens on setup, so the page is one hash away.
     first_transaction(page)
     expect(category_of(page, tx_id)).to_have_text(new)
+    watch.check()
+
+
+class ScriptedModel:
+    """Stands in for the model Goose would call: gives back the plan it was
+    handed, whatever the question. Nothing leaves this process."""
+
+    def __init__(self, plan):
+        self.plan = plan
+        self.asked = 0
+
+    def chat(self, system, messages, schema=None):
+        self.asked += 1
+        return models.Reply(json.dumps(self.plan))
+
+
+def choose_a_model():
+    """What Settings does when a person picks Ollama, sent straight to the engine."""
+    status, _, _ = host.handle(
+        "PUT",
+        f"{ORIGIN}/api/goose/settings",
+        [("content-type", "application/json")],
+        json.dumps({"provider": "ollama", "model": "scripted"}).encode(),
+    )
+    assert status == 200
+
+
+def tag_chips(page):
+    """The tags on the first page of Transactions, read fresh: a change of hash
+    alone doesn't load the list again, so this reloads."""
+    page.goto("/#/transactions")
+    reload(page)
+    expect(page.locator(".txn-row").first).to_be_visible()
+    return page.locator(".txn-row .txn-tag-chip")
+
+
+def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, monkeypatch):
+    # A posted row's description, so the plan's filter matches something.
+    rows = ask("/api/transactions?limit=20")
+    described = next(t for t in rows["transactions"] if t["status"] != "pending")
+    plan = {
+        "intents": [
+            {
+                "intent": "propose_tag",
+                "tag_name": "Goose test",
+                "filter": {"text": described["description"][:20]},
+            }
+        ]
+    }
+    model = ScriptedModel(plan)
+    monkeypatch.setattr(models, "make_model", lambda *args: model)
+    choose_a_model()
+
+    page.goto("/")
+    page.locator(".home-goose").click()
+    drawer = page.locator(".goose-drawer")
+    drawer.locator(".goose-input").fill("Tag these as Goose test")
+    drawer.get_by_role("button", name="Ask").click()
+    # The words and the rows come from the engine's code, not from the model.
+    card = drawer.locator(".goose-card")
+    expect(card).to_contain_text("(a new tag)")
+    expect(card.locator(".goose-row").first).to_be_visible()
+    assert model.asked == 1
+
+    # A second page, beside the open drawer, to see what is written and when.
+    other = context.new_page()
+    expect(tag_chips(other)).to_have_count(0)  # a preview writes nothing
+
+    drawer.get_by_role("button", name="Apply").click()
+    expect(drawer.locator(".goose-actions")).to_contain_text("Tagged")
+    expect(tag_chips(other).first).to_have_text("Goose test")
+
+    drawer.get_by_role("button", name="Undo").click()
+    expect(drawer.locator(".goose-actions")).to_contain_text("Undone")
+    expect(tag_chips(other)).to_have_count(0)
+    watch.check()
+
+
+def account_name_on_its_page(page, account_id):
+    page.goto(f"/#/accounts/{account_id}")
+    return page.locator("h1.account-detail-name")
+
+
+def test_8_restore_a_safety_copy_from_settings(page, watch, engine, new_engine, tmp_path):
+    page.goto("/")
+    expect(page.locator("h1.home-headline")).to_be_visible()
+    export = export_to_file(page, tmp_path)
+
+    folder = new_engine()
+    page.evaluate("localStorage.clear()")
+    bring_in(page, export)
+    # Opening again is what makes the app's safety copy of this version's data.
+    folder.reopen()
+    reload(page)
+    account = ask("/api/accounts")[0]
+    was = account["name"] or account["display_name"]
+    assert [c["kind"] for c in ask("/api/data/backups")] == ["version"]
+
+    # Change something a person can see.
+    heading = account_name_on_its_page(page, account["id"])
+    expect(heading).to_have_text(was)
+    page.get_by_role("button", name=f"Rename {was}").click()
+    page.locator("#account-rename-input").fill("Renamed for the test")
+    page.get_by_role("button", name="Save").click()
+    expect(heading).to_have_text("Renamed for the test")
+
+    # Settings (in the app) lists the copy; restoring asks first.
+    page.goto("/#/settings")
+    card = page.locator("[data-your-data]")
+    expect(card).to_be_visible()
+    expect(card.locator(".settings-copy")).to_have_count(1)
+    card.get_by_role("button", name="Restore").click()
+    expect(card).to_contain_text("What's here now is kept as a safety copy first.")
+    card.get_by_role("button", name="Restore").click()
+    # Restoring sets the hash and reloads at once, which cuts short the module
+    # WebKit was fetching for Home: it logs that as an error that isn't one
+    # (see reload() above). Only that one is let through.
+    cut_short = "page failed to load TypeError: Importing a module script failed."
+
+    # The page starts again at Home (a Live folder with no bank connected opens
+    # on setup, as in journey 6), and the rename is undone.
+    expect(page.get_by_role("button", name="Get started")).to_be_visible()
+    page.wait_for_load_state("networkidle")  # not mid-reload when the next page opens
+    expect(account_name_on_its_page(page, account["id"])).to_have_text(was)
+    # What was here before the restore is kept, so a restore can itself be undone.
+    assert sorted(c["kind"] for c in ask("/api/data/backups")) == ["restore", "version"]
+    page.goto("/#/settings")
+    expect(page.locator(".settings-copy-label", has_text="Before a restore")).to_be_visible()
+    watch.problems = [p for p in watch.problems if not p.endswith(cut_short)]
     watch.check()
