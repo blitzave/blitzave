@@ -46,7 +46,8 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 ### Changed
 
 - **BlitZave says "this device" where it said "this laptop":** in the sidebar,
-  Settings, setup, Home's footnote and Goose's model choices. It runs on desktops too.
+  Settings, setup, Home's footnote and Goose's model choices. Setup's bank step says
+  "your system's keychain", not "your Mac's". It runs on desktops too.
 - **A sync never deletes an account's history.** Until now, an account SimpleFIN
   stopped returning was removed at the next sync, with its transactions and balances.
   Now it stays, with everything it had, and Home says it hasn't updated. Only

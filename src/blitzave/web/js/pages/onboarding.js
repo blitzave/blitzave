@@ -322,8 +322,8 @@ function renderConnectForm(body, ctx) {
     <div class="onboarding-trust">
       ${ICON_LOCK}
       <p class="onboarding-body onboarding-body-sm">SimpleFIN gives BlitZave read-only access to your accounts — it can see
-        balances and transactions, but it can never move money. The setup token stays in your Mac's
-        keychain, and nothing leaves this machine except the sync itself.</p>
+        balances and transactions, but it can never move money. The setup token stays in your system's
+        keychain, and nothing leaves this device except the sync itself.</p>
     </div>
     <form id="connect-form" class="onboarding-form" novalidate>
       <div class="field">
