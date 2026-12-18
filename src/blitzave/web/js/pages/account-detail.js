@@ -140,7 +140,9 @@ function renderDetail(root, account) {
     accountId: account.id,
   });
   // Only an account SimpleFIN no longer returns can be removed here; one it
-  // still tracks is removed in SimpleFIN, and the next sync clears it.
+  // still tracks is removed in SimpleFIN. A sync never deletes an account: it
+  // stays, with its history, until this button removes it (a bank linked again
+  // takes its old account over instead).
   if (account.tracked === false) {
     renderRemove(root.querySelector("#account-detail-remove"), account);
   }

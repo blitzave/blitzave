@@ -192,3 +192,58 @@ def test_an_answer_that_doesnt_fit_is_refused(client):
                        json={"goal_id": 999, "answer": "bought"}).status_code == 404
     assert client.post("/api/goals/questions/T-ps5",
                        json={"goal_id": japan, "answer": "maybe"}).status_code == 422
+
+
+# P1.14: a near amount is asked about, so it must be answerable too.
+
+
+def test_a_near_amount_can_be_answered_yes(client):
+    _account_with_history(client, 20000, [("T-ps5", 29999, 2)])  # $299.99, the PS5 is $300
+    ps5 = _new_goal(client, "PS5", "300")
+
+    [question] = client.get("/api/goals").json()["questions"]
+    assert (question["goal_id"], question["amount_display"]) == (ps5, "$299.99")
+    answered = client.post("/api/goals/questions/T-ps5", json={"goal_id": ps5, "answer": "bought"})
+    assert answered.status_code == 200
+    view = answered.json()
+    assert view["questions"] == []
+    assert [(g["name"], g["completed_on"]) for g in view["completed"]] == [
+        ("PS5", (TODAY - timedelta(days=2)).isoformat())
+    ]
+
+
+def test_a_near_amount_can_be_answered_something_else(client):
+    _account_with_history(client, 20000, [("T-ps5", 31500, 2)])  # $315, tax on a $300 PS5
+    ps5 = _new_goal(client, "PS5", "300")
+
+    answered = client.post("/api/goals/questions/T-ps5", json={"goal_id": ps5, "answer": "other"})
+    assert answered.status_code == 200
+    assert answered.json()["questions"] == [] and answered.json()["completed"] == []
+    assert client.get("/api/goals").json()["questions"] == []
+
+
+def test_answering_uses_the_same_ten_percent_as_asking(client):
+    # $330 is 10% over $300: asked, and answerable. $330.01 is past it: neither.
+    _account_with_history(client, 20000, [("T-edge", 33000, 2), ("T-past", 33001, 3)])
+    ps5 = _new_goal(client, "PS5", "300")
+
+    [question] = client.get("/api/goals").json()["questions"]
+    assert question["transaction_id"] == "T-edge"
+    assert client.post("/api/goals/questions/T-past",
+                       json={"goal_id": ps5, "answer": "bought"}).status_code == 409
+    assert client.post("/api/goals/questions/T-edge",
+                       json={"goal_id": ps5, "answer": "bought"}).status_code == 200
+
+
+def test_a_goal_with_no_amount_of_its_own_is_refused_not_an_error(client):
+    _account_with_history(client, 0, [("T-ira", 30000, 2)])
+    milestone = client.post("/api/categories", json={
+        "name": "Retirement", "kind": "savings", "budget_amount": "5000", "schedule": "once",
+        "is_milestone": True})
+    assert milestone.status_code == 201
+    ira = client.post("/api/categories", json={
+        "name": "IRA", "kind": "savings", "goal_level": "critical", "account_id": "ACT-marcus",
+        "milestone_id": milestone.json()["id"]})
+    assert ira.status_code == 201, ira.text
+    assert client.post("/api/goals/questions/T-ira",
+                       json={"goal_id": ira.json()["id"], "answer": "bought"}).status_code == 409

@@ -8,6 +8,16 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **Accounts asks about a new account's job.** BlitZave guesses checking, savings or credit
+  card from the bank's name, and the guess can be wrong. Each new account now sits under
+  "Not sorted yet" with a question, "Looks like checking. Is that right?" Say "That's
+  right," or change it in the account's menu, and it moves to its group. Accounts you
+  already have count as answered.
+- **Accounts names what it left out.** BlitZave tracks checking, savings and credit card
+  accounts, so a Roth IRA or a mortgage isn't brought in; the Accounts page now says which
+  ones. Names are matched as whole words, so "Admiral Checking" and "Miranda's Savings"
+  no longer go missing. A credit union's Share Draft starts as checking, and Money Market
+  and Share accounts as savings. It's a guess: change it in the account's menu.
 - **Pending transactions show up,** marked **Pending** in Transactions. Give one a
   category and tags right away: they stay with it when it posts. Until then it isn't in
   any total, because the amount can still change. If the bank drops it, like a canceled
@@ -44,6 +54,9 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Fixed
 
+- **"Was that the PS5?" can be answered when the amount is only close,** like $299.99
+  for a $300 goal, or a price with tax. BlitZave asked about those but refused both
+  answers, so the question never went away.
 - **A library under BlitZave's server, opentelemetry-api, is updated** to 1.45.2, which fixes
   a known vulnerability (CVE-2026-126360). It comes in with FastAPI.
 - **Leaving a page while it was still loading** could put that page over the one you went
@@ -100,15 +113,16 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Fixed
 
-- **Reconnecting a bank no longer keeps BlitZave from opening.** Reconnecting a
-  bank at SimpleFIN gives its accounts new ids, and the old accounts clashed with
-  the new ones and stopped BlitZave as it started. Now an account SimpleFIN no
-  longer returns is removed at the next sync, with its transactions and
-  balances, after a safety copy in `~/BlitZave/backups/`. Nothing is removed
-  when SimpleFIN reports an error or returns no accounts. An account that holds
-  a goal stays; once it doesn't, **Remove account** on its page removes it. A
-  new account arrives with its history, and if the sync at startup fails,
-  BlitZave opens anyway.
+- **Reconnecting a bank no longer keeps BlitZave from opening, or costs you its
+  history.** Reconnecting a bank at SimpleFIN gives its accounts new ids, and the old
+  accounts clashed with the new ones and stopped BlitZave as it started. Now an
+  account with the same type and last four carries on under the new id: its name,
+  type, goals, categories and everything it had stay, and the days SimpleFIN sends
+  again are counted once. An account SimpleFIN stops returning stays, with its
+  transactions and balances, and Home says it hasn't updated; **Remove account** on
+  its page removes it, after a safety copy in `~/BlitZave/backups/`. An account that
+  holds a goal can't be removed until its goals move. A new account arrives with its
+  history, and if the sync at startup fails, BlitZave opens anyway.
 - **A split adds up to the cent.** Splitting $10.01 in half used to count $5.01
   in each category, $10.02 in all. Each part is now kept in whole cents and the
   parts always add up to the purchase: the bigger shares are rounded first and

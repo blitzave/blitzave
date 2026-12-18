@@ -19,8 +19,8 @@
 // Owned by the accounts agent.
 
 // Versioned import: a tab left open across an update still holds the old
-// api.js, which lacks the goal and export calls (LESSONS.md 13).
-import * as api from "../api.js?v=goals";
+// api.js, which lacks the goal, export and skipped-accounts calls (LESSONS.md 13).
+import * as api from "../api.js?v=skipped";
 import {
   accountLabel,
   accountName,
@@ -124,15 +124,39 @@ function closeAllPopovers() {
 // only evaluated once no matter how many times render() runs).
 document.addEventListener("click", closeAllPopovers);
 
+// Accounts the last sync left out, as { name, bank_name }. Empty if the call
+// fails: the line is a courtesy, and the page works without it.
+let skipped = [];
+
+async function leftOut() {
+  try {
+    return (await api.listSkippedAccounts()).skipped;
+  } catch {
+    return [];
+  }
+}
+
+// One calm line naming what BlitZave didn't bring in, or nothing at all.
+function skippedLine() {
+  if (!skipped.length) return null;
+  const line = document.createElement("p");
+  line.className = "accounts-left-out";
+  const names = skipped.map((a) => (a.bank_name ? `${a.name} at ${a.bank_name}` : a.name));
+  line.textContent =
+    `Left out: ${joinNames(names)}. BlitZave tracks checking, savings and credit card accounts.`;
+  return line;
+}
+
 export async function render(root) {
   renderLoading(root);
 
   let accounts;
   try {
     let goalsView;
-    [accounts, goalsView] = await Promise.all([
+    [accounts, goalsView, skipped] = await Promise.all([
       api.listAccounts(),
       api.listGoals().catch(() => null),
+      leftOut(),
     ]);
     goalsByAccount = new Map((goalsView ? goalsView.accounts : []).map((home) => [home.id, home.goals]));
     milestoneNames = new Map((goalsView ? goalsView.milestones : []).map((m) => [m.id, m.name]));
@@ -143,6 +167,8 @@ export async function render(root) {
 
   if (!accounts.length) {
     renderEmpty(root);
+    const line = skippedLine();
+    if (line) root.appendChild(line);
     return;
   }
 
@@ -223,6 +249,10 @@ function renderEmpty(root) {
 function renderAccounts(root, accounts) {
   openPopovers = [];
 
+  // New accounts whose job is still a guess lead the page, each with its
+  // question; answered, they join their own group.
+  const asked = accounts.filter((a) => a.job_guessed);
+  accounts = accounts.filter((a) => !a.job_guessed);
   const byJob = (job) => accounts.filter((a) => a.account_type === "asset" && a.asset_type === job);
   const unsorted = accounts.filter(
     (a) => a.account_type === "asset" && !ASSET_LABELS[a.asset_type]
@@ -242,17 +272,76 @@ function renderAccounts(root, accounts) {
 
   const groupsEl = root.querySelector("#accounts-groups");
   [
+    [NOT_SORTED, asked],
     ["Checking", byJob("checking")],
     ["Savings", byJob("savings")],
     ["Goal accounts", byJob("targeted")],
     ["Other accounts", unsorted],
     ["Cards", liabilities],
   ].forEach(([title, group]) => {
-    if (group.length) groupsEl.appendChild(renderGroup(root, title, group));
+    if (!group.length) return;
+    groupsEl.appendChild(renderGroup(root, title, group, title === NOT_SORTED));
   });
+
+  const line = skippedLine();
+  if (line) root.querySelector(".accounts-page").appendChild(line);
 }
 
-function renderGroup(root, title, accounts) {
+const NOT_SORTED = "Not sorted yet";
+
+// What BlitZave guessed, in the words the page already uses.
+function guessedJob(account) {
+  if (account.account_type === "liability") {
+    if (account.liability_type === "credit_card") return "a credit card";
+  }
+  return subtypeLabel(account).toLowerCase();
+}
+
+// The question under a card. "That's right" sends the job it already has,
+// which is all an answer is; "Change it" opens the card's own edit menu.
+function renderQuestion(root, account, card) {
+  const box = document.createElement("div");
+  box.className = "account-question";
+
+  const line = document.createElement("p");
+  line.className = "account-question-line";
+  line.textContent = `Looks like ${guessedJob(account)}. Is that right?`;
+
+  const yes = document.createElement("button");
+  yes.type = "button";
+  yes.className = "btn btn-ghost account-question-btn";
+  yes.textContent = "That's right";
+  yes.addEventListener("click", async () => {
+    yes.disabled = true;
+    try {
+      const body = { account_type: account.account_type };
+      if (account.account_type === "asset") body.asset_type = account.asset_type;
+      else body.liability_type = account.liability_type;
+      await api.patchAccount(account.id, body);
+      await render(root);
+    } catch (err) {
+      yes.disabled = false;
+      showToast((err && err.detail) || "Couldn't save that. Try again.", "danger");
+    }
+  });
+
+  const change = document.createElement("button");
+  change.type = "button";
+  change.className = "btn btn-quiet account-question-btn";
+  change.textContent = "Change it";
+  change.addEventListener("click", (e) => {
+    e.stopPropagation();
+    card.querySelector(".account-card-menu-btn").click();
+  });
+
+  const buttons = document.createElement("div");
+  buttons.className = "account-question-buttons";
+  buttons.append(yes, change);
+  box.append(line, buttons);
+  return box;
+}
+
+function renderGroup(root, title, accounts, asking = false) {
   const section = document.createElement("section");
   section.className = "accounts-group";
 
@@ -263,7 +352,17 @@ function renderGroup(root, title, accounts) {
 
   const grid = document.createElement("div");
   grid.className = "accounts-grid";
-  accounts.forEach((account) => grid.appendChild(renderCard(root, account)));
+  accounts.forEach((account) => {
+    const card = renderCard(root, account);
+    if (!asking) {
+      grid.appendChild(card);
+      return;
+    }
+    const cell = document.createElement("div");
+    cell.className = "account-asked";
+    cell.append(card, renderQuestion(root, account, card));
+    grid.appendChild(cell);
+  });
   section.appendChild(grid);
 
   return section;

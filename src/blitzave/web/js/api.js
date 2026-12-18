@@ -155,6 +155,11 @@ export function listAccounts() {
   return request("/api/accounts");
 }
 
+// { skipped: [{ name, bank_name }] }: accounts the last sync left out.
+export function listSkippedAccounts() {
+  return request("/api/accounts/skipped");
+}
+
 export function patchAccount(id, body) {
   return request(`/api/accounts/${encodeURIComponent(id)}`, {
     method: "PATCH",
