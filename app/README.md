@@ -21,6 +21,14 @@ BlitZave.app
 - `src/python.rs` starts Python inside the process with PEP 741's settings (isolated: no
   `PYTHONPATH`, no user folders, no `.pyc` written inside the app), imports `blitzave.host`
   once, and passes each request to `host.handle()`. If Python raises, the answer is a plain 500.
+- `src/screens.rs` and `src/screen.html`: when the engine can't start, every request is
+  answered (503, with its own strict CSP) by one of two calm screens built from the one
+  template. `python::start` says which: `StartError::NewerData` (the data was last opened by a
+  newer BlitZave, `host.NewerData`: a link to the newest release, nothing else) or
+  `StartError::Failed` (a details box with the app's version, macOS and arch, and the engine's
+  `errorlog.describe`: exception types and frames, never a message, a path or the data folder;
+  a Copy button and a link to a new GitHub issue). The one script on the page copies the
+  details.
 - `src/self_check.rs` is `--self-check` (below).
 - `python/build.py` makes `payload/`: the pinned interpreter, the engine and the exact
   packages in `uv.lock`, precompiled. It leaves out uvicorn and its extras, and fails if any
@@ -110,7 +118,16 @@ It prints one line, exits 0 if everything passed and 1 if not (or after 20 s of 
 stops the engine, and deletes the folder. WebKit's own files for the identifier stay in
 `~/Library` (below).
 
-`tests_app/check.py` runs this on the installed `.dmg` with more checks (no open port, no
+`--self-check=newer` and `--self-check=broken` check the two screens above. Each plants
+`blitzave.db` in the throwaway folder before the engine starts (a real database left at layout
+version 9999, made with the Mac's `sqlite3`; or a text file), loads the screen in the window,
+and prints `{"screen","untouched","private","version"}`: the headline (and, for newer, the
+releases link), the planted file unchanged with no `-wal`/`-shm` beside it, and no data folder
+path, `$HOME` or `$USER` anywhere in the page. The screen can't connect anywhere, so its report
+leaves by a navigation the shell answers with no content. They can't click Copy or the links;
+that stays for a person to try in the PR.
+
+`tests_app/check.py` runs all three on the installed `.dmg` with more checks (no open port, no
 loose files): see `tests_app/README.md`. CI runs it on every pull request.
 
 ## What the spike had that this drops

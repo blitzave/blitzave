@@ -68,6 +68,19 @@ def test_an_exception_is_its_type_and_frames_never_its_message(tmp_path):
     assert "1234" not in written.replace("test_errorlog.py", "")  # not a line number's digits
 
 
+def test_describe_has_the_type_and_a_frame_but_never_the_message():
+    def read():
+        raise OSError("/Users/someone/Documents/budget.db: paid $4,213.55")
+
+    try:
+        read()
+    except OSError as e:
+        described = errorlog.describe(e)
+    assert "OSError" in described
+    assert "test_errorlog.py:" in described and "in read" in described
+    assert "someone" not in described and "4,213" not in described
+
+
 def test_a_chained_exceptions_message_is_left_out_too(tmp_path):
     errorlog.start(tmp_path)
     try:
