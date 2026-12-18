@@ -790,6 +790,8 @@ def recurring() -> dict:
     for s in series:
         s["amount_display"] = format_cents(s["amount_cents"])
         s["every_display"] = every_words(s["every_days"])
+        for charge in s["charges"]:
+            charge["amount_display"] = format_cents(charge["amount_cents"])
         change = s["price_change"]
         if change is not None:
             change["from_display"] = format_cents(change["from_cents"])

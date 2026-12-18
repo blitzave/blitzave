@@ -74,6 +74,57 @@ def test_recurring_says_so_quietly_when_a_price_moved(page, watch, engine):
     watch.check()
 
 
+def streamly():
+    return next(s for s in ask("/api/recurring")["series"] if "streamly" in s["merchant"].lower())
+
+
+def streamly_row(page):
+    return page.locator(".recurring-row", has_text="Streamly")
+
+
+def test_a_recurring_row_opens_in_place_to_every_charge(page, watch, engine):
+    charges = streamly()["charges"]
+    open_recurring(page)
+    button = streamly_row(page).locator("button.recurring-line")
+    list_ = streamly_row(page).locator(".recurring-charges")
+    expect(button).to_have_attribute("aria-expanded", "false")
+    expect(list_).to_be_hidden()
+    button.click()
+    expect(button).to_have_attribute("aria-expanded", "true")
+    items = list_.locator(".recurring-charge")
+    expect(items).to_have_count(len(charges))
+    # Newest first, so the new price leads and the old one follows.
+    expect(items.first.locator(".recurring-charge-amount")).to_have_text("$17.99")
+    expect(items.last.locator(".recurring-charge-amount")).to_have_text("$15.49")
+    assert charges[0]["amount_display"] == "$17.99"
+    assert any(c["amount_display"] == "$15.49" for c in charges)
+    dates = [d.strip() for d in items.locator(".recurring-charge-date").all_inner_texts()]
+    assert len(set(dates)) == len(dates)
+    assert dates[0] == page.evaluate(
+        "iso => { const [y, m, d] = iso.split('-').map(Number);"
+        " return new Date(y, m - 1, d).toLocaleDateString(undefined,"
+        " { month: 'short', day: 'numeric', year: 'numeric' }); }",
+        charges[0]["purchased_on"],
+    )
+    # Each row opens by itself.
+    other = page.locator(".recurring-row").filter(has_not_text="Streamly").first
+    expect(other.locator("button.recurring-line")).to_have_attribute("aria-expanded", "false")
+    button.click()
+    expect(button).to_have_attribute("aria-expanded", "false")
+    expect(list_).to_be_hidden()
+    watch.check()
+
+
+def test_a_recurring_row_opens_from_the_keyboard(page, watch, engine):
+    open_recurring(page)
+    button = streamly_row(page).locator("button.recurring-line")
+    button.focus()
+    page.keyboard.press("Enter")
+    expect(button).to_have_attribute("aria-expanded", "true")
+    expect(streamly_row(page).locator(".recurring-charge")).to_have_count(len(streamly()["charges"]))
+    watch.check()
+
+
 def test_recurring_with_nothing_repeating_says_so(page, watch, engine, new_engine, tmp_path_factory):
     from blitzave import host
     from blitzave.store import db
@@ -102,6 +153,18 @@ def test_recurring_with_nothing_repeating_says_so(page, watch, engine, new_engin
 def test_recurring_fits_a_phone(page, watch, engine):
     open_recurring(page)
     expect(page.locator(".recurring-lede")).to_be_visible()
+    wide = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+    assert not wide
+    watch.check()
+
+
+@pytest.mark.parametrize(
+    "browser_context_args", [{"viewport": {"width": 390, "height": 844}}], indirect=True
+)
+def test_an_open_recurring_row_fits_a_phone(page, watch, engine):
+    open_recurring(page)
+    streamly_row(page).locator("button.recurring-line").click()
+    expect(streamly_row(page).locator(".recurring-charges")).to_be_visible()
     wide = page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
     assert not wide
     watch.check()

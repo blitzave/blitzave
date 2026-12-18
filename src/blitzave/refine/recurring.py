@@ -82,7 +82,8 @@ def _price_change(amounts: list[int]) -> tuple | None:
 
 
 def _series_of(group: list[dict], today: date) -> dict | None:
-    """One merchant's charges (oldest first) as a series, or None."""
+    """One merchant's charges (oldest first) as a series, or None. The series
+    lists them again as `charges`, newest first."""
     if len(group) < MIN_CHARGES:
         return None
     dates = [date.fromisoformat(r["purchased_on"]) for r in group]
@@ -111,14 +112,23 @@ def _series_of(group: list[dict], today: date) -> dict | None:
         "last_on": dates[-1].isoformat(),
         # Active until the next charge is later than the usual gap plus its slack.
         "active": today <= dates[-1] + timedelta(days=every_days + _gap_slack(every_days)),
-        "transaction_ids": [r["external_id"] for r in group],
+        # Every charge in the series, newest first, as positive cents.
+        "charges": [
+            {
+                "id": r["external_id"],
+                "purchased_on": r["purchased_on"],
+                "amount_cents": -r["amount_cents"],
+            }
+            for r in reversed(group)
+        ],
     }
 
 
 def find_series(rows: list[dict], today: date) -> list[dict]:
     """Every series among the debits. rows: purchased_on (ISO date),
     amount_cents (negative), description, external_id, optionally
-    merchant_name. Active first, then the largest amount first."""
+    merchant_name. Active first, then the largest amount first. Each series
+    carries its `charges` (id, purchased_on, amount_cents), newest first."""
     groups: dict[str, list[dict]] = {}
     for row in rows:
         key = match_key(row["description"])

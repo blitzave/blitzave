@@ -22,6 +22,7 @@
 }
 
 .recurring-row {
+  --recurring-chevron: 16px;
   padding: var(--space-4) 0;
 }
 
@@ -29,11 +30,67 @@
   border-top: 1px solid var(--line-faint);
 }
 
+/* The top line is a button: it opens the charges under it. */
 .recurring-line {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
   gap: var(--space-4);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The last figure sits against the chevron, at the right edge. */
+.recurring-line > :nth-last-child(2) {
+  margin-left: auto;
+}
+
+.recurring-chevron {
+  flex: none;
+  align-self: center;
+  width: var(--recurring-chevron);
+  height: var(--recurring-chevron);
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--t-base) var(--ease-out), stroke var(--t-fast) var(--ease-out);
+}
+
+.recurring-line:hover .recurring-chevron {
+  stroke: var(--text-primary);
+}
+
+.recurring-line[aria-expanded="true"] .recurring-chevron {
+  transform: rotate(180deg);
+}
+
+/* Every charge, newest first. Amounts end where the row's amount ends: the
+   chevron's width and the gap before it come off the right. */
+.recurring-charges {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0 calc(var(--recurring-chevron) + var(--space-4)) 0 0;
+}
+
+.recurring-charge {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.recurring-charge-amount {
+  font-variant-numeric: var(--numeric);
+  white-space: nowrap;
 }
 
 .recurring-who {

@@ -87,6 +87,19 @@ def test_a_row_with_no_words_in_its_description_is_skipped():
     assert find_series(_charges("#1234 5678", "2026-09-01", 30, [999] * 4), TODAY) == []
 
 
+# --- the charges of a series ---------------------------------------------------
+
+
+def test_charges_are_newest_first_with_positive_cents_and_their_ids():
+    rows = _charges("Streamly", "2026-08-01", 30, [999] * 4, prefix="S")
+    assert _one(rows)["charges"] == [
+        {"id": "S-3", "purchased_on": "2026-10-30", "amount_cents": 999},
+        {"id": "S-2", "purchased_on": "2026-09-30", "amount_cents": 999},
+        {"id": "S-1", "purchased_on": "2026-08-31", "amount_cents": 999},
+        {"id": "S-0", "purchased_on": "2026-08-01", "amount_cents": 999},
+    ]
+
+
 # --- price changes ------------------------------------------------------------
 
 
@@ -95,6 +108,11 @@ def test_a_price_rise_keeps_the_series_and_says_when():
     series = _one(rows)
     assert series["amount_cents"] == 1799
     assert series["price_change"] == {"from_cents": 1549, "to_cents": 1799, "on": "2026-09-13"}
+
+
+def test_a_price_change_series_lists_both_prices_in_its_charges():
+    rows = _charges("Netflix", "2026-06-15", 30, [1549, 1549, 1549, 1799])
+    assert [c["amount_cents"] for c in _one(rows)["charges"]] == [1799, 1549, 1549, 1549]
 
 
 def test_no_change_means_no_price_change():
@@ -226,6 +244,8 @@ def test_the_api_lists_series_with_display_strings(client):
         "Netflix", "every month", "$17.99")
     assert series["price_change"]["from_display"] == "$15.49"
     assert series["price_change"]["to_display"] == "$17.99"
+    assert [c["amount_display"] for c in series["charges"]] == [
+        "$17.99", "$15.49", "$15.49", "$15.49"]
     # A monthly bill counts once a month.
     assert (body["monthly_cents"], body["monthly_display"]) == (1799, "$17.99")
     assert body["history_from"] == (date.today() - timedelta(days=100)).isoformat()
