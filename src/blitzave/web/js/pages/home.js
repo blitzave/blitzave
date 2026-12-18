@@ -131,7 +131,12 @@ function card(title, linkText, href, body) {
     </section>`;
 }
 
-function budgetsCard(summary) {
+// A row is one link, so the whole line is a tap and reads name, then figures.
+function rowLink(href, className, inner) {
+  return `<li><a class="home-row ${className}" href="${href}">${inner}</a></li>`;
+}
+
+function budgetsCard(summary, month) {
   const rows = (summary?.categories || [])
     .filter((c) => c.kind === "expense" && c.budget_cents > 0)
     .sort((a, b) => b.spent_cents - a.spent_cents)
@@ -139,12 +144,14 @@ function budgetsCard(summary) {
   if (!rows.length) return "";
   const list = rows
     .map(
-      (c) => `
-      <li class="home-row">
-        <span class="home-name">${escapeHtml(c.name)}</span>
+      (c) =>
+        rowLink(
+          `#/transactions?category=${encodeURIComponent(c.id)}&month=${month}`,
+          "",
+          `<span class="home-name">${escapeHtml(c.name)}</span>
         ${amounts(c.spent_display, c.budget_display)}
-        ${bar(c.budget_used_percent, { marker: c.month_elapsed_percent })}
-      </li>`,
+        ${bar(c.budget_used_percent, { marker: c.month_elapsed_percent })}`,
+        ),
     )
     .join("");
   return card("This month's budgets", "All", "#/categories", `<ul class="home-list">${list}</ul>`);
@@ -160,12 +167,14 @@ function goalsCard(goals) {
   if (!rows.length) return "";
   const list = rows
     .map(
-      (g) => `
-      <li class="home-row">
-        <span class="home-name">${escapeHtml(g.name)}</span>
+      (g) =>
+        rowLink(
+          "#/savings",
+          "",
+          `<span class="home-name">${escapeHtml(g.name)}</span>
         ${amounts(g.saved_display, g.budget_display)}
-        ${bar(g.saved_percent, { goal: true })}
-      </li>`,
+        ${bar(g.saved_percent, { goal: true })}`,
+        ),
     )
     .join("");
   return card("Goals", "All", "#/savings", `<ul class="home-list">${list}</ul>`);
@@ -179,12 +188,14 @@ function comingCard(recurring, today) {
   if (!rows.length) return "";
   const list = rows
     .map(
-      (s) => `
-      <li class="home-row home-row--charge">
-        <time class="home-date" datetime="${s.next_on}">${shortDate(s.next_on)}</time>
+      (s) =>
+        rowLink(
+          "#/recurring",
+          "home-row--charge",
+          `<time class="home-date" datetime="${s.next_on}">${shortDate(s.next_on)}</time>
         <span class="home-name">${escapeHtml(s.merchant)}</span>
-        ${amounts(s.amount_display)}
-      </li>`,
+        ${amounts(s.amount_display)}`,
+        ),
     )
     .join("");
   const note = recurring.monthly_display
@@ -203,7 +214,7 @@ async function board(home) {
   ]);
   const value = (r) => (r.status === "fulfilled" ? r.value : null);
   const cards = [
-    budgetsCard(value(summary)),
+    budgetsCard(value(summary), home.date.slice(0, 7)),
     goalsCard(value(goals)),
     comingCard(value(recurring), home.date),
   ].filter(Boolean);
@@ -234,8 +245,6 @@ export async function render(root) {
     return;
   }
 
-  const boardHtml = await board(home);
-
   root.innerHTML = `
     <section class="home-page" aria-labelledby="home-today">
       <div class="home-banner">
@@ -256,10 +265,17 @@ export async function render(root) {
         </div>
       </div>
       ${tiles(home)}
-      ${boardHtml}
+      <div class="home-board-slot"></div>
       <button class="btn btn-ghost home-goose" type="button">${ICON_GOOSE}<span>Ask Goose about your money</span></button>
       <p class="home-footnote">Everything here stays on this device.</p>
     </section>
   `;
+  // The board fills in when its three fetches settle; the page above doesn't
+  // wait. If the page was drawn again or left meanwhile, the slot is gone and
+  // the result is dropped.
+  const slot = root.querySelector(".home-board-slot");
+  board(home).then((html) => {
+    if (html && slot.isConnected) slot.innerHTML = html;
+  });
   root.querySelector(".home-goose").addEventListener("click", () => openGooseDrawer());
 }

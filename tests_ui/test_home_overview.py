@@ -78,7 +78,7 @@ def test_the_budgets_card_lists_five_most_spent_first(page, watch, engine):
     assert len(budgeted) > 5, "the Demo should have more budgets than the card shows"
     expected = sorted(budgeted, key=lambda c: -c["spent_cents"])[:5]
     open_home(page)
-    rows = card(page, "This month's budgets").locator("li.home-row")
+    rows = card(page, "This month's budgets").locator("a.home-row")
     expect(rows).to_have_count(5)
     for i, c in enumerate(expected):
         row = rows.nth(i)
@@ -104,7 +104,7 @@ def test_the_goals_card_leaves_out_done_goals_and_milestone_parts(page, watch, e
     milestones = [m for m in goals["milestones"] if m["state"] != "done"]
     names = [g["name"] for g in single + milestones][:5]
     open_home(page)
-    rows = card(page, "Goals").locator("li.home-row")
+    rows = card(page, "Goals").locator("a.home-row")
     expect(rows).to_have_count(len(names))
     for i, name in enumerate(names):
         expect(rows.nth(i).locator(".home-name")).to_have_text(name)
@@ -121,7 +121,7 @@ def test_coming_up_is_in_date_order_and_none_is_past(page, watch, engine):
     assert len(upcoming) >= 2
     open_home(page)
     section = card(page, "Coming up")
-    rows = section.locator("li.home-row")
+    rows = section.locator("a.home-row")
     expect(rows).to_have_count(len(upcoming))
     dates = []
     for i, s in enumerate(upcoming):
@@ -174,4 +174,57 @@ def test_a_charge_already_past_is_not_coming_up(page, watch, engine):
     )
     assert dates and all(d >= home["date"] for d in dates)
     assert "2020-01-01" not in dates
+    watch.check()
+
+
+def test_each_row_is_a_link_to_its_page(page, watch, engine):
+    summary_cat = next(
+        c for c in ask("/api/categories/summary?start=2026-12-01&end=2026-12-31")["categories"]
+        if c["kind"] == "expense" and c["budget_cents"]
+    )
+    home = ask("/api/home")
+    month = home["date"][:7]
+    open_home(page)
+    budget_row = card(page, "This month's budgets").locator("a.home-row").first
+    assert budget_row.get_attribute("href").startswith("#/transactions?category=")
+    assert f"month={month}" in budget_row.get_attribute("href")
+    for title, href in [("Goals", "#/savings"), ("Coming up", "#/recurring")]:
+        for row in card(page, title).locator("a.home-row").all():
+            assert row.get_attribute("href") == href
+    assert summary_cat["id"] is not None
+
+    budget_row.click()
+    expect(page.locator("h1.txns-page-title")).to_be_visible()
+    assert page.evaluate("location.hash").startswith("#/transactions?category=")
+    page.go_back()
+    open_home(page)
+    card(page, "Goals").locator("a.home-row").first.click()
+    assert page.evaluate("location.hash") == "#/savings"
+    page.go_back()
+    open_home(page)
+    card(page, "Coming up").locator("a.home-row").first.click()
+    assert page.evaluate("location.hash") == "#/recurring"
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_the_ring_and_tiles_do_not_wait_for_the_board(page, watch, engine):
+    import json
+
+    answer = ask("/api/recurring")
+    held = []
+    # Hold /api/recurring until the test lets it go (sleeping in the handler
+    # would freeze the page along with it).
+    page.route("**/api/recurring", lambda route: held.append(route))
+    page.goto("/#/home")
+    expect(page.locator("h1.home-headline")).to_be_visible()
+    expect(page.locator("a.home-tile")).to_have_count(4)
+    expect(page.locator("a.home-tile").first).to_be_visible()
+    expect(page.locator("section.home-card")).to_have_count(0)
+    page.wait_for_timeout(300)
+    assert held, "the board should be waiting on /api/recurring"
+    held[0].fulfill(status=200, content_type="application/json", body=json.dumps(answer))
+    expect(card(page, "Coming up")).to_be_visible()
+    expect(card(page, "Goals")).to_be_visible()
+    page.wait_for_load_state("networkidle")
     watch.check()
