@@ -1311,22 +1311,9 @@ def list_transactions(
     offset: int = Query(default=0, ge=0),
     kind: Literal["transaction", "transfer", "refund", "credit"] | None = None,
     group_pairs: bool = False,
-    merchant: str | None = None,
 ) -> dict:
-    """merchant is a match_key (the Recurring page's `key`): only rows whose
-    description gives exactly that key, the same grouping that page used (equal,
-    not the fuzzy is_match). It's everything from that merchant that isn't part
-    of a pair: pending rows and unpaired credits too; transfer, refund and
-    credit legs that are paired are left out, as unpaired_descriptions does."""
     conn = db.connect()
     try:
-        ids = None
-        if merchant is not None:
-            ids = [
-                r["id"]
-                for r in transactions.unpaired_descriptions(conn)
-                if match_key(r["description"]) == merchant
-            ]
         total, rows = transactions.list_transactions(
             conn,
             account_external_ids=[account_id] if account_id else [],
@@ -1341,7 +1328,6 @@ def list_transactions(
             offset=offset,
             kind=kind,
             group_pairs=group_pairs,
-            ids=ids,
         )
     finally:
         conn.close()

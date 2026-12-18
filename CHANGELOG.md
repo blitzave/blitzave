@@ -12,8 +12,7 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   subscription, a coffee plan or a weekly delivery, with how often and how much. It's
   anything from the same merchant at an even rhythm and a steady amount, so weekly
   groceries don't count. If the price moved, a quiet line says so. Charges that stopped
-  sit below. Tap a charge to see each time it came. There's no badge and no nudge: it's
-  there when you look.
+  sit below. There's no badge and no nudge: it's there when you look.
 - **Pending transactions show up,** marked **Pending** in Transactions. Give one a
   category and tags right away: they stay with it when it posts. Until then it isn't in
   any total, because the amount can still change. If the bank drops it, like a canceled

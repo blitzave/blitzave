@@ -22,23 +22,7 @@
 }
 
 .recurring-row {
-  padding: 0;
-}
-
-/* The whole row is one link. Its padding reaches the card's edge so the hover
-   fills the row; the global :focus-visible rule draws the ring. */
-.recurring-link {
-  display: block;
-  margin: 0 calc(-1 * var(--space-5));
-  padding: var(--space-4) var(--space-5);
-  color: inherit;
-  text-decoration: none;
-  transition: background var(--t-fast) var(--ease-out);
-}
-
-.recurring-link:hover,
-.recurring-link:focus-visible {
-  background: var(--bg-well);
+  padding: var(--space-4) 0;
 }
 
 .recurring-row + .recurring-row {

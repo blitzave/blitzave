@@ -141,7 +141,6 @@ def list_transactions(
     offset: int = 0,
     kind: str | None = None,
     group_pairs: bool = False,
-    ids: Sequence[int] | None = None,
 ) -> tuple[int, list[dict]]:
     """Reads transactions, not the activity view, so each account shows its
     real debits and credits — a card payment still appears in checking.
@@ -156,20 +155,10 @@ def list_transactions(
     kind narrows to one sort of row: "transaction" (not in any pair), or
     "transfer" / "refund" / "credit" (a leg of that kind of pair).
 
-    ids narrows to those internal row ids. The route uses it for "everything
-    from one merchant": the merchant key is computed in Python (like rule
-    matching, see unpaired_descriptions), so the route works out the ids and
-    hands them here. None means no filter; an empty list means nothing matches.
-
     With group_pairs, each pair comes back as one "pair" item (see
     _list_grouped)."""
-    if ids is not None and not ids:
-        return 0, []  # no ids can match; skip an empty IN ()
     where = []
     params: list = []
-    if ids is not None:
-        where.append(f"a.id IN ({_marks(ids)})")
-        params.extend(ids)
     if account_external_ids:
         where.append(f"acc.external_id IN ({_marks(account_external_ids)})")
         params.extend(account_external_ids)

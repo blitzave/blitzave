@@ -579,14 +579,14 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | PATCH | `/categories/{id}` | Edits name, kind, plan, goal home, `completed_on`, `is_milestone`, or `milestone_id` (a critical goal joins a milestone; null leaves it). Completing a milestone completes its goals. |
 | DELETE | `/categories/{id}` | Deletes it. 409 while transactions use it, or while goals belong to a milestone. |
 | GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), and three figures (spent so far, set aside this month, goals underway), plus `sync_note`: the one line about banks that didn't update, or SimpleFIN's note when it named no bank, or null. Read-only. |
-| GET | `/recurring` | The series found among debits in `activity` (merchant, `every_days`, `every_display`, amount, any one `price_change`, first and last charge, `active`, transaction ids, and `key`, the merchant's match key), the monthly cost of the active ones, and `history_from`, the date the data starts. Computed on every request; no table. |
+| GET | `/recurring` | The series found among debits in `activity` (merchant, `every_days`, `every_display`, amount, any one `price_change`, first and last charge, `active`, transaction ids), the monthly cost of the active ones, and `history_from`, the date the data starts. Computed on every request; no table. |
 | GET | `/goals` | Goal accounts with their goals filled in line (each with a `pace_line`), the total, open `milestones` with their accounts, completed goals and milestones, and any "was that the goal?" questions. |
 | PUT | `/accounts/{id}/goal-order` | Reorders an account's goals; returns the new split. |
 | POST | `/goals/questions/{transaction_id}` | Answers a question: `bought` completes the goal on the day the money left; `other` only records it. Never asked again. |
 | GET | `/export` | Every table as one JSON file (a download). No credential, no connection hash. |
 | POST | `/import` | Loads an export into a fresh install, all or nothing. 409 if the install has data; 422 for another schema version or a row the database refuses. |
 | GET / POST / DELETE | `/tags`, `/tags/{id}` | Tags. |
-| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, merchant (a match key, exactly; every unpaired row from it, across months), sort, paging, pair grouping. Each row's `splits` (category, cents, percent). |
+| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. Each row's `splits` (category, cents, percent). |
 | PATCH | `/transactions/{id}` | Sets split categories as shares (`categories`), stored as cents; sets tags; `apply_to_all` saves a rule. |
 | GET | `/transactions/{id}/transfer-candidates` | Exactly opposite legs that could pair with it. |
 | GET | `/transfers` | Matched pairs; `?kind=transfer\|refund\|credit`. |
