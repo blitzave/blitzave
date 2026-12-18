@@ -161,3 +161,20 @@ def pick(
         "spending": spending,
         "synced": synced,
     }
+
+
+def balances(accounts: list[dict]) -> dict:
+    """Where the money stands, for the overview under Home's one answer:
+    what's in checking and savings, and what's owed on cards. Goal accounts
+    (asset_type "targeted") stay out of the cash: Savings counts them. An
+    account with no balance yet adds nothing. A figure is None when there is
+    no account of its kind, so Home leaves it out instead of showing $0.00.
+
+    accounts: store.accounts.list_accounts rows. A card's balance is negative
+    when you owe (SCHEMA.md), so owed is the sum turned positive."""
+    cash = [a for a in accounts if a["account_type"] == "asset" and a["asset_type"] != "targeted"]
+    cards = [a for a in accounts if a["account_type"] == "liability"]
+    return {
+        "cash_cents": sum(a["balance_cents"] or 0 for a in cash) if cash else None,
+        "owed_cents": -sum(a["balance_cents"] or 0 for a in cards) if cards else None,
+    }

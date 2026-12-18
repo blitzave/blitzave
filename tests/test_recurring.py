@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from blitzave.__main__ import URL
 from blitzave.api.app import create_app
-from blitzave.refine.recurring import find_series, monthly_cents
+from blitzave.refine.recurring import find_series, monthly_cents, next_on
 from blitzave.sources.base import AccountRow, TxRow
 from blitzave.store import db, ingest, users
 
@@ -159,6 +159,32 @@ def test_a_short_gap_gets_the_two_day_slack():
     assert _one(rows, date(2026, 12, 14))["active"] is False
 
 
+def test_a_monthly_bill_is_next_due_on_the_same_day_next_month():
+    assert next_on(date(2026, 12, 3), 31) == date(2027, 1, 3)
+    assert next_on(date(2026, 11, 3), 28) == date(2026, 12, 3)
+
+
+def test_the_31st_becomes_a_shorter_months_last_day():
+    assert next_on(date(2027, 1, 31), 31) == date(2027, 2, 28)
+    assert next_on(date(2028, 1, 31), 30) == date(2028, 2, 29)
+
+
+def test_any_other_rhythm_is_next_due_its_usual_gap_later():
+    assert next_on(date(2026, 12, 4), 7) == date(2026, 12, 11)
+    assert next_on(date(2026, 12, 1), 23) == date(2026, 12, 24)
+
+
+def test_an_active_series_says_when_its_next_charge_is_due():
+    rows = _charges("Meal Plan", "2026-11-27", 7, [3500] * 3)  # last: 2026-12-11
+    assert _one(rows)["next_on"] == "2026-12-18"
+
+
+def test_a_late_charge_keeps_its_due_date_and_a_lapsed_series_has_none():
+    rows = _charges("Meal Plan", "2026-11-20", 7, [3500] * 3)  # last: 2026-12-04, due 12-11
+    assert _one(rows, date(2026, 12, 13))["next_on"] == "2026-12-11"
+    assert _one(rows, date(2026, 12, 14))["next_on"] is None
+
+
 def test_active_comes_first_then_the_larger_amount():
     lapsed = _charges("Old Gym", "2026-01-01", 30, [9900] * 3)
     small = _charges("Small", "2026-10-20", 30, [500] * 3)
@@ -249,6 +275,9 @@ def test_the_api_lists_series_with_display_strings(client):
     # A monthly bill counts once a month.
     assert (body["monthly_cents"], body["monthly_display"]) == (1799, "$17.99")
     assert body["history_from"] == (date.today() - timedelta(days=100)).isoformat()
+    # Netflix's last charge was 10 days ago, so its next is due in about 20.
+    last = date.today() - timedelta(days=10)
+    assert series["next_on"] == next_on(last, series["every_days"]).isoformat()
 
 
 def test_an_empty_ledger_has_no_series_and_no_history(client):
