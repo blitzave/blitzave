@@ -6,6 +6,8 @@ import pytest
 from conftest import ask
 from playwright.sync_api import expect
 
+from blitzave.store import db, users
+
 LOOKS = {
     "laptop-light": {"viewport": {"width": 1280, "height": 800}, "color_scheme": "light"},
     "laptop-dark": {"viewport": {"width": 1280, "height": 800}, "color_scheme": "dark"},
@@ -39,4 +41,34 @@ def test_the_page_draws(page, watch, engine, route):
     page.goto("/#" + path)
     expect(page.locator(PAGES[route]).first).to_be_visible()
     page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_accounts_names_what_was_left_out(page, watch, engine):
+    """Demo never skips an account, so one is planted the way a sync leaves it."""
+    conn = db.connect()
+    try:
+        users.update_meta(
+            conn,
+            users.get_or_create_user(conn),
+            {"skipped_accounts": [
+                {"name": "Roth IRA", "bank_name": "Fidelity"},
+                {"name": "Mortgage", "bank_name": "Chase"},
+            ]},
+        )
+    finally:
+        conn.close()
+    page.goto("/#/accounts")
+    line = page.locator(".accounts-left-out")
+    expect(line).to_have_text(
+        "Left out: Roth IRA at Fidelity and Mortgage at Chase. "
+        "BlitZave tracks checking, savings and credit card accounts."
+    )
+    watch.check()
+
+
+def test_accounts_says_nothing_when_nothing_was_left_out(page, watch, engine):
+    page.goto("/#/accounts")
+    expect(page.locator("h2.accounts-group-title").first).to_be_visible()
+    expect(page.locator(".accounts-left-out")).to_have_count(0)
     watch.check()

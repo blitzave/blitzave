@@ -430,6 +430,9 @@ def _sync() -> dict:
         if returned:  # an empty answer is a glitch, not every account leaving
             untracked = sorted(ingest.simplefin_accounts(conn).keys() - returned)
             users.update_meta(conn, user_id, {UNTRACKED_ACCOUNTS: untracked or None})
+        if returned or usual.skipped:  # an answer of only an IRA still names it
+            left_out = [{"name": a.name, "bank_name": a.bank_name} for a in usual.skipped]
+            users.update_meta(conn, user_id, {SKIPPED_ACCOUNTS: left_out or None})
         ingest.set_watermark(conn, SYNC_JOB, today.isoformat())
         return {**result, "accounts_removed": removed, "since": since.isoformat()}
     finally:
@@ -439,6 +442,16 @@ def _sync() -> dict:
 # users.meta key: stored accounts SimpleFIN left out of the last sync's answer
 # (kept there by a sync that reported errors, or because they hold goals).
 UNTRACKED_ACCOUNTS = "untracked_accounts"
+
+
+# users.meta key: the accounts the last sync's answer held that BlitZave doesn't
+# track (names only), so the Accounts page can say they were left out.
+SKIPPED_ACCOUNTS = "skipped_accounts"
+
+
+def skipped_accounts(conn) -> list[dict]:
+    user_id = users.get_or_create_user(conn)
+    return users.get_meta(conn, user_id).get(SKIPPED_ACCOUNTS, [])
 
 
 def untracked_accounts(conn) -> set[str]:

@@ -19,8 +19,8 @@
 // Owned by the accounts agent.
 
 // Versioned import: a tab left open across an update still holds the old
-// api.js, which lacks the goal and export calls (LESSONS.md 13).
-import * as api from "../api.js?v=goals";
+// api.js, which lacks the goal, export and skipped-accounts calls (LESSONS.md 13).
+import * as api from "../api.js?v=skipped";
 import {
   accountLabel,
   accountName,
@@ -124,15 +124,39 @@ function closeAllPopovers() {
 // only evaluated once no matter how many times render() runs).
 document.addEventListener("click", closeAllPopovers);
 
+// Accounts the last sync left out, as { name, bank_name }. Empty if the call
+// fails: the line is a courtesy, and the page works without it.
+let skipped = [];
+
+async function leftOut() {
+  try {
+    return (await api.listSkippedAccounts()).skipped;
+  } catch {
+    return [];
+  }
+}
+
+// One calm line naming what BlitZave didn't bring in, or nothing at all.
+function skippedLine() {
+  if (!skipped.length) return null;
+  const line = document.createElement("p");
+  line.className = "accounts-left-out";
+  const names = skipped.map((a) => (a.bank_name ? `${a.name} at ${a.bank_name}` : a.name));
+  line.textContent =
+    `Left out: ${joinNames(names)}. BlitZave tracks checking, savings and credit card accounts.`;
+  return line;
+}
+
 export async function render(root) {
   renderLoading(root);
 
   let accounts;
   try {
     let goalsView;
-    [accounts, goalsView] = await Promise.all([
+    [accounts, goalsView, skipped] = await Promise.all([
       api.listAccounts(),
       api.listGoals().catch(() => null),
+      leftOut(),
     ]);
     goalsByAccount = new Map((goalsView ? goalsView.accounts : []).map((home) => [home.id, home.goals]));
     milestoneNames = new Map((goalsView ? goalsView.milestones : []).map((m) => [m.id, m.name]));
@@ -143,6 +167,8 @@ export async function render(root) {
 
   if (!accounts.length) {
     renderEmpty(root);
+    const line = skippedLine();
+    if (line) root.appendChild(line);
     return;
   }
 
@@ -250,6 +276,9 @@ function renderAccounts(root, accounts) {
   ].forEach(([title, group]) => {
     if (group.length) groupsEl.appendChild(renderGroup(root, title, group));
   });
+
+  const line = skippedLine();
+  if (line) root.querySelector(".accounts-page").appendChild(line);
 }
 
 function renderGroup(root, title, accounts) {

@@ -8,6 +8,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **Accounts names what it left out.** BlitZave tracks checking, savings and credit card
+  accounts, so a Roth IRA or a mortgage isn't brought in; the Accounts page now says which
+  ones. Names are matched as whole words, so "Admiral Checking" and "Miranda's Savings"
+  no longer go missing. A credit union's Share Draft starts as checking, and Money Market
+  and Share accounts as savings. It's a guess: change it in the account's menu.
 - **Pending transactions show up,** marked **Pending** in Transactions. Give one a
   category and tags right away: they stay with it when it posts. Until then it isn't in
   any total, because the amount can still change. If the bank drops it, like a canceled

@@ -179,3 +179,35 @@ def test_more_hidden_characters_and_bare_www_links_are_taken_out():
         "a b c d e f",
         "Visit (link removed) now",
     ]
+
+
+def test_skipped_accounts_are_named_with_their_bank_and_bring_in_nothing():
+    payload = {
+        "accounts": [
+            {
+                "id": "ACT-roth",
+                "name": "Roth IRA",
+                "org": {"name": "Fidelity"},
+                "balance": "100.00",
+                "balance-date": 1766000000,
+                "transactions": [
+                    {"id": "T1", "posted": 1766000000, "amount": "-5.00", "description": "Fee"}
+                ],
+            },
+            {"id": "ACT-mortgage", "name": "Mortgage", "currency": "USD"},
+            {"id": "ACT-ok", "name": "Admiral Checking", "org": {"name": "Admiral CU"}},
+        ]
+    }
+    fetched = simplefin.parse_fetched(payload)
+
+    assert [(s.name, s.bank_name) for s in fetched.skipped] == [
+        ("Roth IRA", "Fidelity"),
+        ("Mortgage", None),  # no bank: the line names it alone
+    ]
+    assert [a.external_id for a in fetched.accounts] == ["ACT-ok"]
+    assert fetched.transactions == [] and fetched.balances == []
+
+
+def test_the_fixtures_401k_is_the_one_skipped_account():
+    fetched = simplefin.parse_fetched(FIXTURE)
+    assert [(s.name, s.bank_name) for s in fetched.skipped] == [("401k Rollover IRA", "Fidelity")]

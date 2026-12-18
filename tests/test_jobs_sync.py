@@ -9,7 +9,7 @@ import pytest
 from blitzave import jobs
 from blitzave.sources import simplefin
 from blitzave.sources.base import AccountRow, Fetched, TxRow
-from blitzave.store import accounts, categories, db, transfers
+from blitzave.store import accounts, categories, db, transfers, users
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "simplefin_accounts.json").read_text()
@@ -528,3 +528,65 @@ def test_removing_an_untracked_account_that_holds_a_goal_is_refused(monkeypatch)
 def test_removing_an_unknown_account_is_not_found():
     with pytest.raises(accounts.AccountNotFoundError):
         jobs.remove_account("ACT-nope")
+
+
+# --- Accounts left out are named (TODOS.md P1.13) ---
+
+
+def _answer(monkeypatch, payload):
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(200, json=payload))
+
+
+def _stored_skipped():
+    conn = db.connect()
+    try:
+        return jobs.skipped_accounts(conn)
+    finally:
+        conn.close()
+
+
+def test_sync_keeps_the_skipped_list_and_each_sync_replaces_it(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _answer(monkeypatch, FIXTURE)
+    jobs.sync()
+    assert _stored_skipped() == [{"name": "401k Rollover IRA", "bank_name": "Fidelity"}]
+
+    other = json.loads(json.dumps(FIXTURE))
+    for account in other["accounts"]:
+        if account["id"] == "ACT-fidelity-401k":
+            account["name"] = "Home Mortgage"
+    _answer(monkeypatch, other)
+    jobs.sync()
+    assert _stored_skipped() == [{"name": "Home Mortgage", "bank_name": "Fidelity"}]
+
+    kept = [a for a in FIXTURE["accounts"] if a["id"] != "ACT-fidelity-401k"]
+    without = {**FIXTURE, "accounts": kept}
+    _answer(monkeypatch, without)
+    jobs.sync()
+    assert _stored_skipped() == []
+    conn = db.connect()
+    try:
+        meta = users.get_meta(conn, users.get_or_create_user(conn))
+    finally:
+        conn.close()
+    assert "skipped_accounts" not in meta
+
+
+def test_an_answer_of_only_skipped_accounts_still_names_them(monkeypatch):
+    # Someone whose only connected account is an IRA sees it named, not nothing.
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    only = [a for a in FIXTURE["accounts"] if a["id"] == "ACT-fidelity-401k"]
+    _answer(monkeypatch, {**FIXTURE, "accounts": only})
+    jobs.sync()
+    assert _stored_skipped() == [{"name": "401k Rollover IRA", "bank_name": "Fidelity"}]
+
+
+def test_an_empty_answer_leaves_the_skipped_list_alone(monkeypatch):
+    simplefin.store_access_url("https://u:p@bridge.simplefin.org/simplefin")
+    _answer(monkeypatch, FIXTURE)
+    jobs.sync()
+
+    _answer(monkeypatch, {"errors": [], "accounts": []})
+    jobs.sync()
+
+    assert _stored_skipped() == [{"name": "401k Rollover IRA", "bank_name": "Fidelity"}]

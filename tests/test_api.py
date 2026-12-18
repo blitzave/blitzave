@@ -160,6 +160,16 @@ def _connect_and_sync(client, monkeypatch):
     client.post("/api/sync")
 
 
+def test_skipped_accounts_are_served_by_name(client, monkeypatch):
+    assert client.get("/api/accounts/skipped").json() == {"skipped": []}
+
+    _connect_and_sync(client, monkeypatch)
+
+    assert client.get("/api/accounts/skipped").json() == {
+        "skipped": [{"name": "401k Rollover IRA", "bank_name": "Fidelity"}]
+    }
+
+
 def test_get_accounts_lists_ingested_accounts(client, monkeypatch):
     _connect_and_sync(client, monkeypatch)
 
