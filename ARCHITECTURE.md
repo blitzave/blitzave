@@ -145,6 +145,7 @@ flowchart TB
 | `refine/home.py` | Which one thing Home says: the design's seven rules, plus progress, top to bottom, first match wins (getting started, goal reached, progress, heavier month, goal close, saved first, not yet, steady). A one-time goal's progress marks are 25, 50, 75 and 100% of its amount; each is news for a week after a recorded balance first reached it, and only the highest it's at shows. 100% is "goal reached". A dip is never news. A milestone counts as one goal (its accounts' balances added up); its own goals never make moments of their own. |
 | `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line), `words/reconcile.py` (the balance check's one line), `words/sync.py` (the one calm line when a bank hasn't updated, and SimpleFIN's note) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
 | `refine/totals.py` | What each goal, category and tag adds up to, largest first, and how long its bar is. Goals and spending share one scale, so their bars compare. |
+| `refine/recurring.py` | Charges that repeat: `find_series()` and `monthly_cents()`. Pure; the rules are below, under [Recurring charges](#recurring-charges). |
 | `refine/spending.py` | One scope's money by whole month, for Goose's summaries: total, average, highest and lowest month, and how the latest compares. A month the data starts partway through is left out. |
 | `refine/rounds.py` | Rounds for a recurring amount: the calendar-aligned stretch it covers (Oct–Dec for every 3 months), spending and pace in the current round, and what each closed round of the year came to. |
 | `refine/goals.py` | Splits a goal account's balance across its goals, top first, and gives each goal its state; adds up each milestone from its accounts, with how far each one is toward its own amount and its part of the whole. |
@@ -356,6 +357,28 @@ goal with `milestone_id` set, its child, so the critical rule is unchanged.
 - **When nothing matches.** A withdrawal that matches no funded goal just lowers the
   balance. No question.
 
+## Recurring charges
+
+`refine/recurring.py` is pure: `store.transactions.recurring_rows()` hands it every debit in
+`activity` (posted, never a transfer leg or a credit), and `today` is passed in. A merchant is
+the `match_key()` of the description; the whole group must form one series, so a one-off
+purchase under the same key hides it. The rules (maintainer, 2026-12-18), as constants:
+
+- At least 3 charges, evenly spaced by `purchased_on`: the usual gap is the median gap, and
+  every gap is within 2 days or 15% of it, whichever is more. The usual gap is at least 7 days
+  (a daily latte isn't a subscription).
+- Steady amount: every charge within 5% of the median, in integer cents.
+- One price change is kept: an older run of at least 2 charges and a newer run of at least 1,
+  each steady, more than 5% apart. The series carries on at the newer price and reports
+  what it was, what it is, and the date the new price first appeared. Two changes, or a
+  one-off, is no series.
+- Active until the last charge plus the usual gap plus its slack; after that, lapsed.
+- The monthly figure adds each active series: a monthly one (a usual gap of 28 to 31 days)
+  counts once, any other rhythm as `amount * 365.25 / 12 / every_days`.
+
+Annual charges need three years of history, so the page says how far the data goes
+(`history_from`). Nothing here is a home card, a badge or a nudge.
+
 ## Does the balance add up?
 
 An account's page says whether the transactions BlitZave has add up to what the bank
@@ -557,6 +580,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | PATCH | `/categories/{id}` | Edits name, kind, plan, goal home, `completed_on`, `is_milestone`, or `milestone_id` (a critical goal joins a milestone; null leaves it). Completing a milestone completes its goals. |
 | DELETE | `/categories/{id}` | Deletes it. 409 while transactions use it, or while goals belong to a milestone. |
 | GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), and three figures (spent so far, set aside this month, goals underway), plus `sync_note`: the one line about banks that didn't update, or SimpleFIN's note when it named no bank, or null. Read-only. |
+| GET | `/recurring` | The series found among debits in `activity` (merchant, `every_days`, `every_display`, amount, any one `price_change`, first and last charge, `active`, transaction ids), the monthly cost of the active ones, and `history_from`, the date the data starts. Computed on every request; no table. |
 | GET | `/goals` | Goal accounts with their goals filled in line (each with a `pace_line`), the total, open `milestones` with their accounts, completed goals and milestones, and any "was that the goal?" questions. |
 | PUT | `/accounts/{id}/goal-order` | Reorders an account's goals; returns the new split. |
 | POST | `/goals/questions/{transaction_id}` | Answers a question: `bought` completes the goal on the day the money left; `other` only records it. Never asked again. |

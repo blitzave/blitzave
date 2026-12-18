@@ -564,3 +564,21 @@ def first_purchased_on(conn: sqlite3.Connection) -> str | None:
     return conn.execute(
         "SELECT MIN(purchased_on) FROM transactions WHERE status = 'posted'"
     ).fetchone()[0]
+
+
+def recurring_rows(conn: sqlite3.Connection) -> list[dict]:
+    """Every debit in activity (posted, never a transfer leg), oldest first:
+    what refine/recurring.find_series reads. amount_cents stays negative."""
+    rows = conn.execute(
+        """
+        SELECT external_id, purchased_on, amount_cents, description, merchant_name
+        FROM activity
+        WHERE amount_cents < 0
+        ORDER BY purchased_on, id
+        """
+    ).fetchall()
+    return [
+        {"external_id": r[0], "purchased_on": r[1], "amount_cents": r[2],
+         "description": r[3], "merchant_name": r[4]}
+        for r in rows
+    ]

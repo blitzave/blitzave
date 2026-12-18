@@ -8,6 +8,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **A Recurring page,** after Categories: the charges that come back on their own, like a
+  subscription, a coffee plan or a weekly delivery, with how often and how much. It's
+  anything from the same merchant at an even rhythm and a steady amount, so weekly
+  groceries don't count. If the price moved, a quiet line says so. Charges that stopped
+  sit below. There's no badge and no nudge: it's there when you look.
 - **Accounts asks about a new account's job.** BlitZave guesses checking, savings or credit
   card from the bank's name, and the guess can be wrong. Each new account now sits under
   "Not sorted yet" with a question, "Looks like checking. Is that right?" Say "That's

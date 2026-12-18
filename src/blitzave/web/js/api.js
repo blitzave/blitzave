@@ -149,6 +149,13 @@ export function deleteAllData() {
   return request("/api/data/delete-all", { method: "POST" });
 }
 
+// ------------------------------ Recurring ------------------------------
+
+// Charges that come back on their own, with the monthly total as words.
+export function recurring() {
+  return request("/api/recurring");
+}
+
 // ------------------------------ Accounts ------------------------------
 
 export function listAccounts() {

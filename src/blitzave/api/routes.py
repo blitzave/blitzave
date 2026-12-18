@@ -26,6 +26,7 @@ from blitzave.refine.goals import (
 )
 from blitzave.refine.home import newly_reached, pick
 from blitzave.refine.reconcile import reconcile
+from blitzave.refine.recurring import find_series, monthly_cents
 from blitzave.refine.rounds import category_rounds
 from blitzave.refine.savings import (
     account_pace,
@@ -56,6 +57,7 @@ from blitzave.store import (
 from blitzave.words import MONTHS
 from blitzave.words.home import home_words
 from blitzave.words.reconcile import reconciliation_line
+from blitzave.words.recurring import every_words
 from blitzave.words.savings import pace_line
 from blitzave.words.sync import note_line, quiet_line
 
@@ -782,6 +784,34 @@ def category_summary(start: date | None = None, end: date | None = None) -> dict
         "categories": category_totals,
         "uncategorized_cents": uncategorized_cents,
         "uncategorized_display": format_cents(uncategorized_cents),
+    }
+
+
+@router.get("/recurring")
+def recurring() -> dict:
+    """Charges that repeat evenly at a steady amount (refine/recurring.py),
+    computed on every request. history_from lets the page say how far back
+    the data goes: too little to show yearly charges."""
+    conn = db.connect()
+    try:
+        rows = transactions.recurring_rows(conn)
+        history_from = transactions.first_purchased_on(conn)
+    finally:
+        conn.close()
+    series = find_series(rows, date.today())
+    for s in series:
+        s["amount_display"] = format_cents(s["amount_cents"])
+        s["every_display"] = every_words(s["every_days"])
+        change = s["price_change"]
+        if change is not None:
+            change["from_display"] = format_cents(change["from_cents"])
+            change["to_display"] = format_cents(change["to_cents"])
+    monthly = monthly_cents(series)
+    return {
+        "series": series,
+        "monthly_cents": monthly,
+        "monthly_display": format_cents(monthly),
+        "history_from": history_from,
     }
 
 
