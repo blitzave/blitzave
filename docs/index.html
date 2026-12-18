@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BlitZave: clarity over money</title>
-  <meta name="description" content="BlitZave is a free, open-source personal finance app that runs on your own laptop. Read-only bank sync, one file you own, and an app that has your back instead of keeping score.">
+  <meta name="description" content="BlitZave is a free, open-source personal finance app that runs on your own device. Read-only bank sync, one file you own, and an app that has your back instead of keeping score.">
   <meta name="theme-color" content="#f7faff">
   <meta property="og:type" content="website">
   <meta property="og:title" content="BlitZave: clarity over money">
-  <meta property="og:description" content="A calm, open-source personal finance app that runs on your own laptop. An ally, never a scorekeeper.">
+  <meta property="og:description" content="A calm, open-source personal finance app that runs on your own device. An ally, never a scorekeeper.">
   <meta property="og:url" content="https://blitzave.github.io/blitzave/">
   <meta property="og:image" content="https://blitzave.github.io/blitzave/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -81,7 +81,7 @@
     p, h1, h2, h3, ul, ol, figure { margin: 0; }
     :focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 4px rgba(77, 137, 204, 0.6); border-radius: 10px; }
 
-    /* Two soft ambient glows, as in the app's shell. */
+    /* Two soft ambient glows for this page. */
     .glows { position: absolute; top: 0; left: 0; right: 0; height: 1800px; overflow: hidden; z-index: 0; pointer-events: none; }
     .glow { position: absolute; z-index: 0; pointer-events: none; border-radius: 50%; filter: blur(10px); }
     .glow-blue { width: 900px; height: 700px; left: -320px; top: -260px; background: radial-gradient(closest-side, var(--glow-blue), transparent); }
@@ -331,9 +331,9 @@
       <!-- Hero -->
       <section class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">Open source · Runs on your laptop</p>
+          <p class="eyebrow">Open source · Runs on your device</p>
           <h1 class="h1">Clarity over money.</h1>
-          <p class="lede">BlitZave is a free personal finance app that lives on your own laptop. It reads your accounts, sorts your spending, and shows you what you're actually doing with money. Calmly, and without keeping score.</p>
+          <p class="lede">BlitZave is a free personal finance app that lives on your own device. It reads your accounts, sorts your spending, and shows you what you're actually doing with money. Calmly, and without keeping score.</p>
           <div class="hero-ctas">
             <a class="btn btn-primary" href="#start">Get started
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -360,7 +360,7 @@
       <section class="facts" aria-label="What BlitZave promises">
         <div class="fact">
           <div class="fact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div>
-          <h3>Lives on your laptop</h3>
+          <h3>Lives on your device</h3>
           <p>Everything stays in one SQLite file in your home folder. Copy it, back it up, take it with you.</p>
         </div>
         <div class="fact">
@@ -454,15 +454,15 @@
           <div class="feature-copy">
             <p class="kicker">Goose</p>
             <h3 class="h3">Ask about your own money</h3>
-            <p>Goose is the ally you can ask. How's your grocery spending going? Tag a trip's purchases? A model turns your words into a plan, and BlitZave runs that plan here on your laptop. The model never sees a transaction, and every number comes from BlitZave's own math.</p>
+            <p>Goose is the ally you can ask. How's your grocery spending going? Tag a trip's purchases? A model turns your words into a plan, and BlitZave runs that plan here on your device. The model never sees a transaction, and every number comes from BlitZave's own math.</p>
             <ul class="ticks">
-              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>A model on your laptop through Ollama, or Claude if you opt in</li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>A model on your device through Ollama, or Claude if you opt in</li>
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Every answer shows how it read your question</li>
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Nothing changes until you press Apply, and Undo takes it back</li>
             </ul>
             <a class="feature-link" href="guide/#goose">Set up Goose</a>
           </div>
-          <figure class="frame frame-goose"><img src="assets/blog/meet-goose/summary.webp" width="912" height="792" loading="lazy" decoding="async" alt="Goose, asked &quot;How's my grocery spending?&quot;, answers: Groceries came to $642.02 in October. Chips below read Category: Groceries, October, and This month left out of the average."></figure>
+          <figure class="frame frame-goose"><img src="assets/guide/goose-summary.webp" width="920" height="910" loading="lazy" decoding="async" alt="Goose, asked &quot;How's my grocery spending?&quot;, answers that over 6 months Groceries averaged $562.55 a month, with chips showing how it read the question"></figure>
         </div>
 
         <div class="feature">
@@ -483,13 +483,13 @@
           <div class="feature-copy">
             <p class="kicker">Transactions</p>
             <h3 class="h3">One calm month at a time</h3>
-            <p>Every account, every transaction, a month per page. Search, filter, and re-sync any single month from your bank with one click.</p>
+            <p>Every account, every transaction, a month per page. Search, filter, and re-sync any single month from your bank with one click. Charges that come back on their own have a quiet page of their own, Recurring.</p>
             <ul class="ticks">
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Checking, savings and credit cards together</li>
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Splits and tags when one category isn't enough</li>
             </ul>
           </div>
-          <figure class="frame"><img src="assets/guide/transactions.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The ledger for November 2026, with a month stepper, a Sync November 2026 button, search and filters"></figure>
+          <figure class="frame"><img src="assets/guide/transactions.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The ledger for December 2026, with a month stepper, a Sync December 2026 button, search and filters"></figure>
         </div>
 
         <div class="feature">
@@ -582,7 +582,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <li><span class="vital-num">04</span><h3>Consistency</h3><p>Steady beats strict. Are expenses even, or spiky?</p></li>
           <li class="is-live"><span class="vital-num">05 <span class="vital-state">Live</span></span><h3>Goal trajectory</h3><p>At this pace, when does the goal actually land?</p></li>
         </ol>
-        <p class="roadmap-note">Two are live today and drive Home. The other three are next. Follow along, or help build them.</p>
+        <p class="roadmap-note">Two are live today and drive Home. We're still thinking about the other three. Follow along, or help build them.</p>
       </section>
 
       <!-- Closing -->
