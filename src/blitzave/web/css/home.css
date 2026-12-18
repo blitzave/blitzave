@@ -334,7 +334,9 @@
   }
 }
 
-@media (max-width: 480px) {
+/* Two by two holds even on a phone, so the four figures read at a glance;
+   only the narrowest screens take one a row. */
+@media (max-width: 359px) {
   .home-tiles {
     grid-template-columns: 1fr;
   }

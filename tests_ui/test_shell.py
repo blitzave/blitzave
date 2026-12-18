@@ -109,6 +109,24 @@ def test_the_pill_is_on_every_page_but_not_during_setup(page, watch):
     watch.check()
 
 
+def test_the_pill_stays_one_line_on_a_phone(page, watch):
+    """At phone width the pill keeps its words on one line, and drops the
+    keyboard hint a phone can't press."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto("/#/home")
+    expect(pill(page)).to_be_visible()
+    one_line = page.evaluate(
+        """() => {
+            const label = document.querySelector('.goose-pill span');
+            return label.getClientRects().length === 1
+                && label.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(label).lineHeight || 24);
+        }"""
+    )
+    assert one_line, "the pill's label wraps"
+    expect(pill(page).locator("kbd")).to_be_hidden()
+    watch.check()
+
+
 @pytest.mark.parametrize("keys", ["Meta+K", "Control+K"])
 def test_the_shortcut_opens_the_bar(page, engine, watch, monkeypatch, keys):
     script_goose(monkeypatch, {"intents": [{"intent": "show_transactions", "filter": {}}]})

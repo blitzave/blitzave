@@ -33,6 +33,23 @@ def test_the_four_tiles_show_the_engines_own_figures(page, watch, engine):
     watch.check()
 
 
+def test_a_phone_shows_the_tiles_two_by_two(page, watch, engine):
+    """At phone width the four figures sit two to a row, each figure whole."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    open_home(page)
+    boxes = page.locator("a.home-tile").evaluate_all(
+        """tiles => tiles.map(t => {
+            const box = t.getBoundingClientRect();
+            const figure = t.querySelector('.home-tile-figure');
+            return {top: Math.round(box.top), whole: figure.scrollWidth <= figure.clientWidth + 1};
+        })"""
+    )
+    assert boxes[0]["top"] == boxes[1]["top"], "the first two tiles aren't side by side"
+    assert boxes[2]["top"] == boxes[3]["top"] > boxes[0]["top"]
+    assert all(b["whole"] for b in boxes), "a figure is cut off"
+    watch.check()
+
+
 def test_a_tile_with_no_figure_is_left_out(page, watch, engine, tmp_path_factory):
     from blitzave import host
     from blitzave.store import db

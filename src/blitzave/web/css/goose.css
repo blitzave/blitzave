@@ -36,6 +36,8 @@
 
 .goose-pill {
   padding: 0 var(--space-3) 0 var(--space-5);
+  /* An absolute box shrinks to the room left of its center; keep one line. */
+  white-space: nowrap;
   font: inherit;
   font-size: var(--text-base);
   color: var(--text-secondary);
@@ -69,6 +71,13 @@
   border-radius: var(--space-2);
   background: var(--bg-well);
   color: var(--text-faint);
+}
+
+/* A phone has no ⌘K to press. */
+@media (max-width: 760px) {
+  .goose-pill kbd {
+    display: none;
+  }
 }
 
 .goose-scrim {
