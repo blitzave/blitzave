@@ -66,7 +66,7 @@ hasn't moved." Below it: spent so far, set aside, and goals underway, each one
 tap from the detail.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/home.webp" alt="Home: a ring for November with the words Japan trip: halfway there, and three figures below"></td>
+<td width="50%"><img src="docs/assets/guide/home.webp" alt="Home: a ring of day bars for December with the words Almost there, and three figures below"></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
