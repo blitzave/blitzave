@@ -6,8 +6,10 @@ DESIGN-app-release.md). Standard library only; run it on a Mac with a built .dmg
 It proves, in order:
   1. Install:  the .dmg opens, and BlitZave.app copies out of it into --dest.
   2. It opens: `blitzave-app --self-check` exits 0, and every check in its report (each
-     true-or-false field, at least home, save, storage and certs) is true.
-  3. No port:  while it runs, the app has no network socket open (lsof, every 0.2 s).
+     true-or-false field, at least home, save, storage and certs) is true. So do
+     `--self-check=newer` and `--self-check=broken`, which plant data the engine can't open and
+     check the calm screen (screen, untouched, private).
+  3. No port:  while any of the three runs, the app has no network socket open (lsof, every 0.2 s).
   4. Nothing loose: of the files the run created or changed, (a) those named after the app
      are all on a short list of files WebKit itself keeps for it, and (b) none holds the
      planted data. Rule (b) is the one that catches a stray copy anywhere: on CI it reads
@@ -51,7 +53,12 @@ ALLOWED = [
 
 # The self-check's report must have these, and every true-or-false field in it must be true
 # (newer checks, such as links and export, are covered without changing this file).
-REQUIRED = ["home", "save", "storage", "certs"]
+# The runs: the plain self-check, then the two where the engine can't start.
+RUNS = {
+    "--self-check": ["home", "save", "storage", "certs"],
+    "--self-check=newer": ["screen", "untouched", "private"],
+    "--self-check=broken": ["screen", "untouched", "private"],
+}
 
 OPEN_SECONDS = 60  # the self-check gives up by itself after 20 s; this only catches a hang
 SAMPLE_SECONDS = 0.2
@@ -88,10 +95,11 @@ def open_ports(pid):
     return [line for line in out.stdout.splitlines() if line.strip()]
 
 
-def self_check(app):
-    """Run `--self-check`, watching for sockets. Returns (exit code, report, socket lines)."""
+def self_check(app, mode):
+    """Run the app with `mode` (`--self-check` or a variant), watching for sockets.
+    Returns (exit code, report, socket lines)."""
     process = subprocess.Popen(
-        [str(app / "Contents/MacOS/blitzave-app"), "--self-check"],
+        [str(app / "Contents/MacOS/blitzave-app"), mode],
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         text=True,
@@ -155,22 +163,23 @@ def main():
     temp = os.environ.get("TMPDIR", "/private/tmp")
     roots = [str(home / "Library"), temp, "/private/tmp"]
     before = snapshot(roots)
-    code, report, sockets = self_check(app)
+    sockets = []
+    for mode, required in RUNS.items():
+        code, report, found = self_check(app, mode)
+        sockets += found
+
+        # It opens (or, when the engine can't start, shows its calm screen).
+        missing = [name for name in required if name not in report]
+        wrong = missing + [name for name, value in report.items() if value is False]
+        if code != 0 or wrong:
+            failures.append(f"{mode}: exit {code}, not true: {wrong or 'no report'} ({report})")
+        else:
+            print(f"{mode}: ok, version {report.get('version')}")
     after = snapshot(roots)
 
-    # It opens.
-    missing = [name for name in REQUIRED if name not in report]
-    wrong = missing + [name for name, value in report.items() if value is False]
-    if code != 0 or wrong:
-        failures.append(f"It opens: exit {code}, not true: {wrong or 'no report'} ({report})")
-    else:
-        print(
-            f"opens: ok, Home in {report.get('seconds_to_home')} s, version {report.get('version')}"
-        )
-
-    # No open port.
+    # No open port, in any of the runs.
     if sockets:
-        failures.append("No open port: " + "; ".join(sockets))
+        failures.append("No open port: " + "; ".join(sorted(set(sockets))))
     else:
         print("no open port: ok")
 

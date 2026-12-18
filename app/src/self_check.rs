@@ -3,7 +3,16 @@
 //! JSON, and quits with 0 if every check passed and 1 if not. CI runs it on
 //! the finished package, so nobody has to open the app to know it opens.
 //!
-//! The checks, and why each is here:
+//! `--self-check=newer` and `--self-check=broken` check the two screens the app
+//! shows when its engine can't start (screens.rs). Each plants a data file
+//! first, then expects the screen:
+//!   screen     the right headline, and for newer, the releases link.
+//!   untouched  the planted file is byte for byte as it was, and no -wal or
+//!              -shm file appeared beside it.
+//!   private    the page holds neither the data folder's path, nor the home
+//!              folder, nor the login name.
+//!
+//! The checks of the plain `--self-check`, and why each is here:
 //!   home     Home's headline reaches the screen: the engine started, the
 //!            page loaded, and the page's own script ran against the API.
 //!   save     A write goes in through the page (POST) and comes back out (GET):
@@ -25,6 +34,7 @@
 //!            without touching the network.
 
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -32,6 +42,8 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use tauri::http::{Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, Url};
+
+use crate::python::StartError;
 
 /// The page is given this long to answer before the check fails.
 const TIMEOUT: Duration = Duration::from_secs(20);
@@ -45,6 +57,21 @@ static CAUGHT: Mutex<Vec<String>> = Mutex::new(Vec::new());
 const PLAIN_LINK: &str = "https://example.com/blitzave-self-check?plain";
 const BLANK_LINK: &str = "https://example.com/blitzave-self-check?blank";
 static FOLDER: OnceLock<PathBuf> = OnceLock::new();
+/// What this run checks. The plain self-check has no mode of its own.
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Everything,
+    /// The data is from a newer BlitZave: the newer-data screen, data untouched.
+    Newer,
+    /// The data is not a database: the couldn't-open screen.
+    Broken,
+}
+static MODE: OnceLock<Mode> = OnceLock::new();
+/// The bytes of the planted file, as planted.
+static PLANTED: OnceLock<Vec<u8>> = OnceLock::new();
+const NEWER_HEADLINE: &str = "This data is from a newer BlitZave.";
+const BROKEN_HEADLINE: &str = "BlitZave couldn't open.";
+const RELEASES: &str = "https://github.com/blitzave/blitzave/releases/latest";
 /// Set once the result is printed, so the timeout never prints a second one.
 static REPORTED: AtomicBool = AtomicBool::new(false);
 
@@ -107,8 +134,26 @@ const SCRIPT_TEMPLATE: &str = r#"(async () => {
   await post("done", JSON.stringify(report));
 })();"#;
 
+/// Run instead when the screen is expected: sends what is on it. The screen's
+/// CSP lets nothing connect anywhere (fetch would be refused), and the check
+/// must see the real one, so the report goes out as a navigation, which the
+/// shell answers with no content and the window stays on the screen.
+const SCREEN_SCRIPT: &str = r#"(async () => {
+  const link = document.querySelector("a.button");
+  const report = {
+    headline: document.querySelector("h1")?.textContent,
+    href: link ? link.href : null,
+    details: document.getElementById("details")?.textContent ?? "",
+    html: document.documentElement.outerHTML,
+  };
+  location.href = "/__self-check/done?" + encodeURIComponent(JSON.stringify(report));
+})();"#;
+
 /// The script to run, with the two made-up links filled in.
 pub fn script() -> String {
+    if MODE.get() != Some(&Mode::Everything) {
+        return SCREEN_SCRIPT.into();
+    }
     SCRIPT_TEMPLATE
         .replace("@PLAIN@", PLAIN_LINK)
         .replace("@BLANK@", BLANK_LINK)
@@ -140,6 +185,19 @@ fn caught_both() -> bool {
 /// Called first, as the app starts: the clock for "seconds to Home" and the
 /// throwaway folder start here.
 pub fn begin() {
+    let mode = match std::env::args()
+        .find(|a| a.starts_with("--self-check"))
+        .as_deref()
+    {
+        Some("--self-check") => Mode::Everything,
+        Some("--self-check=newer") => Mode::Newer,
+        Some("--self-check=broken") => Mode::Broken,
+        _ => {
+            eprintln!("usage: --self-check[=newer|=broken]");
+            std::process::exit(2);
+        }
+    };
+    MODE.set(mode).ok();
     STARTED.set(Instant::now()).ok();
     FOLDER
         .set(std::env::temp_dir().join(format!("blitzave-self-check-{}", std::process::id())))
@@ -149,6 +207,41 @@ pub fn begin() {
 /// The throwaway folder the engine runs in. It's deleted on the way out.
 pub fn folder() -> PathBuf {
     FOLDER.get().expect("begin() runs first").clone()
+}
+
+/// For the newer and broken modes: puts a data file in the throwaway folder
+/// before the engine opens it, and remembers its bytes.
+pub fn plant() {
+    let database = folder().join("blitzave.db");
+    std::fs::create_dir_all(folder()).expect("the throwaway folder");
+    match MODE.get() {
+        Some(Mode::Newer) => {
+            // A real database, left at a layout version far past this engine's.
+            let made = Command::new("/usr/bin/sqlite3")
+                .arg(&database)
+                .arg("CREATE TABLE note (text); INSERT INTO note VALUES ('kept'); PRAGMA user_version = 9999;")
+                .status();
+            assert!(
+                made.is_ok_and(|s| s.success()),
+                "sqlite3 should plant the database"
+            );
+        }
+        Some(Mode::Broken) => {
+            std::fs::write(&database, "This is not a database.\n").expect("the planted file");
+        }
+        _ => return,
+    }
+    PLANTED
+        .set(std::fs::read(&database).expect("the planted file"))
+        .ok();
+}
+
+/// The engine didn't start. A failure of the plain self-check; in the other
+/// modes it is what's being checked, and the page reports what it shows.
+pub fn engine_failed(app: &AppHandle, error: &StartError) {
+    if MODE.get() == Some(&Mode::Everything) {
+        fail(app, &format!("engine failed: {error:?}"));
+    }
 }
 
 /// Ends the check with a failure if the page never answers.
@@ -174,7 +267,7 @@ pub fn answer(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<Ve
         "/__self-check/home" => {
             HOME_SECONDS.set(started.elapsed().as_secs_f64()).ok();
         }
-        "/__self-check/done" => report(app, request.body()),
+        "/__self-check/done" => report(app, &finished(request)),
         _ => return None,
     }
     Some(
@@ -185,6 +278,23 @@ pub fn answer(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<Ve
     )
 }
 
+/// What the page reported: in the body, or (a screen's page can't connect) in
+/// the query.
+fn finished(request: &Request<Vec<u8>>) -> Vec<u8> {
+    match request.uri().query() {
+        Some(query) => Url::parse(&format!("blitzave://localhost/?report={query}"))
+            .ok()
+            .and_then(|url| {
+                url.query_pairs()
+                    .next()
+                    .map(|(_, report)| report.into_owned())
+            })
+            .unwrap_or_default()
+            .into_bytes(),
+        None => request.body().clone(),
+    }
+}
+
 /// Adds what only the shell can check (certs, the version, the timing), prints
 /// the line, and quits: 0 if every check passed.
 fn report(app: &AppHandle, page: &[u8]) {
@@ -192,6 +302,9 @@ fn report(app: &AppHandle, page: &[u8]) {
         return;
     }
     let page: Value = serde_json::from_slice(page).unwrap_or(Value::Null);
+    if MODE.get() != Some(&Mode::Everything) {
+        return report_screen(app, &page);
+    }
     let passed = |name: &str| page[name].as_bool() == Some(true);
     let links = passed("links") && caught_both();
     let export = export_saved();
@@ -220,6 +333,39 @@ fn report(app: &AppHandle, page: &[u8]) {
     }
     let ok = passed("home") && passed("save") && passed("storage") && links && export && certs;
     app.exit(if ok { 0 } else { 1 });
+}
+
+/// The report of a newer or broken run: prints it, and quits with 0 if every
+/// check passed.
+fn report_screen(app: &AppHandle, page: &Value) {
+    let mode = *MODE.get().expect("begin() runs first");
+    let text = |name: &str| page[name].as_str().unwrap_or_default();
+    let screen = match mode {
+        Mode::Newer => text("headline") == NEWER_HEADLINE && text("href") == RELEASES,
+        _ => text("headline") == BROKEN_HEADLINE && text("details").contains("DatabaseError"),
+    };
+    let database = folder().join("blitzave.db");
+    let beside = |suffix: &str| folder().join(format!("blitzave.db{suffix}")).exists();
+    let untouched = std::fs::read(&database).ok().as_ref() == PLANTED.get()
+        && !beside("-wal")
+        && !beside("-shm");
+    let home = std::env::var("HOME").unwrap_or_default();
+    let login = std::env::var("USER").unwrap_or_default();
+    let private = [folder().to_string_lossy().into_owned(), home, login]
+        .iter()
+        .all(|secret| secret.is_empty() || !text("html").contains(secret.as_str()));
+    let resources = app.path().resource_dir().unwrap_or_default();
+    let version = crate::python::version_and_certs(&resources).map(|(v, _)| v);
+    println!(
+        "{}",
+        json!({
+            "screen": screen,
+            "untouched": untouched,
+            "private": private,
+            "version": version.unwrap_or_default(),
+        })
+    );
+    app.exit(if screen && untouched && private { 0 } else { 1 });
 }
 
 /// True if the export was saved into the throwaway folder, under the engine's

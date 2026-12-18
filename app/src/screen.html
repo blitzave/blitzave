@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@HEADLINE@</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f7faff; --text: #10161f; --quiet: #46505f; --blue: #1072cb; --on-blue: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #10161f; --text: #f7faff; --quiet: #aab4c3; --blue: #4a9de8; --on-blue: #10161f; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 -apple-system, ui-sans-serif, sans-serif; }
+  main { max-width: 34em; margin: 0 auto; padding: 18vh 1.5em 4em; }
+  h1 { font-size: 1.7em; line-height: 1.25; margin: 0 0 0.6em; font-weight: 600; }
+  p { color: var(--quiet); margin: 0 0 1.6em; }
+  a { color: var(--blue); }
+  .button { display: inline-block; background: var(--blue); color: var(--on-blue); border: 0;
+    border-radius: 8px; padding: 0.6em 1.2em; font: inherit; text-decoration: none; cursor: pointer; }
+  pre { background: rgba(127, 127, 127, 0.12); border-radius: 8px; padding: 1em; margin: 0 0 1.2em;
+    font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; user-select: text; }
+  .actions { display: flex; gap: 1.5em; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>@HEADLINE@</h1>
+  <p>@LINE@</p>
+  @EXTRA@
+</main>
+<script>
+  const button = document.getElementById("copy");
+  if (button) button.onclick = async () => {
+    const details = document.getElementById("details");
+    try {
+      await navigator.clipboard.writeText(details.textContent);
+    } catch {
+      getSelection().selectAllChildren(details);
+      document.execCommand("copy");
+    }
+    button.textContent = "Copied";
+    setTimeout(() => (button.textContent = "Copy details"), 2000);
+  };
+</script>
+</body>
+</html>

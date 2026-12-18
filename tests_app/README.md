@@ -8,7 +8,8 @@ every pull request (`.github/workflows/app.yml`). It uses only Python's standard
 |---|---|
 | Install | The `.dmg` opens and `BlitZave.app` copies out of it, as dragging it to Applications would. |
 | It opens | `blitzave-app --self-check` exits 0 and Home, save, storage and certs are all true (`app/src/self_check.rs`). It runs on a throwaway data folder and never reads the keychain. |
-| No open port | While it runs, `lsof` finds no network socket for the app, sampled every 0.2 s. |
+| It doesn't open, calmly | `--self-check=newer` plants a database left by a newer BlitZave, and `--self-check=broken` plants a file that isn't a database. Each must exit 0 with `screen` (the right calm screen), `untouched` (the planted file byte for byte as it was, no `-wal` or `-shm`) and `private` (the page holds no folder path, home folder or login name) true. |
+| No open port | While any of the three runs, `lsof` finds no network socket for the app, sampled every 0.2 s. |
 | No loose files | Every file the run created or changed, whose path mentions `io.github.blitzave.blitzave` or "blitzave", is on the allowed list in `check.py` (WebKit's own files for the app). The self-check's throwaway folder must be gone. |
 | Nothing planted elsewhere | The category the self-check saves (`self-check ` and 13 digits) and a few made-up Demo shop names appear in none of the new or changed files. Failures print the path, never the contents. |
 

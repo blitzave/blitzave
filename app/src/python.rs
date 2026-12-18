@@ -35,6 +35,16 @@ unsafe extern "C" {
     fn Py_InitializeFromInitConfig(config: *mut PyInitConfig) -> c_int;
 }
 
+/// Why the engine didn't start. The shell shows a calm screen for each
+/// (screens.rs), and neither carries Python's message, which can hold paths.
+#[derive(Debug)]
+pub enum StartError {
+    /// host.NewerData: the data was last opened by a newer BlitZave. Untouched.
+    NewerData,
+    /// Anything else. `details` is safe to show and copy: no message, no path.
+    Failed { details: String },
+}
+
 /// Starts Python from the app's own copy (`<resources>/python`) with nothing
 /// taken from the environment: no PYTHONPATH, no PYTHONHOME, no user site
 /// folder. Then opens the engine on `data`, the folder holding the user's
@@ -46,18 +56,21 @@ pub fn start(
     data: &Path,
     service: &str,
     keychain_in_folder: bool,
-) -> Result<(), String> {
+) -> Result<(), StartError> {
     let home = resources.join("python");
     let packages = home
         .join("lib/python3.15/site-packages")
         .to_string_lossy()
         .into_owned();
-    let home = CString::new(home.to_str().ok_or("path isn't UTF-8")?).map_err(|e| e.to_string())?;
+    let home = home
+        .to_str()
+        .and_then(|home| CString::new(home).ok())
+        .ok_or_else(|| init_failed("the app's folder isn't usable".into()))?;
     unsafe {
         // Isolated defaults: the environment and the user's folders are ignored.
         let config = PyInitConfig_Create();
         if config.is_null() {
-            return Err("no memory to start Python".into());
+            return Err(init_failed("no memory to start Python".into()));
         }
         let set = |name: &CStr, value: i64| PyInitConfig_SetInt(config, name.as_ptr(), value) == 0;
         let started = PyInitConfig_SetStr(config, c"home".as_ptr(), home.as_ptr()) == 0
@@ -75,7 +88,7 @@ pub fn start(
         };
         PyInitConfig_Free(config);
         if let Some(error) = error {
-            return Err(error);
+            return Err(init_failed(error));
         }
         // Python holds its lock (the GIL) on this thread once it starts. Let
         // go, so the threads answering requests can take it.
@@ -93,7 +106,42 @@ pub fn start(
         HOST.set(host.unbind()).ok();
         Ok(())
     })
-    .map_err(|e: PyErr| e.to_string())
+    .map_err(|e: PyErr| explain(&e))
+}
+
+/// Python didn't start. Its own message can hold paths, so it goes to stderr
+/// for developers and never into the details a person copies.
+fn init_failed(message: String) -> StartError {
+    eprintln!("Python didn't start: {message}");
+    StartError::Failed {
+        details: "Python didn't start".into(),
+    }
+}
+
+/// Sorts a failed start. The details are the engine's own description of the
+/// crash (errorlog.describe: types and frames, never the message); if even
+/// that can't be had, the Python type's name alone.
+fn explain(error: &PyErr) -> StartError {
+    Python::attach(|py| {
+        let newer = py
+            .import("blitzave.host")
+            .and_then(|host| host.getattr("NewerData"))
+            .is_ok_and(|class| error.is_instance(py, &class));
+        if newer {
+            return StartError::NewerData;
+        }
+        let details = py
+            .import("blitzave.errorlog")
+            .and_then(|log| log.call_method1("describe", (error.value(py),)))
+            .and_then(|text| text.extract::<String>())
+            .unwrap_or_else(|_| {
+                error
+                    .get_type(py)
+                    .name()
+                    .map_or_else(|_| "Error".into(), |n| n.to_string())
+            });
+        StartError::Failed { details }
+    })
 }
 
 /// The engine, or an error if start() hasn't finished.

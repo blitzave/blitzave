@@ -22,17 +22,27 @@ from pathlib import Path
 MAX_BYTES = 512 * 1024  # blitzave.log, and one old one: about 1 MB in all
 
 
+def describe(exc: BaseException) -> str:
+    """The exception chain as each one's type and its frames (file:line in
+    function), never its message. The log writes it, and so does the app's
+    "couldn't open" screen, so what a person is asked to copy into an issue
+    carries no more than the log does."""
+    lines, seen = [], set()
+    while exc is not None and id(exc) not in seen:  # the chain, once round
+        seen.add(id(exc))
+        lines.append(f"  {type(exc).__name__}")
+        for frame in traceback.extract_tb(exc.__traceback__):
+            lines.append(f"    {os.path.basename(frame.filename)}:{frame.lineno} in {frame.name}")
+        exc = exc.__cause__ or exc.__context__
+    return "\n".join(lines)
+
+
 class _TemplateFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         template = record.msg if isinstance(record.msg, str) else type(record.msg).__name__
         line = f"{self.formatTime(record)} {record.levelname} {record.name} {template}"
-        exc, seen = record.exc_info[1] if record.exc_info else None, set()
-        while exc is not None and id(exc) not in seen:  # the chain, once round
-            seen.add(id(exc))
-            line += f"\n  {type(exc).__name__}"
-            for frame in traceback.extract_tb(exc.__traceback__):
-                line += f"\n    {os.path.basename(frame.filename)}:{frame.lineno} in {frame.name}"
-            exc = exc.__cause__ or exc.__context__
+        if record.exc_info and record.exc_info[1] is not None:
+            line += "\n" + describe(record.exc_info[1])
         return line
 
 

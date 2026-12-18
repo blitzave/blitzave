@@ -6,22 +6,24 @@ mod files;
 mod links;
 mod menu;
 mod python;
+mod screens;
 mod self_check;
 
 use std::sync::OnceLock;
 
-use tauri::http::{Request, Response, StatusCode};
+use python::StartError;
+use tauri::http::{Request, Response};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 
 /// Set once the engine has started, or failed to. Requests wait for it, so
 /// the window can open while Python is still starting.
-static ENGINE: OnceLock<Result<(), String>> = OnceLock::new();
+static ENGINE: OnceLock<Result<(), StartError>> = OnceLock::new();
 
 /// The app, started from main.rs. `blitzave-app --self-check` runs the
 /// self-check instead of being used (self_check.rs).
 pub fn run() {
-    let checking = std::env::args().any(|arg| arg == "--self-check");
+    let checking = std::env::args().any(|arg| arg.starts_with("--self-check"));
     if checking {
         self_check::begin();
     }
@@ -65,12 +67,14 @@ pub fn run() {
             }
             // Python starts on its own thread, so the window opens meanwhile.
             std::thread::spawn(move || {
+                // A self-check of a failing start plants its data folder first.
+                if checking {
+                    self_check::plant();
+                }
                 let started = python::start(&resources, &data, &service, checking);
                 if let Err(e) = &started {
-                    eprintln!("engine failed: {e}");
-                    if checking {
-                        self_check::fail(&handle, &format!("engine failed: {e}"));
-                    }
+                    eprintln!("engine failed to start: {e:?}");
+                    self_check::engine_failed(&handle, e);
                 }
                 ENGINE.set(started).ok();
             });
@@ -128,10 +132,6 @@ fn answer(app: &AppHandle, request: Request<Vec<u8>>) -> Response<Vec<u8>> {
     }
     match ENGINE.wait() {
         Ok(()) => python::handle(&request),
-        Err(e) => Response::builder()
-            .status(StatusCode::INTERNAL_SERVER_ERROR)
-            .header("content-type", "text/plain; charset=utf-8")
-            .body(format!("BlitZave couldn't start: {e}").into_bytes())
-            .expect("a fixed answer is always valid"),
+        Err(e) => screens::answer(e, &app.package_info().version.to_string()),
     }
 }
