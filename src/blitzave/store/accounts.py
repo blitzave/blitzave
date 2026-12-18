@@ -26,7 +26,8 @@ def list_accounts(conn: sqlite3.Connection) -> list[dict]:
                assets.bank_name, assets.asset_type,
                liabilities.issuer_name, liabilities.liability_type,
                b.balance_cents, b.as_of,
-               json_extract(a.meta, '$.name'), json_extract(a.meta, '$.nickname')
+               json_extract(a.meta, '$.name'), json_extract(a.meta, '$.nickname'),
+               json_extract(a.meta, '$.job_guessed')
         FROM accounts a
         LEFT JOIN assets ON assets.account_id = a.id
         LEFT JOIN liabilities ON liabilities.account_id = a.id
@@ -54,6 +55,9 @@ def list_accounts(conn: sqlite3.Connection) -> list[dict]:
             "liability_type": row[7],
             "balance_cents": row[8],
             "balance_as_of": row[9],
+            # True until the user answers "Is that right?" (update_account_type).
+            # Absent from meta means asked and answered, or older than the question.
+            "job_guessed": bool(row[12]),
         }
         for row in rows
     ]
@@ -148,6 +152,11 @@ def update_account_type(
                 (account_id, issuer_name, liability_type),
             )
             conn.execute("DELETE FROM assets WHERE account_id = ?", (account_id,))
+        # Any answer, even the job it already had, settles the question.
+        conn.execute(
+            "UPDATE accounts SET meta = json_remove(meta, '$.job_guessed') WHERE id = ?",
+            (account_id,),
+        )
     except sqlite3.IntegrityError as e:
         conn.rollback()
         if "display_name" in str(e):

@@ -57,6 +57,7 @@ def test_list_accounts_shows_asset_and_liability_fields(conn, user_id):
             "liability_type": None,
             "balance_cents": None,  # no balances synced in this test
             "balance_as_of": None,
+            "job_guessed": False,  # this row's meta has no flag
         }
     ]
 
