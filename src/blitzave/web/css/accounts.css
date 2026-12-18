@@ -17,6 +17,13 @@
   flex-direction: column;
 }
 
+/* What the last sync left out: quiet, under the accounts. */
+.accounts-left-out {
+  margin-top: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
 .accounts-intro {
   margin-bottom: var(--space-6);
 }

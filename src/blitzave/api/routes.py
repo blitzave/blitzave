@@ -621,6 +621,18 @@ def list_accounts() -> list[dict]:
     return rows
 
 
+@router.get("/accounts/skipped")
+def skipped_accounts() -> dict:
+    """Accounts the last sync left out because BlitZave doesn't track their
+    kind (an IRA, a mortgage): names only. A separate answer because
+    /accounts is a list, and a list can't carry a side note."""
+    conn = db.connect()
+    try:
+        return {"skipped": jobs.skipped_accounts(conn)}
+    finally:
+        conn.close()
+
+
 @router.patch("/accounts/{account_id}")
 def update_account(account_id: str, update: AccountUpdate) -> dict:
     conn = db.connect()
