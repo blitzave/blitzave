@@ -351,7 +351,8 @@ goal with `milestone_id` set, its child, so the critical rule is unchanged.
 - **How often.** One question per goal, about the newest such withdrawal.
 - **Yes.** Completes the goal on the day the money left.
 - **Either answer.** It's stored on the transaction (`meta.goal_question`), so it's
-  never asked again.
+  never asked again. Answering checks the amount with the same rule as asking
+  (`refine/goals.is_near`), so anything asked about can be answered.
 - **When nothing matches.** A withdrawal that matches no funded goal just lowers the
   balance. No question.
 
