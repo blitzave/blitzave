@@ -16,6 +16,8 @@ BlitZave.app
 
 - `src/main.rs` starts it. `src/lib.rs` opens the window, answers `blitzave://`, and starts
   Python on its own thread while the window opens. Requests wait until the engine is ready.
+- `src/files.rs` is the Save window (below). `src/menu.rs` is the menu bar (below). `src/links.rs` is what happens to links that leave the app
+  (below).
 - `src/python.rs` starts Python inside the process with PEP 741's settings (isolated: no
   `PYTHONPATH`, no user folders, no `.pyc` written inside the app), imports `blitzave.host`
   once, and passes each request to `host.handle()`. If Python raises, the answer is a plain 500.
@@ -27,6 +29,48 @@ BlitZave.app
   which is also the name the app's secrets are filed under in the keychain.
 - **No CSP in `tauri.conf.json` on purpose.** Tauri's CSP doesn't apply to answers to custom
   schemes (the spike found this), and the engine sends its own CSP header with every page.
+
+## Native basics
+
+- **One running copy** (`tauri-plugin-single-instance`, registered first). Opening BlitZave
+  while it runs brings the existing window forward (unminimize, show, focus) and the second
+  copy exits. The plugin keeps a Unix socket `/tmp/io_github_blitzave_blitzave_si.sock`
+  (macOS) while the app runs. It's a local file, not a network port (`lsof -i` doesn't list
+  it): a program on this Mac that connects can only bring the window forward.
+- **The window keeps its size and position** (`tauri-plugin-window-state`). It writes
+  `~/Library/Application Support/io.github.blitzave.blitzave/.window-state.json` when the app
+  quits: for the window `main` only its width, height, x, y, maximized, visible, decorated and
+  fullscreen. No money data, no URLs. (On macOS Tauri's config folder is the same folder as the
+  data folder.)
+- **Menu** (`src/menu.rs`, written out in full). BlitZave: About, **Settings… ⌘,** (the page goes
+  to `#/settings`), Services, Hide, Hide Others, Show All, Quit. File: Close Window ⌘W.
+  Edit: Undo, Redo, Cut, Copy, Paste, Select All. View: **Sync ⌘R** (clicks the page's
+  `#sync-btn`; a disabled button ignores it, so nothing happens during a sync), Enter Full
+  Screen. Window: Minimize, Zoom, Bring All to Front, and macOS lists the window there. No Help
+  menu yet. Nothing reloads the page on ⌘R. The menu reaches the page with a one-line `eval`;
+  the page gets no Tauri commands and no capabilities.
+- **Links.** The window never leaves `blitzave://`. An `http`, `https` or `mailto` link opens
+  in the default browser through `tauri_plugin_opener::open_url`, both a plain link
+  (`on_navigation`) and a `target="_blank"` or `window.open` link (`on_new_window`, answered
+  Deny). Any other scheme does nothing. Only the opener's function is used, not the plugin:
+  registering the plugin would inject a script into the page and add commands for it.
+- **Export saves where you choose** (`src/files.rs`). The sidebar's Export link is
+  `<a href="/api/export" download>`. WebKit can't re-fetch a `blitzave://` URL for a download,
+  so the download fails at once and wry reports `DownloadEvent::Finished { success: false }`
+  (never `Requested`) on the main thread. That is the cue: a thread of ours asks the engine for
+  the same URL, shows the Mac's Save window suggesting the engine's file name, and writes the
+  file there. Cancel writes nothing. No copy goes to Downloads or a temp folder (WebKit wrote
+  nothing). The dialogs are `rfd`'s blocking calls, shown from our own thread (rfd hops to the
+  main thread itself), never from the WebKit callback. `rfd` is the crate under
+  `tauri-plugin-dialog`, used directly: the plugin's dialog handle exists only once the plugin
+  is registered, and registering it injects a script that replaces the page's `confirm()` and
+  `alert()` and adds commands for the page.
+- **Import's file picker** needs nothing from the shell: wry opens the Mac's Open window for
+  `<input type="file">` by itself. It ignores `accept`, so every file is offered, and the first
+  screen says calmly if the file chosen isn't an export. (Limiting it to `.json` would need a
+  script injected into the page from outside the page's code; not worth it.)
+- **A self-check skips single-instance and window-state** (it must not touch the real app's
+  socket or config folder) and records outside links instead of opening them.
 
 ## Build it
 
@@ -46,17 +90,28 @@ and reads the keychain. Use `--self-check`.
 
 ```bash
 target/release/bundle/macos/BlitZave.app/Contents/MacOS/blitzave-app --self-check
-# {"certs":true,"home":true,"save":true,"seconds_to_home":1.2,"storage":true,"storage_previous":null,"version":"0.3.0"}
+# {"certs":true,"export":true,"home":true,"links":true,"save":true,"seconds_to_home":1.2,"storage":true,"storage_previous":null,"version":"0.3.0"}
 ```
+
+`export`: the page clicks a `<a href="/api/export" download>`; the shell saves it into the
+throwaway folder with no window (a self-check never shows a dialog) and checks that the file is
+named as the engine named it and parses as an export (`format`, `schema_version`, `tables`).
+It doesn't look in `~/Downloads`: on a person's Mac that asks for access, and nothing writes
+there (WebKit's download fails before writing; see `src/files.rs`).
 
 It starts the engine on a throwaway folder with its secrets kept in that folder (never the
 real keychain), opens the window on Home, and from inside the page checks that Home's
 headline appears, that one save (`POST /api/categories`) reads back, and that `localStorage`
-keeps a value (`storage_previous` is the last run's, so a second run shows WebKit's storage
+keeps a value, and that outside links stay outside (`links`: the page clicks a plain and a
+`target="_blank"` link to a made-up address; the window must stay on `blitzave://` and the
+shell must have caught both URLs) (`storage_previous` is the last run's, so a second run shows WebKit's storage
 lasts across launches). In Python it checks that httpx's certificates are inside the app.
 It prints one line, exits 0 if everything passed and 1 if not (or after 20 s of silence),
 stops the engine, and deletes the folder. WebKit's own files for the identifier stay in
 `~/Library` (below).
+
+`tests_app/check.py` runs this on the installed `.dmg` with more checks (no open port, no
+loose files): see `tests_app/README.md`. CI runs it on every pull request.
 
 ## What the spike had that this drops
 

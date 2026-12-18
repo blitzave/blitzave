@@ -126,7 +126,7 @@ flowchart TB
 | `sources/simplefin.py` | Claims a setup token, keeps the access URL in the keychain, and fetches accounts, balances and transactions. Guesses each account's type from its name. Cleans every message in SimpleFIN's `errors` before anything else sees it: web addresses, `user:pass@host` and hidden characters come out, and it's cut short. |
 | `sources/github.py` | One bare GET for the latest release, when the update check is on. |
 | `sources/models.py` | Goose's model adapters: `Ollama` and `Claude`, each one `chat(system, messages, schema)` returning a `Reply`: the text, and the usage the response already carries (tokens in and out; Ollama's load, prompt and output seconds; the model that answered). `make_model()` picks one from `ADAPTERS`. `is_remote()` decides by host. The Claude API key lives in the keychain. An Ollama model that can think (Ollama's `/api/show` lists the capability; asked once per model) is sent `think: false`: qwen3 thinks by default, which only costs time on a short JSON plan, and takes no level in between. |
-| `store/db.py` | Connects to the database (WAL, foreign keys on), runs pending migrations (each file in one transaction with its version bump), and then denies schema changes for the rest of the connection. |
+| `store/db.py` | Connects to the database (WAL, foreign keys on, SQLite's scratch space in memory so it never spills to the system's temp folder), runs pending migrations (each file in one transaction with its version bump), and then denies schema changes for the rest of the connection. |
 | `store/ingest.py` | Upserts accounts, transactions and balances from a sync, and keeps sync watermarks. Updates a pending row in place until it posts, and deletes one the bank stops sending. `start_reconciling` starts an account's balance check at its first recorded balance. |
 | `store/accounts.py` | Lists accounts with their names, job and latest balance; renames one (`meta.nickname`, beside SimpleFIN's `meta.name`); corrects an account's type or job; reads and writes each account's sync state (`meta.sync`). `reconciliation_facts` gathers what each balance check needs: its start, and every posted row that arrived since. |
 | `store/categories.py` | Categories, their plans (amount and schedule), goals (level, home, place in line, milestone), milestones (completing one completes its goals), goal reordering, and "apply to all" rules. |
@@ -593,7 +593,10 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
   so a site the user visits can't make their browser change data (a blind
   `POST /api/sync`, say). No `Origin` means no browser page, so curl and the tests go
   through. Every answer but the API docs also carries a CSP (own files only, no
-  framing), `nosniff` and `no-referrer`. `tests/test_same_origin.py`.
+  framing), `nosniff` and `no-referrer`. `tests/test_same_origin.py`. Every `/api/*`
+  answer, errors and the export download included, carries `Cache-Control: no-store`, so
+  no browser or web view keeps money data; pages and static files keep `no-cache`
+  (`tests/test_private_disk.py`).
 - **Outside addresses are checked before they're trusted.** A setup token and the
   access URL it returns must be `https`, and a failed call's body is never shown. An
   imported export never carries Goose's settings, and a Claude key only ever goes to

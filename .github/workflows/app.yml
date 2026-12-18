@@ -1,0 +1,90 @@
+name: App packages
+
+# Builds the Mac app and checks it the way a person would install it. ci.yml
+# calls this on every pull request. Mac only, and unsigned, for now: the
+# Windows and Linux shells don't exist yet, and signing needs Apple's
+# Developer Program. Other macOS versions are a nightly job, later.
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      signed:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the Mac app
+    runs-on: macos-26 # Apple silicon
+    # Mac runners are scarce and the first build compiles Tauri from scratch.
+    # A guess, with room for a build from scratch: tighten it after a few runs.
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Signing isn't set up yet
+        if: ${{ inputs.signed }}
+        run: |
+          echo "::error::Signing isn't set up yet: there are no keys. Run this with signed: false."
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.3 # exact pin: setup-uv stopped publishing @vN tags in v8
+      - name: Rust toolchain
+        # The version and components come from app/rust-toolchain.toml. Newer
+        # rustup doesn't install the pinned toolchain by itself, so say so.
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        if: ${{ !inputs.signed }} # a release is built clean, never from a cache
+        with:
+          workspaces: app
+      - name: Python payload
+        # A uv that knows Python 3.15.3, as app/README.md says.
+        run: uvx uv@latest run --no-project python/build.py
+      - name: Format and lint
+        # After the payload: Tauri's build script refuses to compile without payload/python.
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Package, unsigned
+        env:
+          APPLE_SIGNING_IDENTITY: "-" # ad hoc, so it still runs on Apple silicon
+        run: npx --yes @tauri-apps/cli@2.13.1 build --bundles app,dmg --config "{\"version\":\"$VERSION\"}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-macos
+          path: app/target/release/bundle/
+          if-no-files-found: error
+          retention-days: 7
+
+  check:
+    name: Install and check
+    needs: build
+    runs-on: macos-26 # a different, clean machine from the one that built it
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.3 # exact pin: setup-uv stopped publishing @vN tags in v8
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages-macos
+          path: packages
+      - name: Install it the way a person would, then check it
+        run: uv run --no-project tests_app/check.py --dmg packages/dmg/*.dmg --dest /Applications

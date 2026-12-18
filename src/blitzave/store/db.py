@@ -40,6 +40,8 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(path or db_path())
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA foreign_keys = ON")
+    # A big sort or temporary index stays in memory, never in the system's temp folder.
+    conn.execute("PRAGMA temp_store = MEMORY")
     migrate(conn, backups_dir=home_dir() / "backups")
     conn.set_authorizer(deny_schema_changes)
     return conn
@@ -106,9 +108,7 @@ def migrate(conn: sqlite3.Connection, backups_dir: Path | None = None) -> None:
     Each file runs in one transaction with its version bump, so one that
     fails part way changes nothing and runs again, whole, next time."""
     current_version = conn.execute("PRAGMA user_version").fetchone()[0]
-    pending = [
-        (int(m.name.split("_", 1)[0]), m) for m in sorted(MIGRATIONS_DIR.glob("*.sql"))
-    ]
+    pending = [(int(m.name.split("_", 1)[0]), m) for m in sorted(MIGRATIONS_DIR.glob("*.sql"))]
     pending = [(v, m) for v, m in pending if v > current_version]
     if pending and current_version > 0 and backups_dir is not None:
         backup.snapshot_before_migration(conn, current_version, backups_dir)
