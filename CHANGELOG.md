@@ -62,6 +62,8 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **"Was that the PS5?" can be answered when the amount is only close,** like $299.99
   for a $300 goal, or a price with tax. BlitZave asked about those but refused both
   answers, so the question never went away.
+- **A library under BlitZave's server, opentelemetry-api, is updated** to 1.45.2, which fixes
+  a known vulnerability (CVE-2026-126360). It comes in with FastAPI.
 - **Leaving a page while it was still loading** could put that page over the one you went
   to. Now you stay where you went.
 - **Transactions show the day you bought something,** as your card's app does,
