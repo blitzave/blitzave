@@ -52,13 +52,14 @@ jobs:
         if: ${{ !inputs.signed }} # a release is built clean, never from a cache
         with:
           workspaces: app
-      - name: Format and lint
-        run: |
-          cargo fmt --check
-          cargo clippy --locked --all-targets -- -D warnings
       - name: Python payload
         # A uv that knows Python 3.15.3, as app/README.md says.
         run: uvx uv@latest run --no-project python/build.py
+      - name: Format and lint
+        # After the payload: Tauri's build script refuses to compile without payload/python.
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
       - name: Package, unsigned
         env:
           APPLE_SIGNING_IDENTITY: "-" # ad hoc, so it still runs on Apple silicon
