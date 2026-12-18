@@ -1,0 +1,93 @@
+/* BlitZave — recurring page. One sentence, then a quiet list. */
+
+.recurring-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 640px;
+}
+
+.recurring-lede {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+}
+
+.recurring-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+}
+
+.recurring-row {
+  padding: var(--space-4) 0;
+}
+
+.recurring-row + .recurring-row {
+  border-top: 1px solid var(--line-faint);
+}
+
+.recurring-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.recurring-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.recurring-merchant {
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.recurring-every {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.recurring-amount {
+  font-variant-numeric: var(--numeric);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.recurring-change {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.recurring-stopped-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  margin-top: var(--space-3);
+}
+
+.recurring-list--stopped .recurring-merchant {
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.recurring-list--stopped .recurring-every {
+  color: var(--text-faint);
+}
+
+.recurring-note,
+.recurring-empty {
+  font-size: var(--text-sm);
+  color: var(--text-faint);
+}
+
+.recurring-empty {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
