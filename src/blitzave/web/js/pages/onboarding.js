@@ -1,630 +1,424 @@
-// BlitZave — onboarding. The user's first impression: one idea per step,
-// a slim progress indicator, 240ms step transitions. Nothing here computes
-// money — balances only ever pass through *_display strings from the API,
-// and the only numbers this page invents itself are plain counts (accounts
-// synced, transactions synced), never money.
+// BlitZave — setup: five short steps around one ring. It's the ring Home
+// keeps: small dots until the first sync, then the month fills in, and at the
+// end it flies to its place on Home.
 //
-// Handoff contract (see DESIGN.md): once onboarding is done —
-//   localStorage.setItem('bz.onboarded', '1');
-//   window.__bz.refreshShell();
-// refreshShell() reveals the sidebar and navigates to #/accounts itself.
+//   1 welcome (or bring in an export)   2 connect   3 first sync
+//   4 meet your accounts                5 updates, then in
+//
+// Nothing here computes money: balances are *_display strings, and the only
+// numbers are the counts of accounts and transactions the sync sent back.
+//
+// Once it's done: localStorage "bz.onboarded" is "1", and
+// window.__bz.refreshShell(path) shows the app.
 
 // Versioned import: a tab left open across an upgrade still holds the old
 // api.js, which has no setUpdateCheck or importData (see LESSONS.md 13).
 import * as api from "../api.js?v=goals";
+import { isCard, jobBody, jobName } from "../components/account-job.js";
+import { bankLine, shortName } from "../components/account-name.js";
+import { calm, esc, icon, roll, say, setRoll, tile } from "../ui.js";
 
-const TOTAL_STEPS = 5;
-const STEP_TRANSITION_MS = 240; // matches onboarding.css's bespoke page-turn duration
+const STEPS = [1, 2, 3, 4, 5];
+const DAYS = 31;
 
-const BRAND_MARK = `
-  <span class="onboarding-brand-mark" aria-hidden="true">
-    <svg viewBox="0 0 24 24">
-      <path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z" />
-      <path d="M20 3v4M22 5h-4" />
-      <circle cx="4" cy="20" r="1.5" />
-    </svg>
-  </span>
-`;
+// A tap on an account's type moves it to the next one.
+const TYPES = [
+  ["asset", "checking"],
+  ["asset", "savings"],
+  ["asset", "targeted"],
+  ["liability", "credit_card"],
+  ["liability", "loan"],
+];
+const typeOf = (account) => (isCard(account) ? account.liability_type : account.asset_type);
 
-// Small inline icons, scoped to onboarding only. The three "mini" icons
-// deliberately mirror the shapes in main.js's sidebar nav (same paths, a
-// touch smaller) so the step-5 preview reads as a promise of the real app,
-// not a different visual language.
-const ICON_LOCK = `
-  <span class="onboarding-tile onboarding-tile-round" aria-hidden="true">
-    <svg viewBox="0 0 24 24">
-      <rect x="5" y="11" width="14" height="9" rx="2.2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </svg>
-  </span>
-`;
+const STAR = `<svg class="ob-star" viewBox="0 0 24 24"><defs><linearGradient id="ob-ink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--from)"></stop><stop offset="1" stop-color="var(--accent)"></stop></linearGradient></defs><path d="M12 3.2c.8 5.2 2.8 7.2 8 8-5.2.8-7.2 2.8-8 8-.8-5.2-2.8-7.2-8-8 5.2-.8 7.2-2.8 8-8z"></path></svg>`;
+const LOCK = `<svg class="ob-glyph" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.6"></rect><path data-shackle d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>`;
+const DONE = `<svg class="ob-glyph is-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>`;
 
-// The only two places this flow uses pine — both are a confirmed action.
-const ICON_CHECK = `
-  <span class="onboarding-tile onboarding-tile-round onboarding-tile-success" aria-hidden="true">
-    <svg viewBox="0 0 24 24">
-      <path d="M5.5 12.5l4.5 4.5L18.5 8" />
-    </svg>
-  </span>
-`;
+const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
-// Account-kind glyphs for the step-4 preview: the same card shape as the
-// sidebar's Accounts icon for credit cards, a bank facade for cash accounts.
-const ICON_CARD = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="2.75" y="6" width="18.5" height="13" rx="2.5" />
-    <path d="M2.75 10h18.5" />
-    <circle cx="17" cy="14.5" r="1" fill="currentColor" stroke="none" />
-  </svg>
-`;
-
-const ICON_BANK = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3.5 9.5 12 4l8.5 5.5" />
-    <path d="M5.5 10v7M10 10v7M14 10v7M18.5 10v7" />
-    <path d="M3.5 19.5h17" />
-  </svg>
-`;
-
-const ASSET_LABELS = { checking: "Checking", savings: "Savings", targeted: "Goal account" };
-const LIABILITY_LABELS = { credit_card: "Credit card", loan: "Loan" };
-
-const ICON_TRANSACTIONS_MINI = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M7 4.5v12.5M7 17l-3-3M7 17l3-3" />
-    <path d="M17 19.5V7M17 7l-3 3M17 7l3 3" />
-  </svg>
-`;
-
-const ICON_CATEGORIES_MINI = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="3.25" y="3.25" width="7.5" height="7.5" rx="1.8" />
-    <rect x="13.25" y="3.25" width="7.5" height="7.5" rx="1.8" />
-    <rect x="3.25" y="13.25" width="7.5" height="7.5" rx="1.8" />
-    <rect x="13.25" y="13.25" width="7.5" height="7.5" rx="1.8" />
-  </svg>
-`;
-
-const ICON_SYNC_MINI = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M20 11a8 8 0 0 0-13.7-4.7L4 8.6" />
-    <path d="M4 4v4.6h4.6" />
-    <path d="M4 13a8 8 0 0 0 13.7 4.7L20 15.4" />
-    <path d="M20 20v-4.6h-4.6" />
-  </svg>
-`;
-
-function pluralize(n, word) {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
-// Backend error text arrives as a bare lowercase clause ("could not reach
-// SimpleFIN: …"). Make it read as a sentence before more copy follows it.
-function asSentence(text) {
-  const t = String(text || "").trim();
+/** The engine's reasons arrive as a bare clause ("could not reach SimpleFIN"). */
+function sentence(text) {
+  const t = typeof text === "string" ? text.trim() : "";
   if (!t) return "";
   const capped = t[0].toUpperCase() + t.slice(1);
   return /[.!?…]$/.test(capped) ? capped : `${capped}.`;
 }
 
-function finishOnboarding() {
-  localStorage.setItem("bz.onboarded", "1");
-  window.__bz.refreshShell();
-}
+export function render(root) {
+  const ticks = Array.from({ length: DAYS }, (_, i) => `<i class="tick is-ahead" style="--a: ${((i / DAYS) * 360).toFixed(2)}deg; --h: 0; --p: ${Math.round((i / (DAYS - 1)) * 100)}%; --k-i: ${i}"></i>`).join("");
+  const page = (n, inner) => `<section class="ob-page ob-${n}" data-page="${n}" aria-labelledby="ob-h${n}" inert>${inner}</section>`;
+  const title = (n, text) => `<h1 id="ob-h${n}" tabindex="-1">${text}</h1>`;
+  const next = (text = "Continue") => `<button type="button" class="btn btn-main lit ob-cta" data-next>${text}</button>`;
 
-function stepHeadMarkup(step, title) {
-  return `
-    <header class="onboarding-head">
-      <p class="onboarding-eyebrow">Step ${step} of ${TOTAL_STEPS}</p>
-      <h2 class="onboarding-title" tabindex="-1" data-step-focus>${title}</h2>
-    </header>
-  `;
-}
-
-function skipLinkMarkup() {
-  return `<button type="button" class="btn btn-quiet onboarding-skip" data-action="skip">Skip for now</button>`;
-}
-
-function focusHeading(panel) {
-  const heading = panel.querySelector("[data-step-focus]");
-  if (heading) heading.focus();
-}
-
-export function render(root, _params) {
   root.innerHTML = `
-    <div class="onboarding">
-      <div class="onboarding-progress" aria-hidden="true">
-        ${Array.from(
-          { length: TOTAL_STEPS },
-          (_, i) => `<span class="onboarding-progress-seg" data-seg="${i + 1}"></span>`
-        ).join("")}
+    <div class="ob at-1">
+      <header class="ob-top">
+        <button type="button" class="back is-out" data-back>${icon("left")}Back</button>
+        <div class="ob-dots" role="img" aria-label="Step 1 of 5">${STEPS.map(() => "<i></i>").join("")}</div>
+        <button type="button" class="ob-skip" data-skip></button>
+      </header>
+      <div class="ob-stage">
+        <div class="ring ob-ring" aria-hidden="true">${ticks}
+          <div class="disc">
+            <span class="ob-face" data-face="star">${STAR}</span>
+            <span class="ob-face" data-face="lock">${LOCK}</span>
+            <span class="ob-face" data-face="busy"><i class="ob-spin"></i></span>
+            <span class="ob-face ob-count" data-face="count">${roll("0")}<small>transactions</small></span>
+            <span class="ob-face" data-face="check">${DONE}</span>
+          </div>
+        </div>
+        ${page(1, `${title(1, "BlitZave")}
+          <p class="ob-lead">Clarity over money, through confidence, not data overload.</p>${next("Get started")}
+          <p class="ob-small" data-import-line aria-live="polite">Moving from another device? <button type="button" class="link" data-import>Bring in your export</button></p>
+          <input type="file" accept="application/json,.json" data-import-file hidden>`)}
+        ${page(2, `${title(2, "Connect your bank")}
+          <p class="ob-lead" data-lead>SimpleFIN lets BlitZave read your balances and transactions. It can never move money.</p>
+          <form class="ob-form" novalidate>
+            <div class="ob-token"><label for="setup-token">Setup token</label><textarea id="setup-token" rows="2" placeholder="Paste the token from SimpleFIN" spellcheck="false" autocomplete="off"></textarea>
+              <button type="button" class="ob-paste" data-paste>Paste</button></div>
+            <p class="ob-error" role="alert"></p>
+            <button type="submit" class="btn btn-main lit ob-cta"><span class="ob-cta-text">Connect</span><i class="ob-spin" aria-hidden="true"></i></button>
+          </form>
+          <p class="ob-small" data-foot>The token stays in this device's keychain. Nothing leaves but the sync itself.</p>`)}
+        ${page(3, `${title(3, "Bringing in your accounts")}<p class="ob-lead" data-lead aria-live="polite"></p>${next()}`)}
+        ${page(4, `${title(4, "Meet your accounts")}<p class="ob-lead" data-lead></p><div class="card ob-list" data-list></div>${next()}`)}
+        ${page(5, `${title(5, "You're set")}
+          <p class="ob-lead">Sync whenever you want the latest. Everything stays on this device.</p>
+          <div class="card ob-ask" data-updates hidden><strong>Check for updates?</strong>
+            <p>Once a day, BlitZave can ask GitHub if there's a newer version. It sends nothing about you or your money.</p>
+            <div class="fold is-open" data-choices><div class="in"><div class="ob-two"><button type="button" class="btn btn-well lit" data-check="yes">Yes, check</button><button type="button" class="btn btn-well lit" data-check="no">No thanks</button></div></div></div></div>
+          <button type="button" class="btn btn-main lit ob-cta" data-enter>Take me in</button>
+          <button type="button" class="btn btn-quiet ob-goal" data-goal>Set my first goal</button>`)}
       </div>
-      <div class="card onboarding-panel" id="onboarding-panel"></div>
-    </div>
-  `;
+    </div>`;
 
-  const panel = root.querySelector("#onboarding-panel");
-  const progressSegs = Array.from(root.querySelectorAll(".onboarding-progress-seg"));
+  const ob = root.querySelector(".ob");
+  const $ = (selector) => ob.querySelector(selector);
+  const at = (n, selector) => $(`[data-page="${n}"] ${selector}`);
+  const alive = () => ob.isConnected;
+  let step = 1;
+  let synced = false;
+  let syncing = false;
 
-  function updateProgress(step) {
-    progressSegs.forEach((seg, i) => {
-      seg.classList.toggle("is-complete", i + 1 < step);
-      seg.classList.toggle("is-active", i + 1 === step);
+  const face = (name) => ob.querySelectorAll("[data-face]").forEach((el) => el.classList.toggle("is-on", el.dataset.face === name));
+
+  function go(n, { focus = true } = {}) {
+    step = n;
+    ob.className = `ob at-${n}${synced ? " is-filled" : ""}`;
+    ob.querySelectorAll("[data-page]").forEach((el) => {
+      const own = Number(el.dataset.page);
+      el.classList.toggle("is-now", own === n);
+      el.classList.toggle("is-before", own < n);
+      el.inert = own !== n;
     });
+    const dots = $(".ob-dots");
+    dots.setAttribute("aria-label", `Step ${n} of ${STEPS.length}`);
+    [...dots.children].forEach((dot, i) => (dot.className = i + 1 === n ? "is-on" : i + 1 < n ? "is-done" : ""));
+    $("[data-back]").classList.toggle("is-out", n === 1 || n === 3);
+    // Came here from Demo and changed their mind: the way back is the way they came.
+    const skip = $("[data-skip]");
+    const fromDemo = n === 1 && window.__bz.demo;
+    skip.textContent = n === 1 ? "Back to Demo" : "Skip for now";
+    skip.classList.toggle("is-out", n === 5 || (n === 1 && !fromDemo));
+    face({ 1: "star", 2: "lock", 3: synced ? "count" : "busy", 4: "check", 5: "star" }[n]);
+    if (focus) $(`#ob-h${n}`).focus({ preventScroll: true });
+    if (n === 2) checkConnection();
+    if (n === 3 && !synced) sync();
+    if (n === 4) showAccounts();
+    if (n === 5) askUpdates();
   }
 
-  const ctx = { goTo, skip };
+  ob.addEventListener("click", (event) => {
+    const hit = (selector) => event.target.closest(selector);
+    if (hit("[data-next]")) go(step === 3 && !synced ? 3 : step + 1);
+    else if (hit("[data-back]")) go(step === 4 ? 2 : step - 1);
+    else if (hit("[data-skip]")) step === 1 ? window.__bz.refreshShell() : enter();
+    else if (hit("[data-enter]")) enter();
+    else if (hit("[data-goal]")) enter("/savings?new=goal");
+    else if (hit("[data-import]")) $("[data-import-file]").click();
+    else if (hit("[data-paste]")) paste();
+    else if (hit("[data-type]")) turnType(hit("[data-type]"));
+    else if (hit("[data-check]")) answerUpdates(hit("[data-check]").dataset.check === "yes");
+  });
 
-  function skip() {
-    finishOnboarding();
-  }
+  // --------------------------------- 1 ---------------------------------
+  // A file saved by "Export your data" goes into this fresh install, all of
+  // it or none of it. The bank still needs connecting afterwards.
 
-  function goTo(step) {
-    const renderFn = STEP_RENDERERS[step];
-    if (!renderFn) return;
-    updateProgress(step);
-
-    // Step 1 drops the card chrome entirely (see .onboarding-panel.is-bare
-    // in onboarding.css) — toggle it in step with the content swap so it
-    // never flashes while the panel is visible.
-    const swap = () => {
-      panel.classList.toggle("is-bare", step === 1);
-      renderFn(panel, ctx);
-    };
-
-    const isFirstPaint = panel.childElementCount === 0;
-    if (isFirstPaint) {
-      swap();
-      requestAnimationFrame(() => {
-        panel.classList.add("is-visible");
-        focusHeading(panel);
-      });
-      return;
-    }
-
-    panel.classList.remove("is-visible");
-    window.setTimeout(() => {
-      if (!panel.isConnected) return; // navigated away mid-transition
-      swap();
-      requestAnimationFrame(() => {
-        panel.classList.add("is-visible");
-        focusHeading(panel);
-      });
-    }, STEP_TRANSITION_MS);
-  }
-
-  const STEP_RENDERERS = {
-    1: renderWelcome,
-    2: renderConnect,
-    3: renderSync,
-    4: renderAccounts,
-    5: renderFinish,
-  };
-
-  goTo(1);
-}
-
-// -------------------------------- Step 1 --------------------------------
-// Welcome. Brand moment only — no feature laundry list.
-
-function renderWelcome(panel, ctx) {
-  panel.innerHTML = `
-    <div class="onboarding-step onboarding-step-center">
-      <div class="onboarding-brand">
-        ${BRAND_MARK}
-        <span class="onboarding-brand-name" tabindex="-1" data-step-focus>BlitZave</span>
-      </div>
-      <p class="onboarding-tagline">Clarity over money — through confidence, not data overload.</p>
-      <div class="onboarding-actions onboarding-actions-center">
-        <button type="button" class="btn btn-primary onboarding-cta" data-action="next">Get started</button>
-      </div>
-      <p class="onboarding-import">
-        Moving from another device?
-        <button type="button" class="link-button" data-action="import">Bring in your export</button>
-        <input type="file" accept="application/json,.json" data-role="import-file" hidden />
-      </p>
-      <p class="onboarding-import-status" aria-live="polite"></p>
-      ${window.__bz.demo
-        ? `<button type="button" class="btn btn-quiet onboarding-skip" data-action="demo">Back to the demo</button>`
-        : ""}
-    </div>
-  `;
-  panel.querySelector('[data-action="next"]').addEventListener("click", () => ctx.goTo(2));
-  // Came here from the demo's "connect your bank" and changed their mind:
-  // back to the made-up Home, without marking onboarding done.
-  panel.querySelector('[data-action="demo"]')?.addEventListener("click", () => window.__bz.refreshShell());
-
-  // Import: a file saved by "Export your data" goes into this fresh install,
-  // all of it or none of it. The bank still needs connecting afterwards, so
-  // new transactions keep coming in.
-  const fileInput = panel.querySelector('[data-role="import-file"]');
-  const status = panel.querySelector(".onboarding-import-status");
-  panel.querySelector('[data-action="import"]').addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files && fileInput.files[0];
+  $("[data-import-file]").addEventListener("change", async (event) => {
+    const input = event.target;
+    const file = input.files?.[0];
     if (!file) return;
-    status.textContent = "Bringing it in…";
-    let documentJson;
+    const line = $("[data-import-line]");
+    const again = ` <button type="button" class="link" data-import>Choose another file</button>`;
+    line.textContent = "Bringing it in";
+    let saved;
     try {
-      documentJson = JSON.parse(await file.text());
+      saved = JSON.parse(await file.text());
     } catch {
-      status.textContent = "That file isn't a BlitZave export. It should be the .json file Export saved.";
+      line.innerHTML = `That file isn't a BlitZave export. It should be the .json file Export saved.${again}`;
+      input.value = "";
       return;
     }
     try {
-      await api.importData(documentJson);
+      await api.importData(saved);
       window.__bz.leftDemo(); // the export went to the real folder, not the demo's
-      status.textContent = "Everything's in. Next, connect your bank so new transactions keep arriving.";
-      window.setTimeout(() => ctx.goTo(2), 1200);
+      line.textContent = "Everything's in. Next, connect your bank so new transactions keep arriving.";
+      setTimeout(() => alive() && step === 1 && go(2), 1700);
     } catch (err) {
-      status.textContent = asSentence(err && err.detail) || "That didn't go in. Nothing was changed.";
+      line.innerHTML = `${esc(sentence(err?.detail) || "That didn't go in. Nothing was changed.")}${again}`;
     } finally {
-      fileInput.value = "";
+      input.value = "";
     }
   });
-}
 
-// -------------------------------- Step 2 --------------------------------
-// Connect. Checks connectStatus() fresh on every entry — never assumes.
+  // --------------------------------- 2 ---------------------------------
 
-function renderConnect(panel, ctx) {
-  panel.innerHTML = `
-    <div class="onboarding-step">
-      ${stepHeadMarkup(2, "Connect your bank")}
-      <div id="connect-body" class="onboarding-dynamic">
-        <div class="onboarding-check">
-          <span class="onboarding-spinner-ring" aria-hidden="true"></span>
-          <span>Checking connection…</span>
-        </div>
-      </div>
-      ${skipLinkMarkup()}
-    </div>
-  `;
-
-  wireSkip(panel, ctx);
-
-  const body = panel.querySelector("#connect-body");
-
-  api
-    .connectStatus()
-    .then((status) => {
-      if (!panel.isConnected) return;
-      // Connected means a SimpleFIN token is saved; Demo shows the form instead.
-      if (status && status.connected && !status.demo) {
-        renderAlreadyConnected(body, ctx);
-      } else {
-        renderConnectForm(body, ctx);
-      }
-    })
-    .catch(() => {
-      if (!panel.isConnected) return;
-      // Backend unreachable reads the same as "not connected yet" — let
-      // them try the form rather than stall on a check that can't answer.
-      renderConnectForm(body, ctx);
-    });
-}
-
-function renderAlreadyConnected(body, ctx) {
-  body.innerHTML = `
-    <div class="onboarding-confirmed">
-      ${ICON_CHECK}
-      <p class="onboarding-body">Already connected — your bank link is ready to go.</p>
-    </div>
-    <div class="onboarding-actions">
-      <button type="button" class="btn btn-primary onboarding-cta" data-action="continue">Continue</button>
-    </div>
-  `;
-  body.querySelector('[data-action="continue"]').addEventListener("click", () => ctx.goTo(3));
-}
-
-function renderConnectForm(body, ctx) {
-  body.innerHTML = `
-    <div class="onboarding-trust">
-      ${ICON_LOCK}
-      <p class="onboarding-body onboarding-body-sm">SimpleFIN gives BlitZave read-only access to your accounts — it can see
-        balances and transactions, but it can never move money. The setup token stays in your system's
-        keychain, and nothing leaves this device except the sync itself.</p>
-    </div>
-    <form id="connect-form" class="onboarding-form" novalidate>
-      <div class="field">
-        <label class="field-label" for="setup-token">Setup token</label>
-        <textarea class="input onboarding-token-input" id="setup-token" rows="3"
-          placeholder="Paste the token from SimpleFIN"></textarea>
-        <p class="field-error" id="connect-error" hidden></p>
-      </div>
-      <div class="onboarding-actions">
-        <button type="submit" class="btn btn-primary onboarding-cta" id="connect-submit">Connect</button>
-      </div>
-    </form>
-  `;
-
-  const form = body.querySelector("#connect-form");
-  const textarea = body.querySelector("#setup-token");
-  const errorEl = body.querySelector("#connect-error");
-  const submitBtn = body.querySelector("#connect-submit");
-
-  function showError(message) {
-    errorEl.textContent = message;
-    errorEl.hidden = false;
+  /** Asked fresh each time, never assumed. If the engine can't say, they try
+   * the form rather than wait on a check that can't answer. */
+  async function checkConnection() {
+    const status = await api.connectStatus().catch(() => null);
+    if (!alive() || !status?.connected || status.demo) return;
+    at(2, "[data-lead]").textContent = "Already connected. Your bank link is ready to go.";
+    at(2, "[data-foot]").hidden = true;
+    $(".ob-form").innerHTML = `<button type="button" class="btn btn-main lit ob-cta" data-next>Continue</button>`;
+    face("check");
   }
 
-  function clearError() {
-    errorEl.hidden = true;
-    errorEl.textContent = "";
+  const token = $("#setup-token");
+  function wrong(text) {
+    const error = $(".ob-error");
+    error.textContent = text;
+    error.classList.toggle("is-on", Boolean(text));
+    const box = $(".ob-token");
+    box.classList.remove("is-wrong");
+    if (!text) return;
+    void box.offsetWidth; // the shake plays again for a second mistake
+    box.classList.add("is-wrong");
   }
 
-  form.addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    const token = textarea.value.trim();
-    if (!token) {
-      showError("Paste your setup token to continue.");
-      textarea.focus();
+  function pasted() {
+    const button = $("[data-paste]");
+    button.textContent = token.value.trim() ? "Pasted" : "Paste";
+    button.classList.toggle("is-ok", Boolean(token.value.trim()));
+    wrong("");
+  }
+
+  token.addEventListener("input", pasted);
+  async function paste() {
+    try {
+      token.value = (await navigator.clipboard.readText()).trim();
+      pasted();
+    } catch {
+      token.focus(); // no leave to read the clipboard: their own paste works
+      say("Paste it here with the keyboard", { kind: "info" });
+    }
+  }
+
+  $(".ob-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = event.target.querySelector('[type="submit"]');
+    if (button.classList.contains("is-busy")) return;
+    const typed = token.value.trim();
+    if (!typed) {
+      wrong("Paste your setup token to continue.");
+      token.focus({ preventScroll: true });
       return;
     }
-
-    clearError();
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Connecting…";
-
+    const busy = (on) => {
+      button.classList.toggle("is-busy", on);
+      button.setAttribute("aria-busy", String(on));
+      $("[data-shackle]").classList.toggle("is-up", on);
+    };
+    wrong("");
+    busy(true);
     try {
-      await api.connect(token);
+      await api.connect(typed);
+      token.value = ""; // it's in the keychain now
       window.__bz.leftDemo(); // the engine left the demo, if it was in one
-      ctx.goTo(3);
+      if (alive()) go(3);
     } catch (err) {
-      if (!body.isConnected) return;
-      showError(asSentence(err.detail) || "Couldn't connect. Double-check the token and try again.");
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Connect";
+      wrong(sentence(err.detail) || "Couldn't connect. Check the token and try again.");
+    } finally {
+      busy(false);
     }
   });
-}
 
-// -------------------------------- Step 3 --------------------------------
-// First sync. Auto-starts on entry with a calm breathing indicator.
+  // --------------------------------- 3 ---------------------------------
 
-function renderSync(panel, ctx) {
-  panel.innerHTML = `
-    <div class="onboarding-step">
-      ${stepHeadMarkup(3, "Bringing in your accounts")}
-      <div id="sync-body" class="onboarding-dynamic"></div>
-      ${skipLinkMarkup()}
-    </div>
-  `;
-
-  wireSkip(panel, ctx);
-
-  const body = panel.querySelector("#sync-body");
-  runSync(body, ctx);
-}
-
-function runSync(body, ctx) {
-  body.innerHTML = `
-    <div class="onboarding-sync-indicator" aria-live="polite">
-      <span class="onboarding-sync-dot" aria-hidden="true"></span>
-      <p class="onboarding-body">Syncing your accounts…</p>
-    </div>
-  `;
-
-  api
-    .sync()
-    .then((result) => {
-      if (!body.isConnected) return;
+  async function sync() {
+    if (syncing) return;
+    syncing = true;
+    const [heading, lead, button] = [$("#ob-h3"), at(3, "[data-lead]"), at(3, ".ob-cta")];
+    heading.textContent = "Bringing in your accounts";
+    lead.textContent = "This runs on this device. The first time can take a minute.";
+    button.textContent = "Continue";
+    button.disabled = true;
+    button.classList.add("is-out");
+    face("busy");
+    try {
+      const result = await api.sync();
+      if (!alive()) return;
       window.__bz.lastSyncedAt = result.last_synced_at;
-      const accountCount = Number.isFinite(result?.accounts) ? result.accounts : 0;
-      const txCount = Number.isFinite(result?.transactions) ? result.transactions : 0;
-      body.innerHTML = `
-        <div class="onboarding-confirmed">
-          ${ICON_CHECK}
-          <p class="onboarding-body">${pluralize(accountCount, "account")},
-            ${pluralize(txCount, "transaction")} — you're all set.</p>
-        </div>
-        <div class="onboarding-actions">
-          <button type="button" class="btn btn-primary onboarding-cta" data-action="continue">Continue</button>
-        </div>
-      `;
-      body.querySelector('[data-action="continue"]').addEventListener("click", () => ctx.goTo(4));
-    })
-    .catch((err) => {
-      if (!body.isConnected) return;
-      body.innerHTML = `
-        <p class="onboarding-body">${escapeHtml(asSentence(err.detail) || "The sync didn't go through.")} No rush — try again
-          when you're ready.</p>
-        <div class="onboarding-actions">
-          <button type="button" class="btn btn-ghost" data-action="retry">Try again</button>
-        </div>
-      `;
-      body.querySelector('[data-action="retry"]').addEventListener("click", () => runSync(body, ctx));
-    });
-}
-
-// -------------------------------- Step 4 --------------------------------
-// Meet your accounts.
-
-function accountSubtitle(acc) {
-  const isLiability = acc.account_type === "liability";
-  const institution = isLiability
-    ? acc.issuer_name || acc.bank_name
-    : acc.bank_name || acc.issuer_name;
-  const kind = isLiability
-    ? LIABILITY_LABELS[acc.liability_type]
-    : ASSET_LABELS[acc.asset_type];
-  return [institution, kind].filter(Boolean).join(" · ");
-}
-
-function renderAccounts(panel, ctx) {
-  panel.innerHTML = `
-    <div class="onboarding-step">
-      ${stepHeadMarkup(4, "Meet your accounts")}
-      <div id="accounts-body" class="onboarding-dynamic">
-        <div class="onboarding-accounts">
-          <div class="skeleton"></div>
-          <div class="skeleton"></div>
-          <div class="skeleton"></div>
-        </div>
-      </div>
-      ${skipLinkMarkup()}
-    </div>
-  `;
-
-  wireSkip(panel, ctx);
-
-  const body = panel.querySelector("#accounts-body");
-  loadAccounts(body, ctx);
-}
-
-function loadAccounts(body, ctx) {
-  api
-    .listAccounts()
-    .then((accounts) => {
-      if (!body.isConnected) return;
-
-      if (!accounts || accounts.length === 0) {
-        body.innerHTML = `
-          <p class="onboarding-body">Nothing synced yet — that's alright, accounts will show up here
-            once a sync brings them in.</p>
-          <div class="onboarding-actions">
-            <button type="button" class="btn btn-primary onboarding-cta" data-action="continue">Continue</button>
-          </div>
-        `;
-        body.querySelector('[data-action="continue"]').addEventListener("click", () => ctx.goTo(5));
-        return;
+      synced = true;
+      await fillRing();
+      heading.textContent = "Everything's in";
+      lead.textContent = `${plural(result.accounts || 0, "account")}, ${plural(result.transactions || 0, "transaction")}.`;
+      if (step === 3) {
+        face("count");
+        requestAnimationFrame(() => setRoll($(".ob-count .roll"), (result.transactions || 0).toLocaleString("en-US")));
       }
+      ob.classList.add("is-filled");
+    } catch (err) {
+      if (!alive()) return;
+      heading.textContent = "That didn't go through";
+      lead.textContent = `${sentence(err.detail) || "The sync didn't finish."} No rush. Try again when you're ready.`;
+      button.textContent = "Try again";
+      face("lock");
+    } finally {
+      syncing = false;
+      button.disabled = false;
+      button.classList.remove("is-out");
+    }
+  }
 
-      const cards = accounts
-        .map(
-          (acc) => `
-          <div class="onboarding-account-card">
-            <div class="onboarding-account-id">
-              <span class="onboarding-tile" aria-hidden="true">${
-                acc.account_type === "liability" ? ICON_CARD : ICON_BANK
-              }</span>
-              <div class="onboarding-account-text">
-                <p class="onboarding-account-name">${escapeHtml(acc.name || acc.display_name)}</p>
-                <p class="onboarding-account-sub">${escapeHtml(accountSubtitle(acc))}</p>
-              </div>
-            </div>
-            <p class="onboarding-account-balance u-tabular">${escapeHtml(acc.balance_display)}</p>
-          </div>`
-        )
-        .join("");
-
-      body.innerHTML = `
-        <div class="onboarding-accounts">${cards}</div>
-        <p class="onboarding-hint">We guessed each account's type — you can change any of them any time.</p>
-        <div class="onboarding-actions">
-          <button type="button" class="btn btn-primary onboarding-cta" data-action="continue">Continue</button>
-        </div>
-      `;
-      body.querySelector('[data-action="continue"]').addEventListener("click", () => ctx.goTo(5));
-    })
-    .catch((err) => {
-      if (!body.isConnected) return;
-      body.innerHTML = `
-        <p class="onboarding-body">${escapeHtml(asSentence(err.detail) || "Couldn't load your accounts just now.")}</p>
-        <div class="onboarding-actions">
-          <button type="button" class="btn btn-ghost" data-action="retry">Try again</button>
-        </div>
-      `;
-      body.querySelector('[data-action="retry"]').addEventListener("click", () => loadAccounts(body, ctx));
+  /** The month so far, as Home draws it: one bar after another. */
+  async function fillRing() {
+    const home = await api.home().catch(() => null);
+    if (!home || !alive()) return;
+    ob.querySelectorAll(".tick").forEach((tick, i) => {
+      const day = home.daily_spending[i];
+      if (!day) return;
+      tick.style.setProperty("--h", day.height);
+      tick.className = `tick${i + 1 === home.day ? " is-today" : ""}`;
     });
+  }
+
+  // --------------------------------- 4 ---------------------------------
+
+  let accounts = [];
+  const saving = new Map(); // account id → a type that's still being tapped
+
+  async function showAccounts() {
+    const [lead, list] = [at(4, "[data-lead]"), at(4, "[data-list]")];
+    try {
+      accounts = await api.listAccounts();
+    } catch (err) {
+      lead.textContent = `${sentence(err.detail) || "Couldn't load your accounts just now."} They'll be on the Accounts page.`;
+      list.hidden = true;
+      return;
+    }
+    list.hidden = !accounts.length;
+    lead.textContent = accounts.length ? "We guessed each one's type. Tap a type to change it." : "Nothing synced yet. Accounts show up once a sync brings them in.";
+    list.innerHTML = accounts
+      .map(
+        (a, i) => `
+        <div class="ob-row" style="--n: ${i}" data-id="${esc(a.id)}">${tile(isCard(a) ? "card" : "bank")}
+          <span class="ob-name">${esc(shortName(a))}<small>${esc(bankLine(a))}</small></span>
+          <span class="ob-end"><b class="num">${esc(a.balance_display)}</b>${typeButton(a)}</span></div>`,
+      )
+      .join("");
+  }
+
+  function typeButton(a, fresh = "") {
+    return `<button type="button" class="ob-type${fresh}" data-type aria-label="${esc(`${shortName(a)} is ${jobName(a)}. Change it`)}">${esc(jobName(a))}</button>`;
+  }
+
+  function turnType(button) {
+    const row = button.closest("[data-id]");
+    const account = accounts.find((a) => a.id === row.dataset.id);
+    const was = { ...account };
+    const [type, job] = TYPES[(TYPES.findIndex(([, value]) => value === typeOf(account)) + 1) % TYPES.length];
+    Object.assign(account, { account_type: type, asset_type: null, liability_type: null }, jobBody(type, job));
+    const redraw = () => {
+      row.querySelector(".tile").outerHTML = tile(isCard(account) ? "card" : "bank");
+      row.querySelector("[data-type]").outerHTML = typeButton(account, " is-fresh");
+      row.querySelector("[data-type]").focus({ preventScroll: true });
+    };
+    redraw();
+    // Saved once the taps stop, so passing through a type doesn't set it.
+    const late = saving.get(account.id);
+    clearTimeout(late?.timer);
+    const before = late?.was || was;
+    const now = async () => {
+      saving.delete(account.id);
+      if (typeOf(before) === job) return;
+      try {
+        await api.patchAccount(account.id, jobBody(type, job));
+      } catch (err) {
+        Object.assign(account, before);
+        if (row.isConnected) redraw();
+        say(sentence(err.detail) || "Couldn't save that. You can change it on the Accounts page.", { kind: "problem" });
+      }
+    };
+    saving.set(account.id, { was: before, now, timer: setTimeout(now, 600) });
+  }
+
+  // --------------------------------- 5 ---------------------------------
+  // Neither answer is chosen for them. Skipping it, or setup, leaves checks
+  // off. Inside the app the app keeps itself up to date, so it isn't asked.
+
+  async function askUpdates() {
+    const status = await api.updateStatus().catch(() => null);
+    if (alive()) $("[data-updates]").hidden = !status || status.handled_by_app || status.enabled !== null;
+  }
+
+  async function answerUpdates(yes) {
+    const card = $("[data-updates]");
+    card.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    let text = yes ? "Got it. BlitZave will check once a day." : "Got it. You can turn this on later in Settings.";
+    try {
+      await api.setUpdateCheck(yes);
+    } catch (err) {
+      text = `${sentence(err.detail) || "Couldn't save that just now."} You can choose later in Settings.`;
+    }
+    if (!alive()) return;
+    card.querySelector("p").textContent = text;
+    $("[data-choices]").classList.remove("is-open");
+  }
+
+  // --------------------------------- In ---------------------------------
+
+  function enter(path) {
+    saving.forEach((late) => {
+      clearTimeout(late.timer);
+      late.now();
+    });
+    localStorage.setItem("bz.onboarded", "1");
+    const land = path || calm() ? null : liftRing($(".ob-ring"));
+    window.__bz.refreshShell(path);
+    land?.();
+  }
+
+  go(1, { focus: false });
 }
 
-function escapeHtml(value) {
-  const div = document.createElement("div");
-  div.textContent = value == null ? "" : String(value);
-  return div.innerHTML;
-}
-
-// -------------------------------- Step 5 --------------------------------
-// Three pointers, then into the app.
-
-function renderFinish(panel, _ctx) {
-  panel.innerHTML = `
-    <div class="onboarding-step">
-      ${stepHeadMarkup(5, "You're set")}
-      <div class="onboarding-pointers">
-        <div class="onboarding-pointer">
-          <span class="onboarding-tile" aria-hidden="true">${ICON_TRANSACTIONS_MINI}</span>
-          <div>
-            <p class="onboarding-pointer-title">Transactions</p>
-            <p class="onboarding-pointer-body">Review what came in and categorize what matters.</p>
-          </div>
-        </div>
-        <div class="onboarding-pointer">
-          <span class="onboarding-tile" aria-hidden="true">${ICON_CATEGORIES_MINI}</span>
-          <div>
-            <p class="onboarding-pointer-title">Categories</p>
-            <p class="onboarding-pointer-body">See where it's going, organized your way.</p>
-          </div>
-        </div>
-        <div class="onboarding-pointer">
-          <span class="onboarding-tile" aria-hidden="true">${ICON_SYNC_MINI}</span>
-          <div>
-            <p class="onboarding-pointer-title">Sync, anytime</p>
-            <p class="onboarding-pointer-body">One click, top of the sidebar, whenever you want the latest.</p>
-          </div>
-        </div>
-      </div>
-      <div class="onboarding-updates">
-        <p class="onboarding-pointer-title">Check for updates?</p>
-        <p class="onboarding-pointer-body">BlitZave can ask GitHub once a day whether a newer version
-          exists. It sends nothing about you or your money.</p>
-        <div class="onboarding-updates-choices" id="update-choices">
-          <button type="button" class="btn btn-ghost" data-update-choice="yes">Yes, check</button>
-          <button type="button" class="btn btn-quiet" data-update-choice="no">No thanks</button>
-        </div>
-      </div>
-      <div class="onboarding-first-goal">
-        <p class="onboarding-pointer-title">Set your first goal?</p>
-        <p class="onboarding-pointer-body">An emergency fund, a trip, a new phone. Give it a home in
-          one of your savings accounts, and BlitZave shows when you'll get there. Any time is fine.</p>
-      </div>
-      <div class="onboarding-actions">
-        <button type="button" class="btn btn-primary onboarding-cta" data-action="finish">Take me in</button>
-        <button type="button" class="btn btn-ghost" data-action="first-goal">Set my first goal</button>
-      </div>
-    </div>
-  `;
-  panel.querySelector('[data-action="finish"]').addEventListener("click", finishOnboarding);
-  // Optional: the same finish, then straight to Savings, which walks through
-  // picking a goal account first if there isn't one yet.
-  panel.querySelector('[data-action="first-goal"]').addEventListener("click", () => {
-    finishOnboarding();
-    window.location.hash = "/savings";
-  });
-  wireUpdateChoice(panel.querySelector("#update-choices"));
-}
-
-// Neither answer is preselected. Skipping it, or onboarding, leaves checks
-// off; the sidebar footer can turn them on any time.
-function wireUpdateChoice(choices) {
-  choices.addEventListener("click", (event) => {
-    const choice = event.target.closest("[data-update-choice]")?.dataset.updateChoice;
-    if (!choice) return;
-    const enabled = choice === "yes";
-    choices.querySelectorAll("button").forEach((b) => (b.disabled = true));
-    api
-      .setUpdateCheck(enabled)
-      .then(() => {
-        if (!choices.isConnected) return;
-        choices.innerHTML = `<p class="onboarding-updates-done">${
-          enabled
-            ? "Got it. BlitZave will check once a day."
-            : "Got it. You can turn this on later at the bottom of the sidebar."
-        }</p>`;
-      })
-      .catch((err) => {
-        if (!choices.isConnected) return;
-        choices.innerHTML = `<p class="onboarding-updates-done">${escapeHtml(
-          asSentence(err.detail) || "Couldn't save that just now."
-        )} You can choose later at the bottom of the sidebar.</p>`;
-      });
-  });
-}
-
-// ------------------------------ Shared bits ------------------------------
-
-function wireSkip(panel, ctx) {
-  const skipBtn = panel.querySelector('[data-action="skip"]');
-  if (skipBtn) skipBtn.addEventListener("click", () => ctx.skip());
+/** The ring flies to where Home keeps it. Returns what to call once Home is on
+ * its way: the copy waits for Home's own ring, meets it, and hands over. */
+function liftRing(ring) {
+  const from = ring.getBoundingClientRect();
+  const copy = ring.cloneNode(true);
+  const holder = document.createElement("div");
+  holder.className = "ob-flight";
+  copy.style.cssText = `--ring: ${from.width}px; left: ${from.left}px; top: ${from.top}px; margin: 0; translate: 0; scale: 1;`;
+  holder.append(copy);
+  return () => {
+    document.body.append(holder);
+    const started = performance.now();
+    const look = () => {
+      const home = document.querySelector(".home .ring:not(.is-waiting)");
+      if (!home && performance.now() - started < 1200) return requestAnimationFrame(look);
+      if (!home) return holder.remove();
+      const to = home.getBoundingClientRect();
+      const easing = getComputedStyle(document.documentElement).getPropertyValue("--smooth").trim();
+      home.animate([{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], { duration: 680 });
+      copy.animate(
+        [{ translate: "0px 0px", scale: 1 }, { translate: `${to.left + to.width / 2 - from.left - from.width / 2}px ${to.top + to.height / 2 - from.top - from.height / 2}px`, scale: to.width / from.width }],
+        { duration: 680, easing, fill: "forwards" },
+      );
+      return copy.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0 }], { duration: 760, fill: "forwards" }).finished.then(() => holder.remove(), () => holder.remove());
+    };
+    look();
+  };
 }

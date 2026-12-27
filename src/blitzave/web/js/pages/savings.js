@@ -1,555 +1,406 @@
-// BlitZave — Savings (#/savings). Goals, grouped by the goal account they
-// live in (design canvas "BlitZave — Home & Savings", third pass).
+// BlitZave — Savings (#/savings): what's set aside, and what it's for.
 //
-//   Milestone one big target (Retirement) that owns whole goal accounts: its
-//             own progress on top, then each account's. The card leads to the
-//             milestone's page. Its accounts never appear again as Critical
-//             cards.
-//   Critical  one card per goal: it has its account to itself, so the card
-//             is the goal and the account together (ring + account footer).
-//   Regular   one card per shared account: its goals in the order money
-//             fills them, top first, with a rail showing how far it reaches.
-//   Free      goal accounts with no goal yet, ready for one.
+//   Top       the total across every goal account, and "New goal".
+//   Question  when money left a goal account and the amount is close to what
+//             a funded goal needed: "Was that the PS5?". Asked once; the
+//             engine decides which (refine/goals.goal_questions).
+//   Cards     a goal with an account to itself, or a milestone and the
+//             accounts that count toward it. When it gets there is a tap down.
+//   Pools     an account several goals share. Its money is one pipe: the goals
+//             stand in front of it in the order they fill, and dragging one
+//             (or the arrow keys on its handle) changes that order.
 //
-// Above them, a question card when money left a goal account and the amount
-// is close to what a funded goal needed: "Was that the PS5?". Each is asked
-// once; the engine decides which (refine/goals.goal_questions).
+// New and existing goals open as a sheet over this page (goal-form.js), so
+// the address keeps up: #/savings?new=goal, #/savings?goal=12.
 //
 // The engine decides every number: who gets what (refine/goals.py), the
-// percentages, every *_display string. This page only lays them out. Cents
-// are used only for geometry (how far a rail runs). Reordering asks the
-// engine and redraws from its answer, so the split on screen is always the
-// one the engine computed.
+// percents, every *_display string. Reordering asks the engine, and the
+// figures roll to its answer.
 
 // Versioned import: a tab left open across an update still holds the old
 // api.js, which lacks the goal and export calls (LESSONS.md 13).
 import * as api from "../api.js?v=goals";
 import { accountName, accountSource } from "../components/account-name.js";
-import {
-  ICON_CHECK,
-  barMarkup,
-  completedListMarkup,
-  escapeHtml,
-  longDate,
-  milestoneAccountMarkup,
-  percentText,
-  scheduleText,
-  stateChip,
-} from "../components/goal-parts.js";
+import { completedRow, facts, goalOrb, partHint, partSaved, scheduleText } from "../components/goal-parts.js";
+import { chev, esc, fig, flip, foldId, icon, longDate, roll, say, setRoll, settle, tile, trouble } from "../ui.js";
+import { openFromAddress, wireSheetLinks } from "./goal-form.js";
 
-const ICON_PLUS = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-`;
-const ICON_SHIELD = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-  </svg>
-`;
-const ICON_LAYERS = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m12 2 10 5-10 5L2 7z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" />
-  </svg>
-`;
-const ICON_BANK = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3 21h18" /><path d="M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9" /><path d="M12 3 3 8.5h18z" />
-  </svg>
-`;
-const ICON_ORDER = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" /></svg>
-`;
-const ICON_UP = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
-`;
-const ICON_DOWN = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-`;
-const ICON_FLAG = `
-  <svg class="savings-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" />
-  </svg>
-`;
+const HERE = "/savings";
 
-// The account's name, then quietly which one it is: "Rainy day · Harbor Bank".
-function accountMarkup(home) {
-  const source = accountSource(home);
-  return `<strong class="goal-account-name">${escapeHtml(accountName(home))}</strong>${
-    source ? ` · ${escapeHtml(source)}` : ""
-  }`;
-}
-
-function showToast(message, kind = "default") {
-  const stack = document.getElementById("toast-stack");
-  if (!stack) return;
-  const toast = document.createElement("div");
-  toast.className = kind === "danger" ? "toast toast-danger" : "toast";
-  toast.textContent = message;
-  stack.appendChild(toast);
-  requestAnimationFrame(() => toast.classList.add("is-visible"));
-  setTimeout(() => {
-    toast.classList.remove("is-visible");
-    setTimeout(() => toast.remove(), 220);
-  }, 3400);
-}
-
-export async function render(root) {
-  root.innerHTML = `
-    <div class="savings-page">
-      <header class="savings-intro">
-        <p class="eyebrow">Savings</p>
-        <div class="skeleton" style="width: 220px; height: 2.6em; margin-top: 8px;"></div>
-        <div class="skeleton skeleton-text" style="width: 280px; margin-top: 12px;"></div>
-      </header>
-    </div>
-  `;
-
+export async function render(root, params = {}) {
+  root.innerHTML = `<div class="skeleton" style="width: 280px; height: 60px"></div>`;
   let view;
   try {
     view = await api.listGoals();
   } catch (err) {
-    root.innerHTML = `
-      <div class="empty-state">
-        <p class="empty-state-title">Couldn't load your savings</p>
-        <p class="empty-state-body">${escapeHtml((err && err.detail) || "Something went wrong reaching BlitZave.")}</p>
-        <button class="btn btn-ghost" type="button" id="savings-retry">Try again</button>
-      </div>
-    `;
-    root.querySelector("#savings-retry").addEventListener("click", () => render(root));
+    trouble(root, "Couldn't load your savings", err, () => render(root));
     return;
   }
+  draw(root, view);
+  const sheets = { at: HERE, view: () => root.view, changed: () => refresh(root) };
+  wireSheetLinks(root, sheets);
+  openFromAddress(params, sheets);
+}
 
-  if (!view.accounts.length) {
-    renderNoGoalAccounts(root);
-    return;
-  }
-  renderSavings(root, view);
+/** Something was saved: draw it again from the engine, and let what moved travel. */
+async function refresh(root) {
+  const view = await api.listGoals();
+  flip(root, () => draw(root, view));
+}
+
+function draw(root, view) {
+  root.view = view;
+  root.innerHTML = view.accounts.length ? page(view) : noGoalAccounts;
+  if (!view.accounts.length) return;
+  root.querySelectorAll("[data-question]").forEach((card, i) => wireQuestion(root, card, view.questions[i]));
+  root.querySelectorAll("[data-pool]").forEach((card) =>
+    wirePool(card, view.accounts.find((home) => home.id === card.dataset.pool), () => refresh(root)),
+  );
 }
 
 // Before any account is a goal account, the page teaches the one idea that
 // makes the rest work: goals live in their own accounts.
-function renderNoGoalAccounts(root) {
-  root.innerHTML = `
-    <div class="savings-page">
-      <header class="savings-intro">
-        <p class="eyebrow">Savings</p>
-        <h1 class="savings-intro-title">Give your goals a place to live</h1>
-        <p class="savings-intro-lede">
-          Goals live in goal accounts: savings accounts at your bank that hold money for
-          something specific. A critical goal, like an emergency fund, gets an account to
-          itself. Smaller goals, like a trip or a new phone, can share one.
-        </p>
-      </header>
-      <div class="savings-empty card">
-        <span class="savings-empty-mark" aria-hidden="true">${ICON_BANK}</span>
-        <div class="savings-empty-text">
-          <p class="savings-empty-title">Pick an account for your goals</p>
-          <p class="savings-empty-body">
-            On Accounts, open a savings account's menu and choose <strong>Goal account</strong>.
-            It shows up here, ready for its first goal.
-          </p>
-        </div>
-        <a class="btn btn-primary" href="#/accounts">Go to Accounts</a>
-      </div>
-    </div>
-  `;
-}
+const noGoalAccounts = `
+  <div class="card teach">
+    <h2>Give your goals a place to live</h2>
+    <p>Goals live in goal accounts: savings accounts at your bank that hold money for something
+      specific. A goal you can't go without, like an emergency fund, gets an account to itself.
+      Smaller ones, like a trip or a new phone, can share one.</p>
+    <p>On Accounts, open a savings account's menu and choose <strong>Goal account</strong>.
+      It shows up here, ready for its first goal.</p>
+    <a class="btn btn-main lit" href="#/accounts">Go to Accounts</a>
+  </div>`;
 
-function renderSavings(root, view) {
+function page(view) {
   // An account a milestone owns is shown inside the milestone, once.
   const owned = (home) => home.goals.some((goal) => goal.milestone_id != null);
   const milestones = view.milestones || [];
-  const critical = view.accounts.filter(
-    (home) => home.goals.length === 1 && home.goals[0].goal_level === "critical" && !owned(home)
+  const single = view.accounts.filter(
+    (home) => home.goals.length === 1 && home.goals[0].goal_level === "critical" && !owned(home),
   );
-  const shared = view.accounts.filter(
-    (home) => home.goals.length && !owned(home) && !critical.includes(home)
-  );
+  const shared = view.accounts.filter((home) => home.goals.length && !owned(home) && !single.includes(home));
   const free = view.accounts.filter((home) => !home.goals.length);
-  const thisYear = String(new Date().getFullYear());
-  const completedIds = new Set(view.completed.filter((g) => g.is_milestone).map((g) => g.id));
-  const completed = view.completed.filter(
-    (goal) => goal.completed_on.startsWith(thisYear) && !completedIds.has(goal.milestone_id)
+  const milestoneIds = new Set(view.completed.filter((goal) => goal.is_milestone).map((goal) => goal.id));
+  const done = view.completed.filter(
+    (goal) => goal.completed_on.startsWith(String(new Date().getFullYear())) && !milestoneIds.has(goal.milestone_id),
   );
   const count = view.accounts.length;
-  root.innerHTML = `
-    <div class="savings-page">
-      <header class="savings-intro savings-intro--hero">
-        <div>
-          <p class="eyebrow">Savings</p>
-          <p class="figure-hero savings-total u-tabular">${escapeHtml(view.total_display)}</p>
-          <h1 class="savings-intro-sub">Set aside across ${count} goal ${count === 1 ? "account" : "accounts"}</h1>
-        </div>
-        <div class="savings-intro-actions">
-          <a class="btn btn-ghost" href="#/savings/new?kind=milestone">${ICON_FLAG}<span>New milestone</span></a>
-          <a class="btn btn-primary" href="#/savings/new">${ICON_PLUS}<span>New goal</span></a>
-        </div>
-      </header>
-      <div class="savings-sections"></div>
-    </div>
-  `;
-  const sections = root.querySelector(".savings-sections");
-  (view.questions || []).forEach((question) => sections.appendChild(questionCard(root, question)));
-
-  if (milestones.length) {
-    const section = sectionEl("Milestones", ICON_FLAG, "savings-milestone-h");
-    milestones.forEach((milestone) => section.appendChild(milestoneCard(milestone)));
-    sections.appendChild(section);
-  }
-
-  if (!critical.length && !shared.length && !milestones.length) {
-    const hint = document.createElement("p");
-    hint.className = "savings-hint";
-    hint.textContent = "Your goal accounts are ready. Give one its first goal.";
-    sections.appendChild(hint);
-  }
-
-  if (critical.length) {
-    const section = sectionEl("Critical", ICON_SHIELD, "savings-critical-h");
-    const grid = document.createElement("div");
-    grid.className = "savings-critical-grid";
-    critical.forEach((home) => grid.insertAdjacentHTML("beforeend", criticalCardMarkup(home)));
-    section.appendChild(grid);
-    sections.appendChild(section);
-  }
-
-  if (shared.length) {
-    const section = sectionEl("Regular", ICON_LAYERS, "savings-regular-h");
-    shared.forEach((home) => section.appendChild(sharedCard(home)));
-    sections.appendChild(section);
-  }
-
-  if (free.length) {
-    const section = sectionEl("Ready for a goal", ICON_BANK, "savings-free-h");
-    free.forEach((home) => section.insertAdjacentHTML("beforeend", freeStripMarkup(home)));
-    sections.appendChild(section);
-  }
-
-  if (completed.length) {
-    const section = sectionEl("Completed this year", ICON_CHECK, "savings-done-h");
-    section.insertAdjacentHTML("beforeend", completedListMarkup(completed));
-    sections.appendChild(section);
-  }
-}
-
-function sectionEl(title, icon, id) {
-  const section = document.createElement("section");
-  section.className = "savings-section";
-  section.setAttribute("aria-labelledby", id);
-  section.innerHTML = `<h2 class="savings-section-title" id="${id}">${icon}<span>${escapeHtml(title)}</span></h2>`;
-  return section;
-}
-
-// --- critical: the goal and its account are one card ---------------------------
-
-const RING_R = 38;
-const RING_C = 2 * Math.PI * RING_R;
-
-function ringMarkup(goal) {
-  const filled = (Math.min(goal.saved_percent, 100) / 100) * RING_C;
   return `
-    <svg class="goal-ring goal-ring--${goal.state}" viewBox="0 0 96 96" role="img"
-         aria-label="${escapeHtml(percentText(goal))} of the goal">
-      <circle class="goal-ring-track" cx="48" cy="48" r="${RING_R}" />
-      <circle class="goal-ring-fill" cx="48" cy="48" r="${RING_R}"
-              stroke-dasharray="${filled.toFixed(1)} ${RING_C.toFixed(1)}" transform="rotate(-90 48 48)" />
-      <text class="goal-ring-text" x="48" y="54" text-anchor="middle">${escapeHtml(percentText(goal))}</text>
-    </svg>
-  `;
+    <div class="lead">
+      <div><span class="fig num">${fig(view.total_display)}</span>
+        <p class="sub">Set aside across ${count} goal ${count === 1 ? "account" : "accounts"}</p></div>
+      <div class="acts">
+        <a class="btn btn-soft lit" href="#/savings?new=milestone" data-sheet>New milestone</a>
+        <a class="btn btn-main lit" href="#/savings?new=goal" data-sheet>${icon("plus", "ic-s")}New goal</a>
+      </div>
+    </div>
+    ${(view.questions || []).map(questionCard).join("")}
+    ${single.length || milestones.length ? `<div class="duo">${single.map(goalCard).join("")}${milestones.map(milestoneCard).join("")}</div>` : ""}
+    ${shared.map(poolCard).join("")}
+    ${free.map(freeCard).join("")}
+    ${done.length ? `<h2 class="h2">Completed this year</h2>${completedRow(done, HERE)}` : ""}`;
 }
 
-function criticalLine(goal) {
-  if (goal.state === "done") return "Fully funded. It's there whenever you need it.";
-  if (goal.state === "in_progress") return `${goal.to_go_display} to go.`;
-  return "Ready for its first deposit.";
+// ------------------------- One goal, one account -------------------------
+
+const goalLine = (goal) =>
+  goal.state === "done"
+    ? "Fully funded. It's there whenever you need it."
+    : goal.state === "in_progress" ? `${goal.to_go_display} to go` : "Ready for its first deposit";
+
+function goalTop(goal, name, line) {
+  return `
+    <div class="goal-top">${goalOrb(goal)}
+      <div><h2>${name}</h2><span class="fig num">${esc(goal.saved_display)} <em>of ${esc(goal.budget_display)}</em></span>
+        <p class="note">${esc(line)}</p></div></div>`;
 }
 
-function criticalCardMarkup(home) {
+function more(label, inside) {
+  const id = foldId();
+  return `
+    <button type="button" class="goal-more" aria-expanded="false" aria-controls="${id}" data-fold>${label}${chev}</button>
+    <div class="fold" id="${id}"><div class="in"><div style="padding-top: 14px">${inside}</div></div></div>`;
+}
+
+const accountLink = (home) => `<a href="#/accounts/${encodeURIComponent(home.id)}">${esc(accountName(home))}</a>`;
+
+function goalCard(home) {
   const goal = home.goals[0];
-  const when = scheduleText(goal);
   return `
-    <a class="card card-interactive goal-vault" href="#/savings/${goal.id}">
-      <div class="goal-vault-body">
-        ${ringMarkup(goal)}
-        <div class="goal-vault-text">
-          <div class="goal-vault-head">
-            <span class="goal-vault-name">${escapeHtml(goal.name)}</span>
-            ${stateChip(goal)}
-          </div>
-          <p class="goal-amounts u-tabular">
-            <span class="goal-amounts-have">${escapeHtml(goal.saved_display)}</span>
-            <span class="goal-amounts-of">of ${escapeHtml(goal.budget_display)}</span>
-          </p>
-          <p class="goal-vault-line">${escapeHtml(criticalLine(goal))}${when ? ` <span class="goal-when">${escapeHtml(when)}</span>` : ""}</p>
-          ${goal.pace_line ? `<p class="goal-pace">${escapeHtml(goal.pace_line)}</p>` : ""}
-        </div>
-      </div>
-      <div class="goal-vault-account">${ICON_BANK}<span>${accountMarkup(home)}</span></div>
-    </a>
-  `;
+    <article class="card goal" data-flip="goal-${goal.id}">
+      ${goalTop(goal, esc(goal.name), goalLine(goal))}
+      ${more(
+        goal.pace_line ? "When it gets there" : "About this goal",
+        `${goal.pace_line ? `<p class="note rise" style="padding-bottom: 12px">${esc(goal.pace_line)}</p>` : ""}
+         ${facts([["Lives in", accountLink(home)], ["Bank", esc(accountSource(home))], ["Target date", esc(scheduleText(goal) || "None")]])}
+         <div class="goal-foot"><a class="btn btn-well lit" href="#/savings?goal=${goal.id}" data-sheet>Edit goal</a></div>`,
+      )}
+    </article>`;
 }
 
-// --- milestone: one target, and each account working toward it ----------------------
-
-function milestoneLine(milestone) {
-  if (!milestone.accounts.length) return "Add the accounts that count toward it.";
-  if (milestone.state === "done") return "Reached. Well done.";
-  return `${milestone.to_go_display} to go.`;
-}
-
-// The whole card leads to the milestone's page; the link itself is its name.
 function milestoneCard(milestone) {
-  const card = document.createElement("div");
-  card.className = "card card-interactive goal-milestone";
-  const when = scheduleText(milestone);
-  card.innerHTML = `
-    <div class="goal-vault-body">
-      ${ringMarkup(milestone)}
-      <div class="goal-vault-text">
-        <div class="goal-vault-head">
-          <a class="goal-vault-name goal-milestone-name" href="#/savings/${milestone.id}">${escapeHtml(milestone.name)}</a>
-          ${stateChip(milestone)}
-        </div>
-        <p class="goal-amounts u-tabular">
-          <span class="goal-amounts-have">${escapeHtml(milestone.saved_display)}</span>
-          <span class="goal-amounts-of">of ${escapeHtml(milestone.budget_display)}</span>
-        </p>
-        <p class="goal-vault-line">${escapeHtml(milestoneLine(milestone))}${when ? ` <span class="goal-when">${escapeHtml(when)}</span>` : ""}</p>
-        ${milestone.pace_line ? `<p class="goal-pace">${escapeHtml(milestone.pace_line)}</p>` : ""}
-      </div>
-    </div>
-    ${
-      milestone.accounts.length
-        ? `<ul class="goal-children" aria-label="Accounts in ${escapeHtml(milestone.name)}">
-            ${milestone.accounts.map((account) => milestoneAccountMarkup(milestone, account)).join("")}
-          </ul>`
-        : `<a class="goal-add-here goal-milestone-add" href="#/savings/new?milestone=${milestone.id}">${ICON_PLUS}<span>Add an account</span></a>`
-    }
-  `;
-  return card;
+  const { accounts } = milestone;
+  const page = `#/savings/${milestone.id}`;
+  const line = !accounts.length
+    ? "Add the accounts that count toward it"
+    : milestone.state === "done" ? "Reached. Well done." : `${milestone.to_go_display} to go`;
+  const parts = accounts
+    .map(
+      (account, i) => `
+      <div class="subline rise" style="--n: ${i}"><div><b>${esc(account.account_name)}</b><br><small>${esc(partHint(milestone, account))}</small></div>
+        <b class="num">${esc(partSaved(account))}</b></div>`,
+    )
+    .join("");
+  return `
+    <article class="card goal" data-flip="goal-${milestone.id}">
+      ${goalTop(milestone, `<a href="${page}">${esc(milestone.name)}</a>`, line)}
+      ${more(
+        accounts.length ? (accounts.length === 1 ? "Its account" : `Its ${accounts.length} accounts`) : "About this milestone",
+        `${milestone.pace_line ? `<p class="note rise" style="padding-bottom: 12px">${esc(milestone.pace_line)}</p>` : ""}${parts}
+         <div class="goal-foot"><a class="btn btn-well lit" href="${page}">Open ${esc(milestone.name)}</a></div>`,
+      )}
+    </article>`;
 }
 
-// --- regular: a shared account and the line its money fills -----------------------
+// ------------------------ One account, several goals ------------------------
 
-function regularHint(goal, above) {
-  if (goal.state === "done") return "Ready when you are";
+function rowNote(goal, above) {
+  if (goal.state === "done") return "Funded. Ready when you are";
   if (goal.state === "in_progress") return `${goal.to_go_display} to go`;
   return above ? `Fills after ${above.name}` : "Fills first";
 }
 
-function sharedCard(home) {
-  const card = document.createElement("div");
-  card.className = "card goal-pool";
-  drawSharedCard(card, home, false);
-  return card;
-}
-
-function drawSharedCard(card, home, ordering, announcement = "") {
-  const n = home.goals.length;
-  const canOrder = n > 1;
-  card.innerHTML = `
-    <div class="goal-pool-head">
-      <div class="goal-pool-id">
-        <span class="goal-pool-mark" aria-hidden="true">${ICON_BANK}</span>
-        <div>
-          <p class="goal-pool-name">${escapeHtml(accountName(home))}</p>
-          <p class="goal-pool-meta">${escapeHtml(
-            [accountSource(home), `shared by ${n} ${n === 1 ? "goal" : "goals"}`]
-              .filter(Boolean)
-              .join(" · ")
-          )}</p>
-        </div>
-      </div>
-      <div class="goal-pool-side">
-        <span class="goal-pool-balance u-tabular">${escapeHtml(home.balance_display ?? "No balance yet")}</span>
-        ${
-          ordering
-            ? `<button type="button" class="btn btn-primary" data-action="done">Done</button>`
-            : canOrder
-              ? `<button type="button" class="btn btn-ghost" data-action="order">${ICON_ORDER}<span>Change order</span></button>`
-              : ""
-        }
-      </div>
-    </div>
-    ${
-      ordering
-        ? `<p class="goal-pool-explain">Money here fills the top goal first, then flows down to the next. Moving a goal moves the money with it, right away.</p>`
-        : ""
-    }
-    <ol class="goal-line${ordering ? " is-ordering" : ""}" aria-label="Goals in ${escapeHtml(accountName(home))}, in the order they fill">
-      ${home.goals.map((goal, i) => lineRowMarkup(home, goal, i, ordering)).join("")}
-    </ol>
-    ${
-      home.unassigned_cents > 0
-        ? `<p class="goal-pool-left u-tabular"><strong>${escapeHtml(home.unassigned_display)}</strong> more than these goals need. It goes to the next goal you add here.</p>`
-        : ""
-    }
-    ${
-      ordering
-        ? ""
-        : `<div class="goal-pool-add"><a class="goal-add-here" href="#/savings/new?account=${encodeURIComponent(home.id)}&level=regular">${ICON_PLUS}<span>Add a goal here</span></a></div>`
-    }
-    <p class="sr-only" aria-live="polite">${escapeHtml(announcement)}</p>
-  `;
-
-  card.querySelector('[data-action="order"]')?.addEventListener("click", () => {
-    drawSharedCard(card, home, true);
-    card.querySelector(".goal-move:not([disabled])")?.focus();
-  });
-  card.querySelector('[data-action="done"]')?.addEventListener("click", () => {
-    drawSharedCard(card, home, false);
-  });
-  card.querySelectorAll(".goal-move").forEach((btn) => {
-    btn.addEventListener("click", () => move(card, home, Number(btn.dataset.index), Number(btn.dataset.step)));
-  });
-}
-
-async function move(card, home, index, step) {
-  const ids = home.goals.map((goal) => goal.id);
-  const target = index + step;
-  if (target < 0 || target >= ids.length) return;
-  [ids[index], ids[target]] = [ids[target], ids[index]];
-  card.querySelectorAll(".goal-move").forEach((btn) => {
-    btn.disabled = true;
-  });
-  try {
-    const updated = await api.reorderGoals(home.id, ids);
-    Object.assign(home, updated);
-    const movedGoal = home.goals[target];
-    drawSharedCard(card, home, true, `${movedGoal.name} is now number ${target + 1}.`);
-    const again = card.querySelector(`.goal-move[data-index="${target}"][data-step="${step}"]:not([disabled])`)
-      || card.querySelector(`.goal-move[data-index="${target}"]:not([disabled])`);
-    again?.focus();
-  } catch (err) {
-    // A 409 means the line changed elsewhere (a goal was added or bought):
-    // start again from what the engine has now.
-    showToast(
-      err && err.status === 409
-        ? "This line changed since the page loaded. Here it is as it stands now."
-        : (err && err.detail) || "Couldn't change the order. Try again.",
-      err && err.status === 409 ? "default" : "danger"
-    );
-    try {
-      const fresh = (await api.listGoals()).accounts.find((a) => a.id === home.id);
-      if (fresh) Object.assign(home, fresh);
-    } catch {
-      // Keep what's on screen; the toast already said what happened.
-    }
-    drawSharedCard(card, home, true);
-  }
-}
-
-function lineRowMarkup(home, goal, i, ordering) {
-  const goals = home.goals;
-  const above = i > 0 ? goals[i - 1] : null;
-  const next = goals[i + 1];
-  // How far the money reaches, for the rail: it touches a goal that has
-  // anything, and runs past one that's full while money still flows on.
-  const reached = goal.saved_cents > 0;
-  const through =
-    goal.state === "done" && (next ? next.saved_cents > 0 : home.unassigned_cents > 0);
-  const when = scheduleText(goal);
-  const name = ordering
-    ? `<span class="goal-row-name">${escapeHtml(goal.name)}</span>`
-    : `<a class="goal-row-name" href="#/savings/${goal.id}">${escapeHtml(goal.name)}</a>`;
-  const moves = ordering
-    ? `<span class="goal-moves">
-        <button type="button" class="btn btn-ghost goal-move" data-index="${i}" data-step="-1"
-                aria-label="Move ${escapeHtml(goal.name)} up" ${i === 0 ? "disabled" : ""}>${ICON_UP}</button>
-        <button type="button" class="btn btn-ghost goal-move" data-index="${i}" data-step="1"
-                aria-label="Move ${escapeHtml(goal.name)} down" ${i === goals.length - 1 ? "disabled" : ""}>${ICON_DOWN}</button>
-      </span>`
-    : "";
+function pipeGoal(goal, i) {
+  const cls = `${goal.state === "done" ? " is-done" : ""}${goal.saved_percent > 18 ? " is-lit" : ""}`;
   return `
-    <li class="goal-row">
-      <span class="goal-rail" aria-hidden="true">
-        <span class="goal-rail-seg${reached ? " is-filled" : ""}"></span>
-        <span class="goal-rail-dot${reached && !through ? " is-on" : ""}"></span>
-        <span class="goal-rail-seg${through ? " is-filled" : ""}"></span>
-      </span>
-      <span class="goal-row-n" aria-hidden="true">${i + 1}</span>
-      <div class="goal-row-body">
-        <div class="goal-row-head">
-          ${name}
-          <span class="goal-row-amounts u-tabular"><strong>${escapeHtml(goal.saved_display)}</strong> of ${escapeHtml(goal.budget_display)}</span>
-          ${moves}
-        </div>
-        ${barMarkup(goal)}
-        <div class="goal-row-foot">
-          ${stateChip(goal)}
-          <span class="goal-row-hint">${escapeHtml(regularHint(goal, above))}</span>
-          ${when ? `<span class="goal-when">${escapeHtml(when)}</span>` : ""}
-        </div>
-        ${goal.pace_line && !ordering ? `<p class="goal-pace">${escapeHtml(goal.pace_line)}</p>` : ""}
+    <div class="pipe-goal${cls}" style="--w: ${goal.budget_cents}" data-flip="pipe-${goal.id}" data-pipe="${goal.id}">
+      <b style="--v: ${Math.min(goal.saved_percent, 100)}"></b><span><em class="long">${esc(goal.name)}</em><em class="short">${i + 1}</em></span></div>`;
+}
+
+function queueRow(goal, i, goals) {
+  const id = foldId();
+  return `
+    <li class="queue-row${i ? "" : " is-first"}" data-goal="${goal.id}" data-flip="row-${goal.id}">
+      <div class="queue-line">
+        ${goals.length > 1 ? `<button type="button" class="grip" aria-label="Move ${esc(goal.name)}. Drag, or use the arrow keys">${icon("grip", "ic-s")}</button>` : `<span style="width: 6px"></span>`}
+        <button type="button" class="queue-open" aria-expanded="false" aria-controls="${id}" data-fold>
+          ${goalOrb(goal, String(i + 1))}
+          <span class="name">${esc(goal.name)}<small class="num" data-note>${esc(rowNote(goal, goals[i - 1]))}</small></span>
+          <span class="amt num">${roll(goal.saved_display)}<small>of ${esc(goal.budget_display)}</small></span>${chev}
+        </button>
       </div>
-    </li>
-  `;
+      <div class="fold" id="${id}"><div class="in"><div class="queue-more">
+        <p class="rise" data-pace>${esc(goal.pace_line || goalLine(goal))}</p>
+        <p class="rise" style="--n: 1; color: var(--ink-3)">${esc(scheduleText(goal) || "No target date yet")}</p>
+        <p class="rise" style="--n: 2"><a href="#/savings?goal=${goal.id}" data-sheet>Edit goal</a></p>
+      </div></div></div>
+    </li>`;
 }
 
-// --- "Was that the PS5?" ---------------------------------------------------------
-
-function questionCard(root, question) {
-  const card = document.createElement("section");
-  card.className = "card goal-question";
-  card.setAttribute("aria-label", `Was that the ${question.goal_name}?`);
-  card.innerHTML = `
-    <p class="goal-question-where">${escapeHtml(question.account_name)} · ${escapeHtml(longDate(question.purchased_on))}</p>
-    <p class="goal-question-text">
-      <span class="u-tabular">${escapeHtml(question.amount_display)}</span> left this account.
-      Was that the ${escapeHtml(question.goal_name)}?
-    </p>
-    <div class="goal-question-actions">
-      <button type="button" class="btn btn-primary" data-answer="bought">Yes, I bought it</button>
-      <button type="button" class="btn btn-ghost" data-answer="other">It was something else</button>
-    </div>
-  `;
-  card.querySelectorAll("[data-answer]").forEach((btn) =>
-    btn.addEventListener("click", async () => {
-      card.querySelectorAll("[data-answer]").forEach((b) => {
-        b.disabled = true;
-      });
-      try {
-        const view = await api.answerGoalQuestion(
-          question.transaction_id, question.goal_id, btn.dataset.answer
-        );
-        showToast(
-          btn.dataset.answer === "bought"
-            ? `Enjoy the ${question.goal_name}. It's under Completed this year, and the goals below it move up.`
-            : "Got it. That money comes off the bottom of the line."
-        );
-        renderSavings(root, view);
-      } catch (err) {
-        // A 409 means it was answered elsewhere or the goal changed: show
-        // the page as it is now.
-        showToast(
-          err && err.status === 409
-            ? "That one's already settled. Here's where things stand."
-            : (err && err.detail) || "Couldn't save that answer. Try again.",
-          err && err.status === 409 ? "default" : "danger"
-        );
-        render(root);
-      }
-    })
-  );
-  return card;
-}
-
-// --- free accounts -----------------------------------------------------------------
-
-function freeStripMarkup(home) {
-  const holds = home.balance_display
-    ? ` holds <strong class="u-tabular">${escapeHtml(home.balance_display)}</strong> with no goal yet.`
-    : " has no goal yet.";
+function poolCard(home) {
+  const { goals } = home;
+  const shared = `shared by ${goals.length} goals`;
   const source = accountSource(home);
   return `
-    <div class="goal-free">
-      <div class="goal-free-text">
-        <span class="goal-pool-mark" aria-hidden="true">${ICON_BANK}</span>
-        <div>
-          <p><strong>${escapeHtml(accountName(home))}</strong>${holds}</p>
-          ${source ? `<p class="goal-pool-meta">${escapeHtml(source)}</p>` : ""}
-        </div>
+    <article class="card pool" data-pool="${esc(home.id)}" data-flip="pool-${esc(home.id)}" aria-label="${esc(accountName(home))}">
+      <div class="pool-head">${tile("bank")}
+        <div><h2>${esc(accountName(home))}</h2><p>${esc(goals.length > 1 ? (source ? `${source}, ${shared}` : shared[0].toUpperCase() + shared.slice(1)) : source)}</p></div>
+        <span class="fig num">${esc(home.balance_display ?? "No balance yet")}</span></div>
+      <div class="pipe" aria-hidden="true">${goals.map(pipeGoal).join("")}</div>
+      <ol class="queue" aria-label="Goals in the order they fill">${goals.map(queueRow).join("")}</ol>
+      <p class="pool-left num" data-left${home.unassigned_cents > 0 ? "" : " hidden"}>${leftText(home)}</p>
+      <p class="sr-only" aria-live="polite" data-spoken></p>
+      <a class="add-row" href="#/savings?new=goal&account=${encodeURIComponent(home.id)}&level=regular" data-sheet>
+        <span class="orb is-empty" style="color: var(--accent)">${icon("plus")}</span>Add a goal here</a>
+    </article>`;
+}
+
+const leftText = (home) =>
+  `<b>${esc(home.unassigned_display ?? "")}</b> more than these goals need. It goes to the next goal you add here.`;
+
+/** The engine's figures onto the rows that are already there. */
+function showFigures(card, home) {
+  home.goals.forEach((goal, i) => {
+    const row = card.querySelector(`[data-goal="${goal.id}"]`);
+    const piece = card.querySelector(`[data-pipe="${goal.id}"]`);
+    const ring = row.querySelector(".orb");
+    ring.style.setProperty("--v", Math.min(goal.saved_percent, 100));
+    ring.classList.toggle("is-done", goal.state === "done");
+    ring.classList.toggle("is-empty", !goal.saved_percent);
+    row.querySelector("[data-note]").textContent = rowNote(goal, home.goals[i - 1]);
+    row.querySelector("[data-pace]").textContent = goal.pace_line || goalLine(goal);
+    setRoll(row.querySelector(".roll"), goal.saved_display);
+    piece.querySelector("b").style.setProperty("--v", Math.min(goal.saved_percent, 100));
+    piece.classList.toggle("is-done", goal.state === "done");
+    piece.classList.toggle("is-lit", goal.saved_percent > 18);
+  });
+  const left = card.querySelector("[data-left]");
+  left.hidden = !(home.unassigned_cents > 0);
+  left.innerHTML = leftText(home);
+  card.querySelector("[data-spoken]").textContent = home.goals
+    .map((goal, i) => `${i + 1}, ${goal.name}, ${goal.saved_display}`)
+    .join("; ");
+}
+
+/** Changing the order: by dragging a goal's handle, or the arrow keys on it.
+ * Rows change places at once; the engine then says what each goal holds. */
+function wirePool(card, home, reload) {
+  const queue = card.querySelector(".queue");
+  const pipe = card.querySelector(".pipe");
+  const rows = () => [...queue.children];
+  let drag = null;
+  let turn = 0;
+  let saved = rows().map((row) => row.dataset.goal).join();
+
+  const number = () =>
+    rows().forEach((row, i) => {
+      row.classList.toggle("is-first", i === 0);
+      row.querySelector(".orb b").textContent = i + 1;
+      pipe.querySelector(`[data-pipe="${row.dataset.goal}"] .short`).textContent = i + 1;
+    });
+
+  // It's always the neighbour that steps around the goal being moved, so the
+  // handle under the finger (or holding the focus) never leaves the page.
+  const step = (row, by) => {
+    const other = by < 0 ? row.previousElementSibling : row.nextElementSibling;
+    if (!other) return false;
+    const mine = pipe.querySelector(`[data-pipe="${row.dataset.goal}"]`);
+    const theirs = pipe.querySelector(`[data-pipe="${other.dataset.goal}"]`);
+    flip(card, () => {
+      if (by < 0) (row.after(other), mine.after(theirs));
+      else (row.before(other), mine.before(theirs));
+      number();
+    }, { skip: drag ? row.dataset.flip : null });
+    return true;
+  };
+
+  const save = async () => {
+    const ids = rows().map((row) => Number(row.dataset.goal));
+    if (ids.join() === saved) return;
+    saved = ids.join();
+    const mine = ++turn;
+    try {
+      const updated = await api.reorderGoals(home.id, ids);
+      if (mine !== turn || drag) return; // moved again since
+      Object.assign(home, updated);
+      showFigures(card, home);
+    } catch (err) {
+      // A 409 means the line changed elsewhere (a goal was added or bought):
+      // start again from what the engine has now.
+      if (err.status === 409) say("This line changed since the page opened. Here it is now.", { kind: "info" });
+      else say(err.detail || "Couldn't change the order. Try again.", { kind: "problem" });
+      reload();
+    }
+  };
+
+  queue.addEventListener("keydown", (event) => {
+    const grip = event.target.closest(".grip");
+    const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!grip || !by) return;
+    event.preventDefault();
+    if (step(grip.closest(".queue-row"), by)) save();
+  });
+
+  queue.addEventListener("pointerdown", (event) => {
+    const grip = event.target.closest(".grip");
+    if (!grip || event.button) return;
+    event.preventDefault();
+    const row = grip.closest(".queue-row");
+    row.getAnimations().forEach((run) => run.cancel());
+    row.querySelector('[aria-expanded="true"]')?.click(); // an open row is folded to be carried
+    drag = { row, y: event.clientY, top: row.offsetTop, last: event.clientY, at: performance.now(), speed: 0, off: 0 };
+    grip.setPointerCapture(event.pointerId);
+    row.classList.add("is-held");
+  });
+
+  const follow = () => {
+    const { row } = drag;
+    let y = drag.top + (drag.last - drag.y) - row.offsetTop;
+    const at = row.offsetTop + y;
+    const end = queue.offsetHeight - row.offsetHeight;
+    if (at < 0) y -= at * 0.7; // it resists leaving the line
+    if (at > end) y -= (at - end) * 0.7;
+    drag.off = y;
+    row.style.translate = `0 ${y}px`;
+  };
+
+  queue.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const now = performance.now();
+    drag.speed = 0.6 * drag.speed + 0.4 * (((event.clientY - drag.last) / Math.max(1, now - drag.at)) * 1000);
+    drag.last = event.clientY;
+    drag.at = now;
+    follow();
+    const { row } = drag;
+    const middle = drag.top + (drag.last - drag.y) + row.offsetHeight / 2;
+    const passed = (other) => other && other.offsetTop + other.offsetHeight / 2;
+    if (middle < passed(row.previousElementSibling)) step(row, -1);
+    else if (middle > passed(row.nextElementSibling)) step(row, 1);
+    else return;
+    follow();
+  });
+
+  const letGo = () => {
+    if (!drag) return;
+    const { row, off, speed, at } = drag;
+    drag = null;
+    row.classList.remove("is-held");
+    settle(row, off, performance.now() - at > 80 ? 0 : speed);
+    save();
+  };
+  queue.addEventListener("pointerup", letGo);
+  queue.addEventListener("pointercancel", letGo);
+}
+
+// ------------------------- "Was that the PS5?" -------------------------
+
+function questionCard(question) {
+  return `
+    <div class="fold ask is-open" data-question><div class="in"><section class="ask-card" aria-label="Was that the ${esc(question.goal_name)}?">
+      <span data-tile>${tile("question")}</span>
+      <div aria-live="polite" data-words><strong>Was that the ${esc(question.goal_name)}?</strong>
+        <span class="num">${esc(question.amount_display)} left ${esc(question.account_name)} on ${esc(longDate(question.purchased_on))}.</span></div>
+      <div class="acts">
+        <button type="button" class="btn btn-well lit" data-answer="other">Something else</button>
+        <button type="button" class="btn btn-main lit" data-answer="bought">Yes, I bought it</button>
       </div>
-      <a class="link goal-free-action" href="#/savings/new?account=${encodeURIComponent(home.id)}">Give it a goal</a>
-    </div>
-  `;
+    </section></div></div>`;
+}
+
+function wireQuestion(root, box, question) {
+  const card = box.querySelector(".ask-card");
+  const buttons = [...card.querySelectorAll("[data-answer]")];
+  const answer = async (bought) => {
+    buttons.forEach((button) => (button.disabled = true));
+    try {
+      await api.answerGoalQuestion(question.transaction_id, question.goal_id, bought ? "bought" : "other");
+    } catch (err) {
+      // A 409 means it was answered elsewhere or the goal changed: show the
+      // page as it is now.
+      if (err.status === 409) say("That one's already settled. Here's where things stand.", { kind: "info" });
+      else say(err.detail || "Couldn't save that answer. Try again.", { kind: "problem" });
+      refresh(root);
+      return;
+    }
+    card.classList.add("is-answered");
+    card.querySelector("[data-tile]").innerHTML = `
+      <span class="tile pop${bought ? " is-check" : ""}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="draw" d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>`;
+    card.querySelector("[data-words]").innerHTML = bought
+      ? `<strong>Enjoy it.</strong><span>The goals after ${esc(question.goal_name)} move up.</span>`
+      : `<strong>Got it.</strong><span>${esc(question.goal_name)} stays in line, just as it was.</span>`;
+    // Long enough to read, then it folds away and the page catches up.
+    setTimeout(() => box.classList.remove("is-open"), 1700);
+    setTimeout(() => root.isConnected && refresh(root), 2100);
+  };
+  buttons.forEach((button) => button.addEventListener("click", () => answer(button.dataset.answer === "bought")));
+}
+
+// ------------------------- An account with no goal yet -------------------------
+
+function freeCard(home) {
+  const holds = home.balance_display ? `Holds <b class="num">${esc(home.balance_display)}</b> with no goal yet.` : "No goal yet.";
+  return `
+    <div class="card free" data-flip="pool-${esc(home.id)}">${tile("bank")}
+      <div><strong>${esc(accountName(home))}</strong><p>${holds}</p></div>
+      <a class="btn btn-soft lit" href="#/savings?new=goal&account=${encodeURIComponent(home.id)}" data-sheet>Give it a goal</a></div>`;
 }

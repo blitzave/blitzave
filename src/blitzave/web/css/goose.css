@@ -1,443 +1,77 @@
-/* BlitZave — Goose (js/components/goose-bar.js). A pill at the bottom of the
-   main column on every page; it opens into an input bar, and an answer lands
-   in a card layered above it, over a dim scrim. Namespaced .goose-*.
+/* BlitZave — Goose: one surface that changes shape. A bar at the foot of the
+   page, then a composer, then the answer. */
 
-   The dock is a zero-height sticky strip at the foot of the main column, so
-   everything in it centers on the column (not the window) and follows the
-   sidebar when it folds. The scrim is fixed to the window. */
+/* Light and dark change over from the button you pressed. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
-.goose-dock {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-goose);
-  height: 0;
-}
-
-/* Onboarding has nothing to ask about yet. */
-.app-shell.is-onboarding .goose-dock {
-  display: none;
-}
-
-.goose-pill,
-.goose-bar {
-  position: absolute;
-  bottom: var(--space-5);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: 3.25rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-chip);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-float);
-}
-
-.goose-pill {
-  padding: 0 var(--space-3) 0 var(--space-5);
-  /* An absolute box shrinks to the room left of its center; keep one line. */
-  white-space: nowrap;
-  font: inherit;
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
-}
-
-.goose-pill:hover {
-  border-color: var(--line-accent);
-  color: var(--text-primary);
-}
-
-.goose-pill svg,
-.goose-bar > svg,
-.goose-head > svg {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: none;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.goose-pill kbd {
-  font: inherit;
-  font-size: var(--text-xs);
-  padding: 1px var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--space-2);
-  background: var(--bg-well);
-  color: var(--text-faint);
-}
-
-/* A phone has no ⌘K to press. */
-@media (max-width: 760px) {
-  .goose-pill kbd {
-    display: none;
-  }
-}
-
-.goose-scrim {
-  position: fixed;
-  inset: 0;
-  background: var(--scrim);
-  animation: goose-fade var(--t-base) var(--ease-out);
-}
-
-@keyframes goose-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-.goose-panel {
-  position: static;
-}
-
-.goose-bar {
-  width: min(42.5rem, calc(100% - var(--space-6)));
-  height: 3.75rem;
-  padding: 0 var(--space-3) 0 var(--space-5);
-  border-color: var(--line-accent);
-  box-shadow: var(--shadow-float), 0 0 0 4px var(--accent-soft);
-  animation: goose-rise var(--t-base) var(--ease-out);
-}
-
-@keyframes goose-rise {
-  from {
-    opacity: 0;
-    transform: translate(-50%, var(--space-2));
-  }
-}
-
-.goose-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: var(--text-base);
-  color: var(--text-primary);
-}
-
-.goose-input:focus,
-.goose-input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-.goose-input::placeholder {
-  color: var(--text-faint);
-}
-
-.goose-send {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-  cursor: pointer;
-  transition: background var(--t-fast) var(--ease-out);
-}
-
-.goose-send:hover {
-  background: var(--accent-hover);
-}
-
-.goose-send:disabled {
-  background: var(--bg-lift);
-  cursor: default;
-}
-
-.goose-send svg {
-  width: 1.25rem;
-  height: 1.25rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.goose-hint {
-  position: absolute;
-  bottom: var(--space-1);
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-  white-space: nowrap;
-}
-
-/* The column above the bar: the answer, a line about the model, the starters.
-   It grows upward from the bar. */
-.goose-above {
-  position: absolute;
-  bottom: calc(var(--space-5) + 3.75rem + var(--space-3));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(42.5rem, calc(100% - var(--space-6)));
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-}
-
-.goose-suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-}
-
-.goose-suggestion {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-chip);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-xs);
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
-}
-
-.goose-suggestion:hover {
-  border-color: var(--line-accent);
-  color: var(--text-primary);
-}
-
-.goose-note {
-  margin: 0;
-  text-align: center;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-  text-wrap: balance;
-}
-
-/* The answer: a card above the bar. It scrolls inside itself. */
-.goose-layer {
-  display: flex;
-  flex-direction: column;
-  max-height: min(66dvh, calc(100dvh - 10rem));
-  border: 1px solid var(--line-faint);
-  border-radius: var(--radius-card);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-float);
-  animation: goose-rise-in var(--t-base) var(--ease-out);
-}
-
-@keyframes goose-rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-2));
-  }
-}
-
-.goose-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-2);
-}
-
-.goose-head h2 {
-  margin: 0 auto 0 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-
-.goose-head .btn {
-  margin-right: calc(var(--space-1) * -1);
-}
-
-.goose-close svg {
-  width: 1.125rem;
-  height: 1.125rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.goose-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-5) var(--space-5);
-}
-
-/* What was asked, as the bubble it was typed in. */
-.goose-question {
-  align-self: flex-end;
-  max-width: 85%;
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--accent-soft);
-  font-size: var(--text-sm);
-}
-
-.goose-answer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.goose-card {
-  display: flex;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: 0;
-}
-
-.goose-text,
-.goose-quiet {
-  margin: 0;
-  font-size: var(--text-base);
-  line-height: var(--leading-body);
-}
-
-.goose-quiet {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.goose-sentence {
-  margin: 0;
-  font-size: 1.1875rem;
-  line-height: var(--leading-body);
-  text-wrap: pretty;
-}
-
-.goose-figure {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.goose-figure strong {
-  font-size: 1.5rem;
-  font-weight: var(--weight-semibold);
-}
-
-.goose-figure span {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.goose-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.goose-rows {
-  max-height: 40dvh;
-  overflow-y: auto;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--line-faint);
-}
-
-.goose-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line-faint);
-  font-size: var(--text-sm);
-}
-
-.goose-row-date {
-  flex: none;
-  width: 4.5em;
-  color: var(--text-secondary);
-}
-
-.goose-row-pending {
-  flex: none;
-  color: var(--text-secondary);
-}
-
-.goose-row-what {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.goose-row-account {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}
-
-.goose-row-desc {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.goose-row-amount {
-  flex: none;
-}
-
-.goose-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.goose-months summary {
-  cursor: pointer;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.goose-months ul {
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.goose-months li {
-  display: flex;
-  justify-content: space-between;
-  padding: var(--space-1) 0;
-  font-size: var(--text-sm);
-}
-
-/* No model yet: one line, and the way to Settings, where it's chosen. */
-.goose-setup {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-}
-
-/* A display rule would otherwise beat [hidden]. */
-.goose-dock [hidden] {
-  display: none !important;
-}
+.scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity 200ms, visibility 0s 200ms; }
+.scrim.is-on { opacity: 1; visibility: visible; transition: opacity 320ms, visibility 0s; }
+.main { --gopen: min(680px, calc(var(--mw, 1000px) - 48px)); }
+.goose { position: absolute; z-index: 21; left: 50%; bottom: 22px; width: 330px; height: var(--gh, 54px); border-radius: 27px; translate: -50% 0; background: var(--glass); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); box-shadow: var(--e2); overflow: hidden; overflow: clip; transition: width var(--t-snappy) var(--snappy), height var(--t-snappy) var(--snappy), scale var(--t-bouncy) var(--bouncy), border-radius var(--t-snappy) var(--snappy), background-color 200ms, box-shadow 260ms; }
+.goose.is-open { width: var(--gopen); background: var(--card); box-shadow: var(--e3); border-radius: 30px; }
+.goose.is-tracking { transition: none; }
+.goose:not(.is-open):active { scale: 0.96; }
+.goose-idle { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: opacity 140ms; }
+.goose-idle .ic { color: var(--accent); }
+.goose-idle kbd { padding: 2px 7px; border-radius: 7px; background: var(--lift); font: 600 12.5px/1.4 var(--font); color: var(--ink-2); }
+.goose.is-open .goose-idle { opacity: 0; visibility: hidden; }
+.goose-in { position: absolute; left: 50%; bottom: 0; width: var(--gopen); translate: -50% 0; opacity: 0; visibility: hidden; transition: opacity 120ms, visibility 0s 120ms; }
+.goose.is-open .goose-in { opacity: 1; visibility: visible; transition: opacity 220ms 60ms, visibility 0s; }
+.goose-head { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 60px; padding: 4px 10px 0 22px; background: linear-gradient(var(--card) 76%, transparent); animation: arrive 260ms 80ms backwards; }
+.goose:not(.is-open) .goose-head { opacity: 0; visibility: hidden; transition: opacity 90ms, visibility 0s 90ms; }
+.goose-head h2 { flex: 1; font-size: 16px; font-weight: 680; letter-spacing: -0.015em; }
+.goose-head .ic { color: var(--accent); }
+.goose-head .round .ic { color: inherit; }
+.goose-body { padding: 62px 22px 4px; max-height: 58vh; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; overscroll-behavior: contain; }
+.goose-q { width: fit-content; max-width: 85%; margin: 0 0 14px auto; padding: 9px 16px; border-radius: 20px 20px 6px 20px; background: var(--accent); color: var(--accent-ink); font-weight: 580; animation: sent var(--t-snappy) var(--snappy) backwards; transform-origin: 100% 100%; }
+@keyframes sent { from { opacity: 0; scale: 0.6; translate: 0 40px; } }
+.who { display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 13.5px; color: var(--ink-3); }
+.who .ic { width: 16px; height: 16px; }
+.who .ic-ok { color: var(--good); }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--from); animation: hop 900ms infinite; }
+.dots i:nth-child(2) { animation-delay: 120ms; }
+.dots i:nth-child(3) { animation-delay: 240ms; }
+@keyframes hop { 0%, 60%, 100% { translate: 0; } 30% { translate: 0 -5px; } }
+.goose-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+.goose-chips .chip { animation: land var(--t-bouncy) var(--bouncy) calc(var(--n) * 70ms) backwards; }
+.goose-fig { font-size: 40px; font-weight: 670; letter-spacing: -0.045em; line-height: 1.15; }
+.goose-fig span.per { margin-left: 8px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+.goose-text { margin: 2px 0 8px; font-size: 16px; line-height: 1.55; }
+.goose-answer { animation: rise calc(var(--t-smooth) * 0.8) var(--smooth) backwards; }
+.goose-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; font-size: 14.5px; animation: rise var(--t-smooth) var(--smooth) calc(var(--n) * 34ms) backwards; }
+.goose-row + .goose-row { border-top: 1px solid var(--line); }
+.goose-row .d { width: 52px; font-size: 13.5px; color: var(--ink-3); }
+.goose-row .name { font-weight: 600; }
+.goose-row small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.goose-row b { font-weight: 650; }
+.goose-fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; border-top: 1px solid var(--line); font-weight: 600; color: var(--ink-2); }
+.goose-month { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 34px; font-size: 14.5px; color: var(--ink-2); }
+.goose-month > b { text-align: right; font-weight: 640; color: var(--ink); }
+.goose-month:last-child { margin-bottom: 10px; }
+.goose-do { position: sticky; bottom: -4px; display: flex; align-items: center; gap: 10px; margin: 4px 0 0; padding: 10px 0; background: var(--card); }
+.asks { display: flex; gap: 8px; padding: 14px 16px 0; overflow-x: auto; scrollbar-width: none; }
+.bz .asks button { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--well); font-size: 14px; font-weight: 580; color: var(--ink-2); white-space: nowrap; transition: scale var(--t-bouncy) var(--bouncy), background-color 180ms, color 180ms; }
+.goose.is-open .asks button { animation: land var(--t-bouncy) var(--bouncy) calc(var(--n) * 45ms + 60ms) backwards; }
+.asks button:active { scale: 0.93; }
+@media (hover: hover) { .asks button:hover { background: var(--accent-soft); color: var(--accent-text); } }
+.compose { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 10px 0 22px; }
+.bz .compose input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 16px; font-weight: 540; }
+.compose input:focus { outline: none; }
+.send { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--lift); color: var(--ink-3); overflow: hidden; overflow: clip; transition: scale var(--t-bouncy) var(--bouncy), background-color 200ms, color 200ms; }
+.send.is-ready { background: var(--accent); color: var(--accent-ink); }
+.send:active { scale: 0.86; }
+.send.is-ready .ic { animation: up var(--t-bouncy) var(--bouncy); }
+@keyframes up { from { translate: 0 10px; } }
+.goose-note { padding: 14px 22px 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-3); }
+.goose-body .goose-card + .goose-card { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.goose-body:last-child { padding-bottom: 12px; }
+.goose-rows { margin-bottom: 6px; }
+label.goose-row { cursor: pointer; }
+.goose-row:has(input) { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+.goose-row input { width: 18px; height: 18px; margin: 0; }
+.goose-row .name, .goose-row small { overflow-wrap: anywhere; }
+.goose-rows li + li { border-top: 1px solid var(--line); }
+.goose-setup { display: grid; justify-items: start; gap: 14px; padding-bottom: 14px; }
+.goose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
+.goose-actions:has([data-apply]) { position: sticky; bottom: -4px; margin: 4px 0 0; padding: 10px 0; background: var(--card); }

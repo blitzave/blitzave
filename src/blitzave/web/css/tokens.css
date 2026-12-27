@@ -1,19 +1,18 @@
-/* BlitZave — design tokens
-   "Clarity blue": the design language of the first hosted draft
-   (blitzave.com), brought home to the local app. A cool, blue-tinted
-   daylight page; near-white cards with a soft border and a small shadow;
-   Manrope everywhere; one clear blue for action; and two soft ambient
-   glows (blue top-left, teal right) behind the whole shell.
+/* BlitZave — design tokens.
+   "Clarity blue, in motion": the design canvas's Premium pass (2026-12-24).
+   Light and dark, one accent, and springs in place of eases.
 
-   Status stays un-moralistic (the Prime Directive, not a style note):
-   emerald = on-track/confirmed, amber = a neutral heads-up, red = a real
-   failure only — never the color of a number the user didn't like.
+   Three rules hold every stylesheet together:
+   1. Motion answers a touch. Nothing moves on load, and nothing moves by itself.
+   2. Move with transform and opacity. Blur only on the four small floating bars.
+   3. Arrive on a spring, leave fast. Exits are 160ms, whatever came before.
 
-   Token NAMES are unchanged from the earlier skin so page CSS keeps
-   working; only the values moved. */
+   Status stays un-moralistic (the Prime Directive, not a style note): green is
+   confirmed or on track, amber a neutral heads-up, red a real failure or a
+   delete. Never the color of a number the user didn't like. */
 
 /* Manrope (SIL OFL, see /fonts/OFL.txt), vendored so the app makes no
-   outbound font request — it has to work with Wi-Fi off. */
+   outbound font request: it has to work with Wi-Fi off. */
 @font-face {
   font-family: "Manrope";
   font-style: normal;
@@ -26,139 +25,154 @@
 :root {
   color-scheme: light;
 
-  /* ----- Surfaces (page → card → well → lift) ----- */
-  --bg-page: #f7faff;   /* the page — cool daylight, faintly blue */
-  --bg-raised: #fcfdff; /* cards, menus, anything that sits on the page */
-  --bg-well: #eef3fa;   /* inputs, hovers, inset areas inside a card */
-  --bg-lift: #e2ecf9;   /* pressed / selected / second-level hover */
+  /* Surfaces. The page is a step deeper than #F7FAFF, so white cards read as cards. */
+  --page: #ebf1f9;
+  --side: #f6f9fd;
+  --card: #ffffff;
+  --well: #f1f5fb;
+  --lift: #e1eaf6;
+  --line: #e2eaf4;
+  --line-strong: #cad7e7;
 
-  /* ----- Hairlines ----- */
-  --line-faint: rgba(212, 223, 235, 0.7);  /* card edges, dividers, table rules */
-  --line-strong: #d4dfeb;                  /* control edges, hover */
-  --line-accent: rgba(77, 137, 204, 0.6);  /* focused inputs, active edges */
+  --ink: #0f1620;
+  --ink-2: #505d6e;
+  --ink-3: #5f6c7e;
 
-  /* ----- Text tiers ----- */
-  --text-primary: #10161f;   /* numerals, headings, primary copy */
-  --text-secondary: #677283; /* supporting copy, labels, table headers */
-  --text-faint: #8792a3;     /* timestamps, placeholders, de-emphasis */
-
-  /* ----- The accent: clarity blue -----
-     One accent, for ACTION only: primary buttons, the active nav item,
-     focus rings, inline links, the sort indicator. Not for money, not for
-     status. */
+  /* One accent, for actions only. Never money, never status. */
   --accent: #1072cb;
-  --accent-rgb: 16, 114, 203; /* raw channels — for one-off accent tints */
-  --accent-hover: #1a7fdb;
-  --accent-press: #0d5fa9;
-  --accent-ink: #f4f9ff;               /* text set on a blue fill */
-  --accent-soft: rgba(16, 114, 203, 0.1);       /* chips, active nav, highlights */
-  --accent-soft-hover: rgba(16, 114, 203, 0.16);
+  --accent-hover: #0f69bb;
+  --accent-ink: #ffffff;
+  --accent-text: #0d62b0;
+  --accent-soft: #e2eefa;
 
-  /* ----- Status — un-moralistic -----
-     For STATE and SYSTEM only:
-       success/emerald — a confirmed action or an on-track state
-       warn/amber      — a neutral heads-up ("worth a look")
-       danger/red      — an actual failure: an errored request, a failed
-                         sync. Never spending, never a balance. */
-  --success: #0b8a5a;
-  --success-soft: rgba(16, 185, 129, 0.12);
-  --warn: #a66a0f;
-  --warn-soft: rgba(245, 158, 11, 0.14);
-  --danger: #d4202c;
-  --danger-soft: rgba(238, 15, 29, 0.08);
-
-  /* ----- Progress -----
-     How far money has reached toward a goal (Savings rings, bars and the
-     line's rail). A calm blue-grey: not the action accent, and not a status.
-     --line-dashed draws the parts it hasn't reached yet. */
+  /* How far something has come. Not an action, not a grade. */
   --progress: #3d6a99;
-  --ring-from: #6ea8e6; /* Home's ring: the 1st of the month */
-  --ring-to: #35b3ad;   /* … to its last day. Where in the month, never how much */
-  --progress-soft: rgba(61, 106, 153, 0.16);
-  --line-dashed: #b8c7d9;
+  --from: #4f97e6;
+  --to: #22aaa3;
+  --ahead: #d3dfee;
 
-  /* ----- Type -----
-     Manrope for everything: interface, headings, and every numeral. */
-  --font-ui: "Manrope", ui-sans-serif, -apple-system, BlinkMacSystemFont,
-             "Segoe UI", sans-serif;
-  --font-display: var(--font-ui); /* kept for old references; no serif anymore */
+  --good: #0a7a50;
+  --good-soft: #ddf3ea;
+  --bad: #c81e2a;
+  --bad-soft: #fdeaec;
 
-  --text-xs: 0.75rem;      /* 12px — timestamps, fine print, eyebrows */
-  --text-sm: 0.875rem;     /* 14px — table cells, secondary copy, controls */
-  --text-base: 0.9375rem;  /* 15px — body */
-  --text-md: 1rem;         /* 16px — card titles, emphasized rows */
-  --text-lg: 1.125rem;     /* 18px — top-bar title, modal titles */
-  --text-xl: 1.5rem;       /* 24px — section headings */
-  --text-title: 1.5rem;    /* 24px/600 — a page's main heading */
-  --text-display: 1.75rem; /* 28px — the figure a card leads with */
-  --text-hero: 2.5rem;     /* 40px — the single number a whole page leads with */
+  --edge: rgba(24, 62, 112, 0.09);
+  --e1: 0 0 0 1px var(--edge), 0 1px 2px rgba(20, 52, 96, 0.05), 0 8px 20px -12px rgba(20, 52, 96, 0.14);
+  --e2: 0 0 0 1px var(--edge), 0 2px 4px rgba(20, 52, 96, 0.05), 0 20px 40px -20px rgba(20, 52, 96, 0.28);
+  --e3: 0 0 0 1px var(--edge), 0 6px 16px -4px rgba(20, 52, 96, 0.12), 0 32px 64px -20px rgba(20, 52, 96, 0.38);
+  --float: 0 0 0 1px rgba(24, 62, 112, 0.05), 0 2px 6px rgba(20, 52, 96, 0.05), 0 34px 60px -22px rgba(16, 114, 203, 0.34);
+  --glass: rgba(255, 255, 255, 0.78);
+  --scrim: rgba(18, 32, 52, 0.26);
+  --shine: rgba(255, 255, 255, 0.34);
 
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-semibold: 600;
-  --weight-bold: 700;
+  /* Springs, compiled from duration + bounce the way SwiftUI describes them.
+     Before Safari 17.2, Chrome 113 and Firefox 112 the cubic-bezier stands in. */
+  --press: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --snappy: cubic-bezier(0.2, 0.9, 0.3, 1.04);
+  --smooth: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --bouncy: cubic-bezier(0.25, 1.3, 0.4, 1);
+  --slow: 1;
+  --t-press: calc(340ms * var(--slow));
+  --t-snappy: calc(520ms * var(--slow));
+  --t-smooth: calc(680ms * var(--slow));
+  --t-bouncy: calc(730ms * var(--slow));
+  --t-exit: calc(160ms * var(--slow));
+  --exit: cubic-bezier(0.4, 0, 1, 1);
 
-  --leading-tight: 1.2;
-  --leading-body: 1.55;
+  --font: "Manrope", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --r-panel: 26px;
+  --r-card: 24px;
+  --r-inner: 16px;
+  --r-control: 14px;
+  --r-tile: 13px;
+  --top: 24px; /* the Mac app's window buttons need 52px here */
 
-  /* Numerals: tabular + lining so figures line up in columns. */
+  /* A neutral heads-up ("worth a look"), never a grade. */
+  --warn: #8f5a0a;
+  --warn-soft: #fbf0da;
+
+  --r-pill: 999px;
   --numeric: tabular-nums lining-nums;
+
+  /* Type and space for the parts built before this design. New work sets its
+     own sizes beside its layout, the way the pages in css/ do. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.90625rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.5rem;
+  --text-title: 1.625rem;
+  --text-display: 1.6875rem;
+  --text-hero: 3.375rem;
+  --weight-regular: 500;
+  --weight-medium: 580;
+  --weight-semibold: 660;
+  --leading-tight: 1.2;
+  --leading-body: 1.5;
   --tracking-numeral: 0;
-  --tracking-tight: -0.01em;
-  --tracking-eyebrow: 0.3em; /* the spaced-out uppercase kicker above a heading */
-
-  /* ----- Spacing scale (4px base) ----- */
-  --space-1: 0.25rem;   /*  4px */
-  --space-2: 0.5rem;    /*  8px */
-  --space-3: 0.75rem;   /* 12px */
-  --space-4: 1rem;      /* 16px */
-  --space-5: 1.5rem;    /* 24px */
-  --space-6: 2rem;      /* 32px */
-  --space-7: 3rem;      /* 48px */
-  --space-8: 4rem;      /* 64px */
-
-  /* ----- Radii ----- */
-  --radius-card: 20px;    /* cards, panels, toasts */
-  --radius-control: 14px; /* buttons, inputs, selects */
-  --radius-chip: 999px;   /* chips, badges, pills */
-  --radius-nav: 20px;     /* sidebar nav items */
-
-  /* ----- Motion ----- */
+  --tracking-tight: -0.03em;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
   --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --t-fast: 150ms;
+  --t-fast: 160ms;
   --t-base: 200ms;
-  --t-slow: 250ms;
+  --focus-ring: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft);
+}
 
-  /* ----- Layout ----- */
-  --sidebar-width: 288px;
-  --sidebar-rail: 84px; /* the sidebar folded to icons */
-  --content-max: 1080px;
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* Spring(duration: 0.25, bounce: 0) */
+    --press: linear(0, 0.005 1.3%, 0.02 2.5%, 0.042 3.8%, 0.079 5.4%, 0.16 8.3%, 0.367 15%, 0.464 18.3%, 0.552 21.7%, 0.63 25%, 0.696 28.3%, 0.752 31.7%, 0.805 35.4%, 0.847 39.2%, 0.887 43.8%, 0.92 48.8%, 0.945 54.2%, 0.965 60.4%, 0.988 75%, 1);
+    /* Spring(duration: 0.4, bounce: 0.15) */
+    --snappy: linear(0, 0.005 1.3%, 0.025 2.9%, 0.057 4.6%, 0.098 6.3%, 0.183 9.2%, 0.507 19.2%, 0.602 22.5%, 0.686 25.8%, 0.748 28.7%, 0.809 32.1%, 0.858 35.4%, 0.902 39.2%, 0.938 43.3%, 0.966 47.9%, 0.985 52.9%, 0.997 58.3%, 1.006 71.7%, 1);
+    /* Spring(duration: 0.5, bounce: 0) */
+    --smooth: linear(0, 0.005 1.3%, 0.02 2.5%, 0.042 3.8%, 0.079 5.4%, 0.16 8.3%, 0.367 15%, 0.464 18.3%, 0.552 21.7%, 0.63 25%, 0.696 28.3%, 0.752 31.7%, 0.805 35.4%, 0.847 39.2%, 0.887 43.8%, 0.92 48.8%, 0.945 54.2%, 0.965 60.4%, 0.988 75%, 1);
+    /* Spring(duration: 0.5, bounce: 0.3) */
+    --bouncy: linear(0, 0.006 1.3%, 0.024 2.5%, 0.061 4.2%, 0.111 5.8%, 0.218 8.8%, 0.477 15%, 0.592 17.9%, 0.695 20.8%, 0.772 23.3%, 0.848 26.3%, 0.909 29.2%, 0.957 32.1%, 0.992 35%, 1.017 37.9%, 1.033 40.8%, 1.046 47.5%, 1.042 53.3%, 1.005 76.7%, 0.998 88.8%, 1);
+  }
+}
 
-  /* ----- Focus ring ----- */
-  --focus-ring: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--line-accent);
-
-  /* ----- Elevation -----
-     Small and soft: the border does the edge, the shadow just seats the
-     card on the page. */
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px -1px rgba(15, 23, 42, 0.08);
-  --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 14px 32px -14px rgba(16, 114, 203, 0.22);
-  --shadow-float: 0 18px 40px -16px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-accent: 0 1px 2px rgba(var(--accent-rgb), 0.25);
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
-
-  /* Frosted surfaces (sidebar, top bar). */
-  --blur-nav: blur(8px);
-  --bg-frost: rgba(247, 250, 255, 0.8);
-
-  /* The dim layer behind Goose's answer. */
-  --scrim: rgba(16, 22, 31, 0.22);
-
-  /* ----- Skeleton sheen ----- */
-  --sheen: rgba(255, 255, 255, 0.75);
-
-  /* ----- Stacking ----- */
-  --z-shell: 1;
-  --z-topbar: 20;
-  --z-goose: 50;
-  --z-toast: 100;
+/* Set on <html> by js/theme.js, before the first paint. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0a1018;
+  --side: #0f1721;
+  --card: #141e2b;
+  --well: #1a2636;
+  --lift: #24344a;
+  --line: #223044;
+  --line-strong: #35465e;
+  --ink: #ebf1f8;
+  --ink-2: #a9b6c7;
+  --ink-3: #93a1b5;
+  --accent: #3e93e6;
+  --accent-hover: #549fea;
+  --accent-ink: #04111f;
+  --accent-text: #7cbaf6;
+  --accent-soft: #17304d;
+  --progress: #7ba7d6;
+  --from: #6cb0f6;
+  --to: #4cc4b9;
+  --ahead: #2a3a50;
+  --good: #4fcf9f;
+  --good-soft: #12362b;
+  --bad: #ff8088;
+  --bad-soft: #3b1c22;
+  --edge: rgba(170, 200, 240, 0.1);
+  --e1: 0 0 0 1px var(--edge), 0 8px 20px -12px rgba(0, 0, 0, 0.6);
+  --e2: 0 0 0 1px var(--edge), 0 20px 40px -20px rgba(0, 0, 0, 0.8);
+  --e3: 0 0 0 1px rgba(170, 200, 240, 0.16), 0 32px 64px -20px rgba(0, 0, 0, 0.85);
+  --float: 0 0 0 1px rgba(170, 200, 240, 0.12), 0 34px 60px -22px rgba(62, 147, 230, 0.42);
+  --glass: rgba(24, 35, 50, 0.8);
+  --scrim: rgba(2, 6, 12, 0.56);
+  --shine: rgba(255, 255, 255, 0.14);
+  --warn: #efbf6b;
+  --warn-soft: #3a2c12;
 }

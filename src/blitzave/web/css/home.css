@@ -1,343 +1,97 @@
-/* BlitZave — Home (#/home). The ring: calm on top, one sentence, one
-   number. Namespaced .home-*. A day's color is its place in the month, from
-   --ring-from to --ring-to, whatever was spent; nothing here is red. */
+/* BlitZave — Home: the ring, its answer, and the details one tap down. */
 
-.home-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 1040px;
-  margin: 0 auto;
-  padding-top: var(--space-4);
-  overflow-x: clip; /* the ring's glow can be wider than a phone screen */
-}
+.home { position: relative; }
+.home .head { margin-bottom: 0; }
+/* At rest, Home fits the window: the ring takes what the words and the bar leave. */
+.scroll:has(.home:not(.is-open)) { padding-bottom: 96px; }
+.stage { --ring: clamp(196px, min(47vh, 100vh - 392px, 78vw), 452px); display: grid; justify-items: center; align-content: center; min-height: calc(100vh - 190px); }
 
-/* Above the ring's drifting dots, which can reach the line below it. */
-.home-page > :not(.home-banner) {
-  position: relative;
-}
+.ring { position: relative; width: var(--ring); height: var(--ring); font-size: calc(var(--ring) / 27.5); touch-action: none; cursor: pointer; transform-origin: 0 0; }
+/* Only the swell is on a spring (--s). The radius isn't, so the ring can change size as one piece. */
+@property --s { syntax: '<number>'; inherits: false; initial-value: 0; }
+.tick { --len: calc((0.36 + var(--h) * 2.5) * 1em); position: absolute; left: 50%; bottom: 50%; width: 0.52em; height: var(--len); margin-left: -0.26em; border-radius: 1em; transform-origin: 50% 100%; transform: rotate(var(--a)) translateY(calc(-10.7em - var(--s, 0) * 0.5em)) scale(calc(1 + var(--s, 0) * 0.34)); background: color-mix(in oklab, var(--from), var(--to) var(--p)); transition: --s var(--t-bouncy) var(--bouncy), opacity 260ms; }
+.tick.is-ahead { --len: 0.52em; background: var(--ahead); }
+.tick.is-today { box-shadow: 0 0 0 0.2em var(--page), 0 0 0 0.32em var(--to); }
+.ring.is-live .tick { transition: --s 130ms ease-out, opacity 160ms; opacity: calc(0.42 + var(--s, 0) * 0.58); }
+.disc { position: absolute; inset: 14.2%; border-radius: 50%; background: radial-gradient(circle at 50% 22%, var(--card), color-mix(in srgb, var(--card) 88%, var(--lift))); box-shadow: var(--float); }
+.disc-press { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; transition: scale var(--t-bouncy) var(--bouncy); }
+.disc:has(.disc-press:active) { scale: 0.972; transition: scale 100ms ease-out; }
+.disc { transition: scale var(--t-bouncy) var(--bouncy); }
+.disc-now, .disc-day { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.5em; padding: 1.4em; text-align: center; pointer-events: none; transition: opacity 180ms, scale var(--t-snappy) var(--snappy); }
+.disc-date { font-size: max(0.94em, 12px); font-weight: 560; color: var(--ink-3); transition: opacity 140ms; }
+.disc h1 { font-size: 2.5em; font-weight: 520; line-height: 1.08; letter-spacing: -0.045em; text-wrap: balance; }
+.disc-day { opacity: 0; scale: 0.92; }
+.disc-day .roll { font-size: 2.35em; font-weight: 620; letter-spacing: -0.045em; }
+.disc-day .roll .dg i { transition-duration: var(--t-press); transition-timing-function: var(--press); }
+.disc-what { min-height: 2.8em; max-width: 14em; text-wrap: balance; font-size: max(0.94em, 12px); line-height: 1.4; color: var(--ink-2); }
+.ring.is-live .disc-now { opacity: 0; scale: 0.95; }
+.ring.is-live .disc-day { opacity: 1; scale: 1; }
+.ring:has(input:focus-visible)::after { content: ""; position: absolute; inset: -3%; border-radius: 50%; outline: 2px solid var(--accent); }
 
-/* The one answer: the ring, and its sentence beside it. */
-.home-banner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  padding: var(--space-4) var(--space-6);
-  background: var(--bg-raised);
-  border: 1px solid var(--line-faint);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
+.say { display: grid; justify-items: center; gap: 2px; margin-top: 30px; text-align: center; }
+.say p { font-size: 21px; line-height: 1.45; letter-spacing: -0.02em; color: var(--ink-2); width: fit-content; transform-origin: 0 0; }
+.say .btn { margin-top: 22px; }
+.home:not(.is-open) .later { display: none; }
 
-.home-banner-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-width: 0;
-}
+.home.is-open .stage { --ring: 224px; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; justify-items: start; align-content: start; column-gap: 52px; min-height: 0; padding: 6px 0 30px; }
+.home.is-open .ring { grid-row: 1 / 3; }
+.home.is-open .say { width: 100%; grid-template-columns: 1fr auto; justify-items: start; margin-top: 4px; text-align: left; }
+.home.is-open .say p { grid-column: 1; font-size: 19px; }
+.home.is-open .say .btn { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; }
+.home.is-open .disc-date { opacity: 0; }
+.home.is-open .disc-now { translate: 0 -0.9em; }
+.home.is-open .disc-day .disc-date { opacity: 1; font-size: max(1.5em, 11.5px); }
+.home.is-open .disc-day { gap: 0.2em; padding: 0.4em; }
+.home.is-open .disc-day .roll { font-size: max(2.35em, 15.5px); }
+.home.is-open .disc-what { display: none; }
+.home.is-open:not(.is-fresh) .later { animation: rise var(--t-smooth) var(--smooth) calc(var(--n) * 45ms + 60ms) backwards; }
+.home.is-leaving .later, .home.is-leaving .evidence { opacity: 0; transition: opacity 110ms; }
+@keyframes rise { from { opacity: 0; translate: 0 26px; } }
 
-.home-ring {
-  position: relative;
-  flex: 0 0 210px;
-  width: 210px;
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+.evidence { width: 100%; }
+.ring, .say { z-index: 2; }
+.say { position: relative; }
+.climb { position: relative; height: 128px; margin-top: 12px; }
+.climb svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.climb .line { fill: none; stroke: url(#climb-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.climb .plan { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.climb .area { fill: url(#climb-fill); }
+.climb .goal { stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.climb-dot { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 3.5px var(--to), 0 0 0 6px var(--page); transition: left 160ms ease-out, top 160ms ease-out, box-shadow 200ms; }
+.climb-dot.is-plan { box-shadow: 0 0 0 3px var(--ink-3), 0 0 0 6px var(--page); }
+.climb-tag { position: absolute; font-size: 13px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; }
+.climb-tag strong { font-weight: 680; color: var(--ink); }
+.climb-now { left: clamp(70px, calc(var(--x) * 1%), calc(100% - 70px)); top: calc(var(--y) * 1% + 16px); translate: -50% 0; text-align: center; transition: left 160ms ease-out, top 160ms ease-out; }
 
-.home-ring-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
+.strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; overflow: clip; }
+.bz .strip a { position: relative; padding: 18px 22px 20px; transition: background-color 180ms; }
+.strip a + button::before { content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 1px; background: var(--line); }
+.strip .k { display: block; font-size: 13.5px; color: var(--ink-3); }
+.strip .fig { display: block; margin-top: 4px; font-size: 27px; font-weight: 660; line-height: 1.2; letter-spacing: -0.035em; transition: scale var(--t-snappy) var(--snappy); transform-origin: 0 50%; }
+.strip a:active .fig { scale: 0.95; }
+@media (hover: hover) { .strip a:hover { background: color-mix(in srgb, var(--well) 70%, transparent); } }
 
-.home-ring-art {
-  overflow: visible;
-}
-
-.home-ring-day,
-.home-ring-ahead {
-  stroke-width: 9;
-  stroke-linecap: round;
-}
-
-.home-ring-day {
-  stroke: color-mix(in oklab, var(--ring-from), var(--ring-to) var(--through));
-}
-
-.home-ring-ahead {
-  stroke: var(--bg-lift);
-}
-
-.home-ring-face {
-  fill: rgba(252, 253, 255, 0.7);
-  stroke: rgba(212, 223, 235, 0.5);
-  stroke-width: 1;
-}
-
-.home-ring-text {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 130px;
-  text-align: center;
-}
-
-.home-ring-date {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}
-
-/* The progress star: tiny, in the progress blue, shimmering three times and
-   then still. Reduced motion (base.css) leaves it still from the start. */
-.home-star {
-  width: 18px;
-  height: 18px;
-  margin-bottom: calc(-1 * var(--space-1));
-  fill: var(--progress);
-  animation: home-star-shimmer 1.6s var(--ease-out) 3;
-}
-
-@keyframes home-star-shimmer {
-  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
-  50% { opacity: 0.45; transform: scale(0.8) rotate(20deg); }
-}
-
-.home-headline {
-  margin: 0;
-  font-size: var(--text-lg);
-  line-height: var(--leading-tight);
-  font-weight: var(--weight-regular);
-  letter-spacing: -0.02em;
-}
-
-.home-support {
-  max-width: 34em;
-  margin: 0;
-  font-size: 1.1875rem;
-  line-height: var(--leading-body);
-  color: var(--text-secondary);
-  text-wrap: balance;
-}
-
-/* Four figures, each a tap to the page behind it. A missing one is simply
-   not drawn, and the row reflows. */
-.home-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: var(--space-4);
-}
-
-.home-tile,
-.home-card {
-  background: var(--bg-raised);
-  border: 1px solid var(--line-faint);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-
-.home-tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
-  color: inherit;
-  text-decoration: none;
-  transition: box-shadow var(--t-fast) var(--ease-out);
-}
-
-.home-tile:hover {
-  box-shadow: var(--shadow-card-hover);
-}
-
-.home-tile-label {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.home-tile-figure {
-  font-size: var(--text-display);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-tight);
-}
-
-.home-board-slot {
-  display: contents; /* empty, it takes no room and no gap */
-}
-
-.home-board {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.home-card {
-  padding: var(--space-4) var(--space-5);
-  min-width: 0;
-}
-
-.home-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.home-card-head h2 {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
-.home-card-head a {
-  font-size: var(--text-sm);
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.home-card-head a:hover {
-  text-decoration: underline;
-}
-
-.home-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.home-row {
-  display: grid;
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--radius-control);
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
-  padding: var(--space-2) 0;
-  font-size: var(--text-sm);
-}
-
-.home-row:hover .home-name {
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-}
-
-.home-name {
-  overflow-wrap: anywhere;
-}
-
-.home-amount {
-  font-weight: var(--weight-semibold);
-  text-align: right;
-}
-
-.home-amount i {
-  font-style: normal;
-  font-weight: var(--weight-regular);
-  color: var(--text-faint);
-}
-
-/* A bar fills to what the engine says. Over budget is the same calm color:
-   it just stops at the end of the track. The thin mark is where the month is. */
-.home-bar {
-  grid-column: 1 / -1;
-  position: relative;
-  display: block;
-  height: 6px;
-  margin-top: var(--space-2);
-  border-radius: var(--radius-chip);
-  background: var(--bg-well);
-}
-
-.home-bar b {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-chip);
-  background: var(--progress);
-}
-
-.home-bar--goal b {
-  background: linear-gradient(90deg, var(--ring-from), var(--ring-to));
-}
-
-.home-marker {
-  position: absolute;
-  top: -3px;
-  width: 2px;
-  height: 12px;
-  border-radius: 2px;
-  background: var(--text-faint);
-}
-
-/* Coming up: date, merchant, amount; a rule between, no bars. */
-.home-row--charge {
-  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
-}
-
-.home-list li + li .home-row--charge {
-  border-top: 1px solid var(--line-faint);
-  border-radius: 0;
-}
-
-.home-date {
-  color: var(--text-faint);
-}
-
-.home-note {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-}
-
-.home-footnote {
-  margin: var(--space-4) 0 0;
-  text-align: center;
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}
-
-/* one quiet line, never an alarm: no icon, no colour */
-.home-sync-note { max-width: 30em; font-size: var(--text-sm); color: var(--text-secondary); text-decoration: none; text-wrap: balance; }
-.home-sync-note:hover, .home-sync-note:focus-visible { text-decoration: underline; }
-
-/* Same break as the rest of the app (base.css): the banner stacks, the tiles
-   go two by two, and the cards stack under each other. */
-@media (max-width: 760px) {
-  .home-banner {
-    flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-4);
-    text-align: center;
-  }
-
-  .home-banner-text {
-    align-items: center;
-  }
-
-  .home-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .home-tile {
-    padding: var(--space-4);
-  }
-
-  .home-tile-figure {
-    font-size: var(--text-lg);
-  }
-}
-
-/* Two by two holds even on a phone, so the four figures read at a glance;
-   only the narrowest screens take one a row. */
-@media (max-width: 359px) {
-  .home-tiles {
-    grid-template-columns: 1fr;
-  }
-}
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+.panel { padding: 8px 20px 16px; }
+.panel-head { display: flex; align-items: center; width: 100%; min-height: 48px; gap: 8px; font-size: 16px; font-weight: 680; letter-spacing: -0.015em; }
+.panel-head .chev { margin-left: auto; }
+.line-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; width: 100%; padding: 9px 0; text-align: left; transition: scale var(--t-snappy) var(--snappy); }
+.line-btn:active { scale: 0.98; }
+.line-btn .name { font-size: 14.5px; font-weight: 600; }
+.line-btn .amt { font-size: 14.5px; color: var(--ink-3); }
+.line-btn .amt b { font-weight: 660; color: var(--ink); }
+.line-btn .meter { grid-column: 1 / -1; }
+.line-btn.has-orb { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
+.line-btn.has-orb .name small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.when { display: grid; justify-items: center; align-content: center; width: 42px; height: 42px; border-radius: var(--r-tile); background: var(--well); line-height: 1.1; }
+.when b { font-size: 15.5px; font-weight: 700; }
+.when i { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.say-note { margin-top: 6px; font-size: 14.5px; color: var(--ink-3); }
+.disc-star { width: 1.5em; height: 1.5em; margin-bottom: -0.2em; fill: var(--to); }
+.home.is-open .disc-star { display: none; }
+.line-btn .name { overflow-wrap: break-word; }
+.line-btn .meter { align-self: center; }
+.panel-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; font-size: 14px; color: var(--ink-3); }
+/* Before the numbers land, the ring is there with every day still to come. */
+.ring.is-waiting { cursor: default; }
+.ring.is-waiting .tick { opacity: 0.7; }
