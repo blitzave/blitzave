@@ -4,15 +4,19 @@
 
 use std::ffi::{CStr, CString, c_char, c_int};
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::RwLock;
 
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
 use tauri::http::{Request, Response};
 
-/// `blitzave.host`, imported once by start() and used by every request after.
-static HOST: OnceLock<Py<PyModule>> = OnceLock::new();
+use crate::Places;
+
+/// `blitzave.host`, imported by start() and used by every request after. A
+/// request holds it for reading while it is answered, many at once. Only the
+/// development app ever puts another in its place (reload()).
+static HOST: RwLock<Option<Py<PyModule>>> = RwLock::new(None);
 
 /// Python's own start-up settings (PEP 741, new in 3.14). The settings are
 /// opaque, so this never depends on the layout of a C struct that changes
@@ -47,17 +51,11 @@ pub enum StartError {
 
 /// Starts Python from the app's own copy (`<resources>/python`) with nothing
 /// taken from the environment: no PYTHONPATH, no PYTHONHOME, no user site
-/// folder. Then opens the engine on `data`, the folder holding the user's
-/// money data. `service` is the name its secrets are filed under in the
-/// keychain; `keychain_in_folder` puts them in a file inside `data` instead
-/// (only --self-check does, so a test never touches the real keychain).
-pub fn start(
-    resources: &Path,
-    data: &Path,
-    service: &str,
-    keychain_in_folder: bool,
-) -> Result<(), StartError> {
-    let home = resources.join("python");
+/// folder. Then opens the engine on `places.data`, the folder holding the
+/// user's money data. `service` is the name its secrets are filed under in the
+/// keychain.
+pub fn start(places: &Places, service: &str) -> Result<(), StartError> {
+    let home = places.resources.join("python");
     let packages = home
         .join("lib/python3.15/site-packages")
         .to_string_lossy()
@@ -95,18 +93,55 @@ pub fn start(
         pyo3::ffi::PyEval_SaveThread();
     }
     Python::attach(|py| {
-        py.import("sys")?
-            .getattr("path")?
-            .call_method1("append", (packages,))?;
+        let path = py.import("sys")?.getattr("path")?;
+        if let Some(source) = &places.source {
+            // Before the packed copy, so it's the one found. As text: Python
+            // skips a Path object here without a word.
+            path.call_method1("append", (source.to_string_lossy(),))?;
+        }
+        path.call_method1("append", (packages,))?;
         let host = py.import("blitzave.host")?;
-        let folder = py.import("pathlib")?.getattr("Path")?.call1((data,))?;
-        let options = PyDict::new(py);
-        options.set_item("keychain_in_folder", keychain_in_folder)?;
-        host.call_method("start", (folder, service), Some(&options))?;
-        HOST.set(host.unbind()).ok();
+        open(&host, places, service)?;
+        *HOST.write().unwrap() = Some(host.unbind());
         Ok(())
     })
     .map_err(|e: PyErr| explain(&e))
+}
+
+/// host.start(): the engine opens the data.
+fn open(host: &Bound<PyModule>, places: &Places, service: &str) -> PyResult<()> {
+    let py = host.py();
+    let folder = py
+        .import("pathlib")?
+        .getattr("Path")?
+        .call1((&places.data,))?;
+    let options = PyDict::new(py);
+    options.set_item("keychain_in_folder", places.keychain_in_folder)?;
+    host.call_method("start", (folder, service), Some(&options))?;
+    Ok(())
+}
+
+/// The development app only: puts the engine's code as it is on disk now in
+/// place of the one running, with the window open. Requests wait meanwhile.
+/// False if that failed after the old one had stopped, so none is running. If
+/// the new code can't even be imported, the old one goes on.
+#[cfg(debug_assertions)]
+pub fn reload(places: &Places, service: &str) -> bool {
+    let mut host = HOST.write().unwrap(); // before Python's lock, as handle() does
+    Python::attach(|py| {
+        let code = std::ffi::CString::new(include_str!("reload.py"))?;
+        let newest = PyModule::from_code(py, &code, c"reload.py", c"reload")?
+            .call_method0("newest")?
+            .cast_into::<PyModule>()?;
+        if let Some(old) = host.take() {
+            old.call_method0(py, "stop")?;
+        }
+        open(&newest, places, service)?;
+        *host = Some(newest.unbind());
+        Ok(())
+    })
+    .unwrap_or_else(|e: PyErr| Python::attach(|py| e.print(py)));
+    host.is_some()
 }
 
 /// Python didn't start. Its own message can hold paths, so it goes to stderr
@@ -144,9 +179,9 @@ fn explain(error: &PyErr) -> StartError {
     })
 }
 
-/// The engine, or an error if start() hasn't finished.
-fn not_started() -> PyResult<&'static Py<PyModule>> {
-    HOST.get()
+/// What HOST holds, or an error if no engine is running.
+fn running(host: &Option<Py<PyModule>>) -> PyResult<&Py<PyModule>> {
+    host.as_ref()
         .ok_or_else(|| PyRuntimeError::new_err("the engine isn't started"))
 }
 
@@ -168,8 +203,9 @@ type Answer = (u16, Vec<(String, String)>, Vec<u8>);
 /// One request from the web view, answered by the engine. If Python raises,
 /// the answer is a plain 500.
 pub fn handle(request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+    let host = HOST.read().unwrap();
     let answer = Python::attach(|py| -> PyResult<Answer> {
-        let host = not_started()?.bind(py);
+        let host = running(&host)?.bind(py);
         let headers: Vec<(&str, &str)> = request
             .headers()
             .iter()
@@ -203,8 +239,9 @@ pub fn handle(request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
 
 /// The engine's shutdown.
 pub fn stop() {
+    let host = HOST.read().unwrap();
     let stopped = Python::attach(|py| {
-        let host = not_started()?.bind(py);
+        let host = running(&host)?.bind(py);
         host.call_method0("stop").map(|_| ())
     });
     if let Err(e) = stopped {

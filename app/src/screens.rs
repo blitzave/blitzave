@@ -26,7 +26,7 @@ pub fn answer(error: &StartError, version: &str) -> Response<Vec<u8>> {
         ),
         StartError::Failed { details } => page(
             "BlitZave couldn't open.",
-            "Your data is safe on this Mac. Quit BlitZave and open it again. If it keeps \
+            "Your data is safe on this device. Quit BlitZave and open it again. If it keeps \
              happening, copy the details below into a new issue on GitHub, so it can be fixed.",
             &format!(
                 r#"<pre id="details">{}</pre>
@@ -43,11 +43,12 @@ pub fn answer(error: &StartError, version: &str) -> Response<Vec<u8>> {
         .header("cache-control", "no-store")
         // The page holds nothing but the shell's fixed words and escaped
         // details, so its own style and script are safe to allow; nothing
-        // else may load, and nothing may be sent anywhere.
+        // else may load. It can reach only this app, to move the window
+        // (title_bar.rs).
         .header(
             "content-security-policy",
             "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; \
-             base-uri 'none'; form-action 'none'",
+             connect-src 'self'; base-uri 'none'; form-action 'none'",
         )
         .body(page.into_bytes())
         .expect("a fixed answer is always valid")
