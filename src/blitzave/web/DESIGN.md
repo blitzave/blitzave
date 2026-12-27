@@ -8,8 +8,8 @@ Read this before writing CSS or a page: almost everything you need already exist
 ## Look and feel
 
 "Clarity blue, in motion." A cool blue page with white cards that sit on it, **Manrope**
-everywhere, and ONE blue accent that means action and nothing else. A floating sidebar on the
-left, a large title that shrinks into a bar as the page scrolls, and Goose's pill at the foot.
+everywhere, and ONE blue accent that means action and nothing else. A sidebar on the
+left, flush with the window's edges, a large title that shrinks into a bar as the page scrolls, and Goose's pill at the foot.
 On a phone the sidebar becomes tabs and Goose a round button. Light and dark are the same
 design: every color is a token with both values, and `js/theme.js` sets `data-theme` on
 `<html>` before the first paint. The choice is Light, Dark, or like the device.
@@ -51,7 +51,7 @@ Never write a hex value in a page's CSS: it would be wrong in the other theme.
 | Depth | `--e1` (cards), `--e2` (lifted), `--e3` (menus, sheets), `--float`, `--glass`, `--scrim` |
 | Radii | `--r-panel`, `--r-card`, `--r-inner`, `--r-control`, `--r-tile`, `--r-pill` |
 | Springs | `--press`, `--snappy`, `--smooth`, `--bouncy`, each with its `--t-…` |
-| `--top` | The room above a page. The Mac app sets 52px, for its window buttons |
+| `--top` | The room above a page |
 
 The `--text-*`, `--weight-*` and `--space-*` scales are for older parts. New work sets its sizes
 beside its layout, as the pages do.

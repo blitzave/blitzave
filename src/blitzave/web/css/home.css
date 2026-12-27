@@ -12,6 +12,7 @@
 .tick { --len: calc((0.36 + var(--h) * 2.5) * 1em); position: absolute; left: 50%; bottom: 50%; width: 0.52em; height: var(--len); margin-left: -0.26em; border-radius: 1em; transform-origin: 50% 100%; transform: rotate(var(--a)) translateY(calc(-10.7em - var(--s, 0) * 0.5em)) scale(calc(1 + var(--s, 0) * 0.34)); background: color-mix(in oklab, var(--from), var(--to) var(--p)); transition: --s var(--t-bouncy) var(--bouncy), opacity 260ms; }
 .tick.is-ahead { --len: 0.52em; background: var(--ahead); }
 .tick.is-today { box-shadow: 0 0 0 0.2em var(--page), 0 0 0 0.32em var(--to); }
+.ring.is-playing .tick { transition: --s 130ms ease-out; }
 .ring.is-live .tick { transition: --s 130ms ease-out, opacity 160ms; opacity: calc(0.42 + var(--s, 0) * 0.58); }
 .disc { position: absolute; inset: 14.2%; border-radius: 50%; background: radial-gradient(circle at 50% 22%, var(--card), color-mix(in srgb, var(--card) 88%, var(--lift))); box-shadow: var(--float); }
 .disc-press { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; transition: scale var(--t-bouncy) var(--bouncy); }

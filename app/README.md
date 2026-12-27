@@ -32,13 +32,14 @@ BlitZave.app
 - `src/self_check.rs` is `--self-check` (below).
 - `src/native.js` runs before each page and takes away what gives a web page inside a Mac app
   away: WebKit's right-click menu with Reload in it (it stays in text fields and on selected
-  text), links that drag, text in buttons that selects, the whole page bouncing. It leaves room
-  at the top for the window's three buttons. The pages themselves don't change.
-- `src/title_bar.rs`: the window has no title bar, so the page runs to its top. Dragging the
-  empty top of the page moves the window, and a double-click there zooms it: `native.js` asks
-  for either on `blitzave://localhost/window/`, which the engine never sees.
-- The window has the page's own background from the first moment, light or dark as the Mac is, so
-  it opens without a flash.
+  text), links that drag, text in buttons that selects, the whole page bouncing. The pages
+  themselves don't change.
+- `src/title_bar.rs`: the window's header is macOS's own, so its buttons, dragging, zoom and full
+  screen are what they are in any Mac app. It has the sidebar's color. When Light or Dark is
+  picked in Settings, `native.js` says so on `blitzave://localhost/window/`, which the engine
+  never sees.
+- The window has that color from the first moment, light or dark as the Mac is, so it opens
+  without a flash.
 - `src/dev.rs` and `src/reload.py` are the development app (below). Only debug builds have them.
 - `icons/`: `app-icon.svg` is BlitZave's, `dev-icon.svg` the development app's, on Apple's icon
   grid. `icon.icns`, `icon.png` and `dev.icns` are made from them.

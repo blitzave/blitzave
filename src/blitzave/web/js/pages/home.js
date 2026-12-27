@@ -118,6 +118,21 @@ function wireRing(ring, home) {
   dial.addEventListener("input", () => read(Number(dial.value) - 1));
   dial.addEventListener("keydown", (event) => event.key === "Enter" && seeDay());
   dial.addEventListener("blur", () => letGo(0));
+
+  /** The month so far, once round to today. */
+  return function play() {
+    if (calm()) return;
+    const start = performance.now();
+    ring.classList.add("is-playing");
+    const step = (now) => {
+      const t = (now - start) / 900;
+      const over = t >= 1 || shown !== null; // or a day is being read, and the ring is the reader's
+      if (over) ring.classList.remove("is-playing");
+      if (shown === null) swell(over ? null : (1 - (1 - t) ** 2) * (home.day - 1));
+      if (!over) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
 }
 
 // ------------------------------- The details -------------------------------
@@ -235,6 +250,16 @@ function toggleDetails(page) {
   );
 }
 
+let playRing = () => {};
+
+// The mark in the sidebar was pressed (main.js). From another page, Home opens on the ring.
+window.addEventListener("bz-today", () => {
+  const page = document.querySelector(".home:has([data-details])");
+  if (!page) detailsOpen = false;
+  else if (detailsOpen) toggleDetails(page);
+  else playRing();
+});
+
 export async function render(root) {
   root.innerHTML = `
     <div class="home"><div class="stage">
@@ -281,7 +306,7 @@ export async function render(root) {
     </section>`;
 
   const page = root.querySelector(".home");
-  wireRing(page.querySelector(".ring"), home);
+  playRing = wireRing(page.querySelector(".ring"), home);
   page.querySelector("[data-details]").addEventListener("click", () => toggleDetails(page));
   page.querySelector(".disc-press").addEventListener("click", () => toggleDetails(page));
   page.addEventListener("fold", (event) => {

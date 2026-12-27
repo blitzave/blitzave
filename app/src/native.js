@@ -12,20 +12,15 @@
 
   const look = new CSSStyleSheet();
   look.replaceSync(`
-    :root { --top: 52px; } /* room for the window's three buttons */
     html { overscroll-behavior: none; }
     .side, .head, .bar, button { -webkit-user-select: none; cursor: default; }
     .side a { cursor: default; }
+    .main { box-shadow: inset 0 1px 0 var(--edge); } /* where the window's header ends */
   `);
   document.adoptedStyleSheets = [look];
 
-  // There is no title bar, so the empty top of the page moves the window, and a double-click
-  // there zooms it (title_bar.rs).
-  const TOP = 52;
-  const PRESSED = "a, button, input, textarea, select, label, summary, [role], [tabindex='0']";
-  document.addEventListener("mousedown", (event) => {
-    if (event.button || event.clientY > TOP || event.target.closest?.(PRESSED)) return;
-    event.preventDefault();
-    fetch(event.detail === 2 ? "/window/zoom" : "/window/drag", { method: "POST" });
-  });
+  // The window's header is macOS's own, so it is told which look was picked (title_bar.rs).
+  const tellHeader = () => fetch(`/window/${localStorage.getItem("bz.theme") || "auto"}`, { method: "POST" });
+  tellHeader();
+  addEventListener("bz-theme", tellHeader);
 }

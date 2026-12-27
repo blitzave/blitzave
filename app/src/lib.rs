@@ -18,22 +18,14 @@ use std::sync::OnceLock;
 use python::StartError;
 use tauri::http::{Request, Response};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::window::Color;
 use tauri::{
-    AppHandle, LogicalPosition, Manager, RunEvent, Theme, TitleBarStyle, WebviewUrl,
-    WebviewWindowBuilder,
+    AppHandle, Manager, RunEvent, TitleBarStyle, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_window_state::StateFlags;
 
 /// Set once the engine has started, or failed to. Requests wait for it, so
 /// the window can open while Python is still starting.
 static ENGINE: OnceLock<Result<(), StartError>> = OnceLock::new();
-
-/// The page's own background, light and dark (--page in the engine's
-/// tokens.css). The window has it from the first moment, so opening is calm:
-/// no black or white flash.
-const PAGE_LIGHT: Color = Color(0xeb, 0xf1, 0xf9, 0xff);
-const PAGE_DARK: Color = Color(0x0a, 0x10, 0x18, 0xff);
 
 /// The page the window opens on.
 const HOME: &str = "blitzave://localhost/";
@@ -126,11 +118,8 @@ pub fn run() {
             let window = WebviewWindowBuilder::new(app, "main", page)
                 .title(name)
                 .focused(in_front)
-                // The page runs to the top of the window (title_bar.rs), with the
-                // Mac's three buttons centred over the sidebar when it's folded.
-                .title_bar_style(TitleBarStyle::Overlay)
-                .traffic_light_position(LogicalPosition::new(20.0, 34.0))
-                .hidden_title(true)
+                // macOS's own header, in the sidebar's color (title_bar.rs).
+                .title_bar_style(TitleBarStyle::Transparent)
                 .initialization_script(include_str!("native.js"))
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(900.0, 600.0)
@@ -149,11 +138,14 @@ pub fn run() {
                     }
                 })
                 .build()?;
-            // Light or dark is the Mac's choice until the page says otherwise.
-            window.set_background_color(Some(match window.theme()? {
-                Theme::Dark => PAGE_DARK,
-                _ => PAGE_LIGHT,
-            }))?;
+            title_bar::paint(&window)?;
+            // The Mac went light or dark.
+            let header = window.clone();
+            window.on_window_event(move |event| {
+                if let WindowEvent::ThemeChanged(_) = event {
+                    let _ = title_bar::paint(&header);
+                }
+            });
             Ok(())
         })
         .build(context)

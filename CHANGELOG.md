@@ -8,8 +8,8 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
-- **A new look, light and dark.** Every page is redrawn: quieter cards, larger titles, and
-  a sidebar that floats beside the page. BlitZave follows your device's light or dark, or
+- **A new look, light and dark.** Every page is redrawn, with quieter cards
+  and larger titles. BlitZave follows your device's light or dark, or
   you choose in Settings. Things move when you touch them and never by themselves, and
   hold still if your device asks for less motion.
 - **Change things where they are.** A transaction opens in its row to file, split, tag or
@@ -20,8 +20,9 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   what's on your cards and what went out this month; then this month's budgets, your
   goals, and the next few charges coming up. Each line opens its page. Nothing turns red,
   and nothing is a score.
-- **Fold the sidebar** to a strip of icons, for more room. It stays folded until you open
-  it again. On a phone, the pages are tabs along the bottom.
+- **Collapse the sidebar** to a strip of icons, for more room. It stays that way until you
+  expand it. On a phone, the pages are tabs along the bottom.
+- **The BlitZave mark leads back to today,** from any page: Home, on its one answer.
 - **Goose is a bar at the foot of every page.** Click "Ask Goose about your money" or
   press ⌘K (Ctrl+K on Windows and Linux), then type a question or pick a suggestion.
   The answer opens over the page; Esc or a click outside closes it.

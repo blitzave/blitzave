@@ -43,8 +43,8 @@ pub fn answer(error: &StartError, version: &str) -> Response<Vec<u8>> {
         .header("cache-control", "no-store")
         // The page holds nothing but the shell's fixed words and escaped
         // details, so its own style and script are safe to allow; nothing
-        // else may load. It can reach only this app, to move the window
-        // (title_bar.rs).
+        // else may load. It can reach only this app, to give the window's
+        // header its look (title_bar.rs).
         .header(
             "content-security-policy",
             "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; \

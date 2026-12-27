@@ -61,13 +61,13 @@ function shellMarkup() {
   return `
     <div class="shell">
       <aside class="side" aria-label="BlitZave">
-        <a class="brand" href="#/home" aria-label="BlitZave home">
+        <a class="brand" href="#/home" aria-label="BlitZave, back to today" title="Back to today">
           <span class="brand-mark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR}"></path></svg></span>
           <span class="brand-name label">BlitZave</span>
         </a>
         <nav class="nav" aria-label="Main"><span class="nav-pill" id="nav-pill"></span>${NAV.map(link).join("")}</nav>
         <div class="side-foot">
-          <button type="button" class="nav-item" id="fold-side">${icon("panel")}<span class="label">Fold sidebar</span></button>
+          <button type="button" class="nav-item" id="fold-side">${icon("collapse")}<span class="label">Collapse</span></button>
           <div data-menu>
             <button type="button" class="me" data-menu-button aria-haspopup="menu" aria-expanded="false">
               <span class="me-av">${icon("device")}</span>
@@ -150,6 +150,7 @@ function showPlace({ path, again }) {
   root.dataset.at = place.path.slice(1);
 
   closeMenus();
+  if (!again && sheetIsOpen()) closeSheet(); // Back, with a sheet open: it goes with its page
 }
 
 /** The page is there: a new one starts at its top. */
@@ -203,11 +204,11 @@ function wireScroll() {
 function showFold() {
   const folded = root.classList.contains("is-folded");
   const button = $("fold-side");
-  button.setAttribute("aria-label", folded ? "Open the sidebar" : "Fold the sidebar");
+  button.setAttribute("aria-label", folded ? "Expand the sidebar" : "Collapse the sidebar");
   button.setAttribute("aria-expanded", String(!folded));
   // Folded, the names are out of sight: each icon says its own on hover.
   document.querySelectorAll(".side .nav-item, .side .me").forEach((el) => {
-    if (folded) el.title = el === button ? "Open the sidebar" : (el.querySelector(".me-name") || el).textContent.trim();
+    if (folded) el.title = el === button ? "Expand the sidebar" : (el.querySelector(".me-name") || el).textContent.trim();
     else el.removeAttribute("title");
   });
 }
@@ -442,6 +443,8 @@ function wireShell() {
   showFold();
   showTheme();
   $("fold-side").addEventListener("click", toggleFold);
+  // The mark leads to today's answer, from any page. home.js puts its details away.
+  document.querySelector(".brand").addEventListener("click", () => window.dispatchEvent(new Event("bz-today")));
   $("sync-btn").addEventListener("click", handleSync);
   document.querySelectorAll("[data-dark]").forEach((item) =>
     item.addEventListener("click", () => paint(window.__bzTheme.dark ? "light" : "dark", item)),

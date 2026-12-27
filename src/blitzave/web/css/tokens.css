@@ -85,7 +85,7 @@
   --r-inner: 16px;
   --r-control: 14px;
   --r-tile: 13px;
-  --top: 24px; /* the Mac app's window buttons need 52px here */
+  --top: 24px;
 
   /* A neutral heads-up ("worth a look"), never a grade. */
   --warn: #8f5a0a;

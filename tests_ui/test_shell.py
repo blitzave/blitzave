@@ -45,9 +45,9 @@ def test_the_sidebar_folds_to_a_rail_and_keeps_its_names(page, watch):
     sidebar = page.locator(".side")
     expect(page.locator("h1.home-headline")).to_be_visible()
     open_width = width_of(sidebar)
-    page.get_by_role("button", name="Fold the sidebar").click()
+    page.get_by_role("button", name="Collapse the sidebar").click()
 
-    toggle = page.get_by_role("button", name="Open the sidebar")
+    toggle = page.get_by_role("button", name="Expand the sidebar")
     expect(toggle).to_have_attribute("aria-expanded", "false")
     expect(page.locator("body")).to_have_class(re.compile("is-folded"))
     eventually(page, lambda: width_of(sidebar) < 100)  # past the width transition
@@ -63,24 +63,89 @@ def test_the_sidebar_folds_to_a_rail_and_keeps_its_names(page, watch):
     expect(nav.get_by_role("link", name="Home")).to_have_attribute("aria-current", "page")
     # And it opens again.
     toggle.click()
-    expect(page.get_by_role("button", name="Fold the sidebar")).to_have_attribute("aria-expanded", "true")
+    expect(page.get_by_role("button", name="Collapse the sidebar")).to_have_attribute("aria-expanded", "true")
     expect(page.locator(".brand-name")).to_have_css("opacity", "1")
     watch.check()
 
 
 def test_the_fold_is_remembered_across_a_reload(page, watch):
     page.goto("/#/home")
-    page.get_by_role("button", name="Fold the sidebar").click()
+    page.get_by_role("button", name="Collapse the sidebar").click()
     assert page.evaluate("localStorage.getItem('bz.sidebar')") == "folded"
     page.wait_for_load_state("networkidle")
     page.reload()
-    expect(page.get_by_role("button", name="Open the sidebar")).to_be_visible()
+    expect(page.get_by_role("button", name="Expand the sidebar")).to_be_visible()
     expect(page.locator(".brand-name")).to_have_css("opacity", "0")
-    page.get_by_role("button", name="Open the sidebar").click()
+    page.get_by_role("button", name="Expand the sidebar").click()
     assert page.evaluate("localStorage.getItem('bz.sidebar')") is None
     page.wait_for_load_state("networkidle")
     page.reload()
-    expect(page.get_by_role("button", name="Fold the sidebar")).to_be_visible()
+    expect(page.get_by_role("button", name="Collapse the sidebar")).to_be_visible()
+    watch.check()
+
+
+def test_the_fold_button_points_where_the_sidebar_will_go(page, watch):
+    page.goto("/#/home")
+    button = page.locator("#fold-side")
+    expect(button.locator(".label")).to_have_text("Collapse")
+    expect(button.locator(".ic")).to_have_css("rotate", "none")  # \u00ab
+    button.click()
+    expect(button).to_have_attribute("title", "Expand the sidebar")
+    expect(button.locator(".ic")).to_have_css("rotate", "180deg")  # \u00bb
+    watch.check()
+
+
+def test_the_sidebar_meets_the_windows_edges_even_under_a_sheet(page, watch):
+    page.goto("/#/home")
+    expect(page.locator("h1.home-headline")).to_be_visible()
+    size = page.viewport_size
+
+    def meets_the_edges():
+        box = page.locator(".side").bounding_box()
+        return (box["x"], box["y"], box["height"]) == (0, 0, size["height"])
+
+    assert meets_the_edges()
+    page.goto("/#/savings/new")
+    expect(page.get_by_role("dialog", name="Something you're saving toward")).to_be_visible()
+    page.wait_for_timeout(800)  # past the sheet's spring
+    assert meets_the_edges()
+    watch.check()
+
+
+def test_the_mark_leads_back_to_today(page, watch):
+    mark = page.get_by_role("link", name="BlitZave, back to today")
+    page.goto("/#/home")
+    page.get_by_role("button", name="Show the details").click()
+    expect(page.locator(".strip")).to_be_visible()
+    # On Home, it puts the details away.
+    mark.click()
+    expect(page.locator(".strip")).to_be_hidden()
+    # From another page, Home opens on the ring, even if its details were left open.
+    page.get_by_role("button", name="Show the details").click()
+    expect(page.locator(".strip")).to_be_visible()
+    page.goto("/#/accounts")
+    expect(page.locator(".group-head h2").first).to_be_visible()
+    mark.click()
+    expect(page.locator("h1.home-headline")).to_be_visible()
+    expect(page.locator(".strip")).to_be_hidden()
+    # Already there: the month plays once round the ring, then rests.
+    mark.click()
+    expect(page.locator(".ring.is-playing")).to_have_count(1)
+    expect(page.locator(".ring.is-playing")).to_have_count(0)
+    assert page.locator(".tick").evaluate_all("all => all.every((t) => !t.style.getPropertyValue('--s'))")
+    watch.check()
+
+
+def test_going_back_takes_the_sheet_with_its_page(page, watch):
+    page.goto("/#/home")
+    expect(page.locator("h1.home-headline")).to_be_visible()
+    page.goto("/#/savings/new")
+    sheet = page.get_by_role("dialog", name="Something you're saving toward")
+    expect(sheet).to_be_visible()
+    page.go_back()
+    expect(page.locator("h1.home-headline")).to_be_visible()
+    expect(sheet).to_be_hidden()
+    assert page.evaluate("location.hash") == "#/home"
     watch.check()
 
 

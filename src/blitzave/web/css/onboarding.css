@@ -94,7 +94,7 @@
 
 @media (max-width: 760px), (max-height: 760px) {
   .ob-stage { flex: 1; margin: 0 auto; }
-  .ob-top { padding: max(8px, calc((var(--top) - 24px) * 1.6)) 12px 0; min-height: 52px; } /* clear of the Mac app's window buttons */
+  .ob-top { padding: 8px 12px 0; min-height: 52px; }
   .ob-stage { --y: 26px; --k: 0.92; }
   .at-2 .ob-stage { --y: -70px; --k: 0.42; }
   .at-3 .ob-stage { --y: 44px; --k: 1; }
