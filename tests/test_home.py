@@ -11,7 +11,7 @@ from blitzave.__main__ import URL
 from blitzave.api.app import create_app
 from blitzave.api.money import format_cents
 from blitzave.refine.goals import fill
-from blitzave.refine.home import newly_reached, pick
+from blitzave.refine.home import balances, newly_reached, pick
 from blitzave.refine.savings import add_months, month_key
 from blitzave.sources.base import AccountRow, BalanceRow, TxRow
 from blitzave.store import db, ingest, users
@@ -278,6 +278,32 @@ def test_too_far_off_for_a_date_says_what_is_going_in():
 # --- through the API -----------------------------------------------------------------
 
 
+def _row(account_type, kind, cents):
+    return {"account_type": account_type,
+            "asset_type": kind if account_type == "asset" else None,
+            "balance_cents": cents}
+
+
+def test_cash_is_checking_and_savings_but_not_goal_accounts():
+    rows = [_row("asset", "checking", 120000), _row("asset", "savings", 30000),
+            _row("asset", "targeted", 500000)]
+    assert balances(rows)["cash_cents"] == 150000
+
+
+def test_owed_on_cards_is_the_cards_balances_turned_positive():
+    rows = [_row("liability", None, -25000), _row("liability", None, -4999)]
+    assert balances(rows)["owed_cents"] == 29999
+    # A card in credit lowers what's owed.
+    assert balances(rows + [_row("liability", None, 1000)])["owed_cents"] == 28999
+
+
+def test_no_account_of_a_kind_means_no_figure_and_no_balance_adds_nothing():
+    assert balances([]) == {"cash_cents": None, "owed_cents": None}
+    only_goals = [_row("asset", "targeted", 500000)]
+    assert balances(only_goals) == {"cash_cents": None, "owed_cents": None}
+    assert balances([_row("asset", "checking", None)])["cash_cents"] == 0
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("BLITZAVE_HOME", str(tmp_path))
@@ -291,6 +317,9 @@ def test_a_fresh_install_is_getting_to_know_you(client):
     assert home["headline"] == "Getting to know your money."
     assert (home["spent_display"], home["set_aside_display"], home["goals_underway"]) == (
         "$0.00", "$0.00", 0)
+    # Nothing connected yet: no overview figures, rather than $0.00s.
+    assert (home["cash_display"], home["owed_display"], home["saved_for_goals_display"]) == (
+        None, None, None)
     today = date.today()
     assert (home["day"], home["date"]) == (today.day, today.isoformat())
 
@@ -328,6 +357,10 @@ def test_home_and_savings_read_real_history(client):
     assert home["rule"] in {"saved_first", "steady"}
     assert home["set_aside_display"] == "$500.00"
     assert home["goals_underway"] == 1
+    # Chase has no balance yet; Ally became a goal account, so it's saved, not cash.
+    assert home["cash_display"] == "$0.00"
+    assert home["saved_for_goals_display"] == "$4,000.00"
+    assert home["owed_display"] is None
     # A bar for each day so far, adding up to "spent so far".
     days = home["daily_spending"]
     assert [d["day"] for d in days] == list(range(1, today.day + 1))

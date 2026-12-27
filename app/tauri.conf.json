@@ -11,7 +11,9 @@
   "bundle": {
     "active": true,
     "targets": ["app", "dmg"],
-    "icon": ["icons/icon.png"],
+    "icon": ["icons/icon.icns", "icons/icon.png"],
+    "category": "Finance",
+    "copyright": "Open source under the Apache License 2.0",
     "resources": {
       "payload/python/": "python/"
     },

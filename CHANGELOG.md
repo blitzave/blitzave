@@ -8,6 +8,24 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **A new look, light and dark.** Every page is redrawn, with quieter cards
+  and larger titles. BlitZave follows your device's light or dark, or
+  you choose in Settings. Things move when you touch them and never by themselves, and
+  hold still if your device asks for less motion.
+- **Change things where they are.** A transaction opens in its row to file, split, tag or
+  link it. A budget goes up or down in its row. Goals change places by dragging, or with
+  the arrow keys. Forms come up over the page you're on, and many changes offer Undo.
+- **Home shows where your money stands.** The ring and its one sentence still lead.
+  **Show the details** adds what's in checking and savings, what's set aside for goals,
+  what's on your cards and what went out this month; then this month's budgets, your
+  goals, and the next few charges coming up. Each line opens its page. Nothing turns red,
+  and nothing is a score.
+- **Collapse the sidebar** to a strip of icons, for more room. It stays that way until you
+  expand it. On a phone, the pages are tabs along the bottom.
+- **The BlitZave mark leads back to today,** from any page: Home, on its one answer.
+- **Goose is a bar at the foot of every page.** Click "Ask Goose about your money" or
+  press ⌘K (Ctrl+K on Windows and Linux), then type a question or pick a suggestion.
+  The answer opens over the page; Esc or a click outside closes it.
 - **A Recurring page,** after Categories: the charges that come back on their own, like a
   subscription, a coffee plan or a weekly delivery, with how often and how much. It's
   anything from the same merchant at an even rhythm and a steady amount, so weekly
@@ -40,8 +58,6 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   "everything except rent", "what money came in last month?". The card shows how Goose
   read it, as before.
 - **Goose's lists say which account or card** each transaction was on.
-- **Make Goose's drawer wider or narrower:** drag its left edge, or use the arrow keys
-  on it. It remembers the width. Double-click the edge to go back to the usual one.
 
 ### Changed
 

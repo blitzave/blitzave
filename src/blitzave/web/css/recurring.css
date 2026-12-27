@@ -1,150 +1,27 @@
-/* BlitZave — recurring page. One sentence, then a quiet list. */
+/* BlitZave — Recurring: the month ahead, and the charges that come back. */
 
-.recurring-page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  width: 100%;
-  max-width: 640px;
-}
-
-.recurring-lede {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  line-height: var(--leading-tight);
-  color: var(--text-primary);
-}
-
-.recurring-list {
-  list-style: none;
-  margin: 0;
-  padding: var(--space-2) var(--space-5);
-}
-
-.recurring-row {
-  --recurring-chevron: 16px;
-  padding: var(--space-4) 0;
-}
-
-.recurring-row + .recurring-row {
-  border-top: 1px solid var(--line-faint);
-}
-
-/* The top line is a button: it opens the charges under it. */
-.recurring-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-/* The last figure sits against the chevron, at the right edge. */
-.recurring-line > :nth-last-child(2) {
-  margin-left: auto;
-}
-
-.recurring-chevron {
-  flex: none;
-  align-self: center;
-  width: var(--recurring-chevron);
-  height: var(--recurring-chevron);
-  fill: none;
-  stroke: var(--text-secondary);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: transform var(--t-base) var(--ease-out), stroke var(--t-fast) var(--ease-out);
-}
-
-.recurring-line:hover .recurring-chevron {
-  stroke: var(--text-primary);
-}
-
-.recurring-line[aria-expanded="true"] .recurring-chevron {
-  transform: rotate(180deg);
-}
-
-/* Every charge, newest first. Amounts end where the row's amount ends: the
-   chevron's width and the gap before it come off the right. */
-.recurring-charges {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0 calc(var(--recurring-chevron) + var(--space-4)) 0 0;
-}
-
-.recurring-charge {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-1) 0;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.recurring-charge-amount {
-  font-variant-numeric: var(--numeric);
-  white-space: nowrap;
-}
-
-.recurring-who {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.recurring-merchant {
-  font-weight: var(--weight-medium);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.recurring-every {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.recurring-amount {
-  font-variant-numeric: var(--numeric);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
-
-.recurring-change {
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
-.recurring-stopped-title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
-  margin-top: var(--space-3);
-}
-
-.recurring-list--stopped .recurring-merchant {
-  font-weight: var(--weight-regular);
-  color: var(--text-secondary);
-}
-
-.recurring-list--stopped .recurring-every {
-  color: var(--text-faint);
-}
-
-.recurring-note,
-.recurring-empty {
-  font-size: var(--text-sm);
-  color: var(--text-faint);
-}
-
-.recurring-empty {
-  font-size: var(--text-base);
-  color: var(--text-secondary);
-}
+.lede { max-width: 26em; margin-bottom: 22px; font-size: 24px; line-height: 1.35; font-weight: 560; letter-spacing: -0.03em; }
+.lede b { font-weight: 700; }
+.ahead { position: relative; height: 118px; margin-bottom: 16px; padding: 0 28px; }
+.ahead-rail { position: absolute; left: 28px; right: 28px; top: 62px; height: 2px; background: var(--line-strong); border-radius: 2px; }
+.ahead-dot { position: absolute; left: calc(28px + (100% - 56px) * var(--x) / 100); top: 41px; width: 44px; height: 44px; margin-left: -22px; }
+.ahead-dot::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 5px var(--from); transition: scale var(--t-bouncy) var(--bouncy), box-shadow 200ms; }
+.ahead-dot.is-on::before { scale: 1.36; box-shadow: inset 0 0 0 11px var(--accent); }
+.ahead-date { position: absolute; left: 50%; top: 40px; translate: -50% 0; font-size: 13px; font-weight: 580; color: var(--ink-3); white-space: nowrap; }
+.ahead-tag { position: absolute; top: 14px; left: clamp(28px, calc(28px + (100% - 56px) * var(--x) / 100), calc(100% - 28px)); translate: calc(var(--x) * -1%) 0; font-size: 14.5px; white-space: nowrap; transition: left var(--t-snappy) var(--snappy), translate var(--t-snappy) var(--snappy); }
+.ahead-tag b { font-weight: 670; }
+.ahead-now { position: absolute; left: 28px; top: 81px; font-size: 13px; color: var(--ink-3); }
+.rec + .rec::before { left: 70px; }
+.rec-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 18px; align-items: center; gap: 14px; width: 100%; min-height: 70px; padding: 10px 20px 10px 14px; border-radius: 18px; transition: background-color 160ms; }
+@media (hover: hover) { .rec-line:hover { background: color-mix(in srgb, var(--well) 55%, transparent); } }
+.rec-line .name { font-size: 15.5px; font-weight: 640; }
+.rec-line small { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-3); }
+.rec-line .amt { font-size: 16px; font-weight: 660; }
+.rec-more { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 20px 18px 70px; }
+.rec-more li { padding: 7px 10px; border-radius: 12px; background: var(--well); font-size: 13.5px; }
+.rec-more li b { margin-left: 6px; font-weight: 640; }
+.fine { margin-top: 16px; font-size: 14px; color: var(--ink-3); }
+.rec-change { padding: 0 20px 12px 70px; font-size: 14.5px; color: var(--ink-2); }
+.rec-list + .h2 { margin: 30px 0 12px; }
+.rec.is-stopped .rec-line .name { color: var(--ink-2); }
+.ahead-on { color: var(--ink-3); }

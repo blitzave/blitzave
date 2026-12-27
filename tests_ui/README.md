@@ -10,6 +10,12 @@ Chromium (WebView2 on Windows), and click through the journeys a person takes. T
 - `test_journeys.py`: first run, recategorize, set a goal, export, bring in an export, quit and
   reopen, ask Goose (a scripted model stands in for the real one) and restore a safety copy.
 
+- `test_changes.py`: changing things in place, and what the engine holds afterwards. Filing and
+  undoing, splitting, tagging, linking, a budget's steps, goals moved by drag and by keyboard,
+  deletes that ask first, and setup.
+- `test_shell.py`, `test_home_overview.py`: the sidebar, light and dark, phone tabs and Goose; and
+  Home, at rest and opened.
+
 Any console error, script error, request to anywhere but the app, or `/api` answer of 400 or
 more fails the test.
 

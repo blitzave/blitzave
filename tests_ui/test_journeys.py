@@ -29,31 +29,34 @@ def reload(page):
 def first_transaction(page):
     """Open Transactions and give back the first posted (not pending) row."""
     page.goto("/#/transactions")
-    expect(page.locator(".txn-row").first).to_be_visible()
-    return page.locator(".txn-row:not(:has(.txn-pending))").first
+    expect(page.locator(".tx").first).to_be_visible()
+    return page.locator(".tx").filter(has_not_text="Pending").filter(has=page.locator(".pick-chip")).first
 
 
 def category_of(page, tx_id):
-    return page.locator(f'.txn-row[data-id="{tx_id}"] .txn-cat-cell')
+    return page.locator(f'.tx[data-tx="{tx_id}"] .pick-chip')
 
 
 def recategorize(page, row):
-    """Open the row, give it a category it doesn't have, for just this one,
-    save, and wait for the row to say so. Gives back (id, the new category)."""
-    tx_id = row.get_attribute("data-id")
+    """Pick a category the row doesn't have from its menu, and wait for the row
+    to say so. Gives back (id, the new category)."""
+    tx_id = row.get_attribute("data-tx")
     new = "Shopping" if "Shopping" not in row.inner_text() else "Groceries"
-    row.click()
-    editor = page.locator(".txn-editor-row")
-    editor.locator(".txn-split-category").select_option(label=new)
-    editor.locator(".txn-save-categories").click()
-    expect(category_of(page, tx_id)).to_have_text(new)
+    row.locator(".pick-chip").click()
+    page.locator(".menu.is-open").get_by_role("menuitemradio", name=new).click()
+    expect(category_of(page, tx_id)).to_contain_text(new)
     return tx_id, new
+
+
+def export_link(page):
+    """In the menu behind "This device", at the foot of the sidebar."""
+    return page.locator(".side").get_by_text("Export your data")
 
 
 def export_to_file(page, folder):
     """What the "Export your data" link brings, saved as a file. It is asked
     for the way the link asks (see test_4 for why not by a download)."""
-    link = page.get_by_role("link", name="Export your data")
+    link = export_link(page)
     saved = folder / "export.json"
     saved.write_text(
         page.evaluate("href => fetch(href).then(r => r.text())", link.get_attribute("href"))
@@ -68,14 +71,14 @@ def bring_in(page, export):
     with page.expect_file_chooser() as chooser:
         page.get_by_role("button", name="Bring in your export").click()
     chooser.value.set_files(export)
-    expect(page.locator(".onboarding-import-status")).to_contain_text("Everything's in")
+    expect(page.locator("[data-import-line]")).to_contain_text("Everything's in")
 
 
 def test_1_a_first_run_opens_on_demo_and_home_draws(page, watch, engine):
     page.goto("/")
     expect(page.locator("h1.home-headline")).to_be_visible()
-    expect(page.locator(".sidebar-profile-sub")).to_have_text("Demo")
-    expect(page.locator(".demo-note")).to_contain_text("Made-up data")
+    expect(page.locator("#me-sub")).to_have_text("Demo")
+    expect(page.locator("#demo-note")).to_contain_text("Made-up data")
     watch.check()
 
 
@@ -83,8 +86,8 @@ def test_2_recategorize_a_transaction_and_see_it_change(page, watch, engine):
     tx_id, new = recategorize(page, first_transaction(page))
     # And it was saved, not just redrawn.
     reload(page)
-    expect(page.locator(".txn-row").first).to_be_visible()
-    expect(category_of(page, tx_id)).to_have_text(new)
+    expect(page.locator(".tx").first).to_be_visible()
+    expect(category_of(page, tx_id)).to_contain_text(new)
     watch.check()
 
 
@@ -92,18 +95,17 @@ def test_3_set_a_savings_goal_and_see_it_on_savings(page, watch, engine):
     page.goto("/#/savings/new")
     page.locator("#goal-name").fill("New kayak")
     page.locator("#goal-amount").fill("450")
-    page.locator(".goal-choice", has_text="Regular").click()
-    page.locator(".goal-home:not(.is-closed)").first.click()
+    page.get_by_role("radio", name="Nice to have").click()
     page.locator("#goal-save").click()
     expect(page).to_have_url("http://blitzave.localhost/#/savings")
-    expect(page.locator(".savings-page")).to_contain_text("New kayak")
+    expect(page.locator("#app-content")).to_contain_text("New kayak")
     watch.check()
 
 
 def test_4_export_is_a_json_file_the_browser_saves(page, watch, engine, tmp_path):
     page.goto("/")
     expect(page.locator("h1.home-headline")).to_be_visible()
-    link = page.get_by_role("link", name="Export your data")
+    link = export_link(page)
     expect(link).to_have_attribute("download", "")
     answer = page.evaluate(
         """href => fetch(href).then(async r => ({
@@ -133,7 +135,7 @@ def test_4_export_arrives_as_a_download(page, watch, engine, tmp_path):
     page.goto("/")
     expect(page.locator("h1.home-headline")).to_be_visible()
     with page.expect_download(timeout=5000) as download:
-        page.get_by_role("link", name="Export your data").click()
+        export_link(page).click()
     saved = tmp_path / "export.json"
     download.value.save_as(saved)
     assert json.loads(saved.read_text())["tables"]["transactions"]["rows"]
@@ -151,10 +153,10 @@ def test_5_bring_in_an_export_from_the_first_screen(page, watch, engine, new_eng
     page.evaluate("localStorage.clear()")
     bring_in(page, export)
     # The data is there: Live now, and the change made before the export came with it.
-    expect(page.locator(".sidebar-profile-sub")).to_have_text("Live")
+    expect(page.locator("#me-sub")).to_have_text("Live")
     assert ask("/api/profile")["name"] == "live"
     first_transaction(page)
-    expect(category_of(page, tx_id)).to_have_text(new)
+    expect(category_of(page, tx_id)).to_contain_text(new)
     watch.check()
 
 
@@ -172,7 +174,7 @@ def test_6_quit_and_reopen_keeps_the_change(page, watch, engine, new_engine, tmp
     reload(page)
     # A Live folder with no bank connected opens on setup, so the page is one hash away.
     first_transaction(page)
-    expect(category_of(page, tx_id)).to_have_text(new)
+    expect(category_of(page, tx_id)).to_contain_text(new)
     watch.check()
 
 
@@ -200,19 +202,17 @@ def choose_a_model():
     assert status == 200
 
 
-def tag_chips(page):
-    """The tags on the first page of Transactions, read fresh: a change of hash
-    alone doesn't load the list again, so this reloads."""
-    page.goto("/#/transactions")
-    reload(page)
-    expect(page.locator(".txn-row").first).to_be_visible()
-    return page.locator(".txn-row .txn-tag-chip")
+def tagged():
+    """What the engine says is tagged: one id for each transaction."""
+    rows = ask("/api/transactions?limit=500")["transactions"]
+    return [t["id"] for t in rows if t["tags"]]
 
 
 def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, monkeypatch):
-    # A posted row's description, so the plan's filter matches something.
-    rows = ask("/api/transactions?limit=20")
-    described = next(t for t in rows["transactions"] if t["status"] != "pending")
+    # A posted purchase's description, so the plan's filter matches something. Late in the
+    # month the newest posted rows are card payments, which Goose leaves out.
+    rows = ask("/api/transactions?limit=20")["transactions"]
+    described = next(t for t in rows if t["status"] != "pending" and t["transfer_id"] is None)
     plan = {
         "intents": [
             {
@@ -227,33 +227,36 @@ def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, mo
     choose_a_model()
 
     page.goto("/")
-    page.locator(".home-goose").click()
-    drawer = page.locator(".goose-drawer")
-    drawer.locator(".goose-input").fill("Tag these as Goose test")
-    drawer.get_by_role("button", name="Ask").click()
+    page.get_by_role("button", name="Ask Goose about your money").click()
+    goose = page.get_by_role("dialog", name="Goose")
+    goose.locator(".goose-input").fill("Tag these as Goose test")
+    goose.get_by_role("button", name="Send").click()
     # The words and the rows come from the engine's code, not from the model.
-    card = drawer.locator(".goose-card")
+    card = goose.locator(".goose-card")
     expect(card).to_contain_text("(a new tag)")
     expect(card.locator(".goose-row").first).to_be_visible()
     assert model.asked == 1
 
-    # A second page, beside the open drawer, to see what is written and when.
+    assert tagged() == []  # a preview writes nothing
+
+    goose.get_by_role("button", name="Apply").click()
+    expect(goose.locator(".goose-actions")).to_contain_text("Tagged")
+    # On a second page, beside the open answer, the row says so.
     other = context.new_page()
-    expect(tag_chips(other)).to_have_count(0)  # a preview writes nothing
+    other.goto("/#/transactions")
+    row = other.locator(f'.tx[data-tx="{described["id"]}"]')
+    row.locator(".tx-open").click()
+    expect(row.locator(".tag[aria-pressed=true]")).to_have_text("Goose test")
 
-    drawer.get_by_role("button", name="Apply").click()
-    expect(drawer.locator(".goose-actions")).to_contain_text("Tagged")
-    expect(tag_chips(other).first).to_have_text("Goose test")
-
-    drawer.get_by_role("button", name="Undo").click()
-    expect(drawer.locator(".goose-actions")).to_contain_text("Undone")
-    expect(tag_chips(other)).to_have_count(0)
+    goose.get_by_role("button", name="Undo").click()
+    expect(goose.locator(".goose-actions")).to_contain_text("Undone")
+    assert tagged() == []
     watch.check()
 
 
 def account_name_on_its_page(page, account_id):
     page.goto(f"/#/accounts/{account_id}")
-    return page.locator("h1.account-detail-name")
+    return page.locator(".detail-name")
 
 
 def test_8_restore_a_safety_copy_from_settings(page, watch, engine, new_engine, tmp_path):
@@ -267,13 +270,17 @@ def test_8_restore_a_safety_copy_from_settings(page, watch, engine, new_engine, 
     # Opening again is what makes the app's safety copy of this version's data.
     folder.reopen()
     reload(page)
+    # The app opens on setup (see below). Until it has, it would take the page
+    # back there from wherever this goes next.
+    expect(page.get_by_role("button", name="Get started")).to_be_visible()
     account = ask("/api/accounts")[0]
-    was = account["name"] or account["display_name"]
     assert [c["kind"] for c in ask("/api/data/backups")] == ["version"]
 
     # Change something a person can see.
     heading = account_name_on_its_page(page, account["id"])
-    expect(heading).to_have_text(was)
+    expect(heading).to_be_visible()
+    was = heading.inner_text()  # its name, without the number the bank line carries
+    assert was and (account["name"] or account["display_name"]).startswith(was)
     page.get_by_role("button", name=f"Rename {was}").click()
     page.locator("#account-rename-input").fill("Renamed for the test")
     page.get_by_role("button", name="Save").click()
