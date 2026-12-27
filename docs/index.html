@@ -193,8 +193,6 @@
     .feature-copy p { color: var(--text-secondary); }
     .feature .frame { border-radius: 18px; box-shadow: 0 24px 48px -28px rgba(15, 23, 42, 0.3), 0 1px 3px rgba(15, 23, 42, 0.06); }
     .ticks { list-style: none; padding: 0; display: grid; gap: 10px; margin-top: 4px; }
-    /* Goose's drawer is narrow: show it at its own size, not stretched. */
-    .feature .frame-goose { justify-self: center; width: 100%; max-width: 456px; }
     .feature-link { justify-self: start; margin-top: 4px; font-size: 15px; font-weight: 600; color: var(--accent); text-decoration: none; }
     .feature-link:hover { text-decoration: underline; }
     .ticks li { display: flex; gap: 12px; font-size: 15px; color: var(--text-secondary); }
@@ -462,7 +460,7 @@
             </ul>
             <a class="feature-link" href="guide/#goose">Set up Goose</a>
           </div>
-          <figure class="frame frame-goose"><img src="assets/guide/goose-summary.webp" width="920" height="910" loading="lazy" decoding="async" alt="Goose, asked &quot;How's my grocery spending?&quot;, answers that over 6 months Groceries averaged $562.55 a month, with chips showing how it read the question"></figure>
+          <figure class="frame"><img src="assets/guide/goose-summary.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="Goose, open over Home and asked How's my grocery spending?, answers $562.55 a month on average: over 6 months, Groceries averaged $562.55, and November ran higher than usual. Chips show how it read the question."></figure>
         </div>
 
         <div class="feature">
@@ -476,7 +474,7 @@
             </ul>
             <a class="feature-link" href="guide/#goals">Set up your first goal</a>
           </div>
-          <figure class="frame"><img src="assets/guide/savings-line.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="A shared goal account with three goals in order: PS5 funded, Japan trip saving with a pace line, and New bike not started"></figure>
+          <figure class="frame"><img src="assets/guide/savings-line.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="A shared goal account holding three goals in order: PS5 funded, Japan trip open with the line that says when it gets there, and New bike, which fills after Japan trip. Each has a handle to drag it by."></figure>
         </div>
 
         <div class="feature flip">
@@ -489,7 +487,7 @@
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Splits and tags when one category isn't enough</li>
             </ul>
           </div>
-          <figure class="frame"><img src="assets/guide/transactions.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The ledger for December 2026, with a month stepper, a Sync December 2026 button, search and filters"></figure>
+          <figure class="frame"><img src="assets/guide/transactions.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="December 2026 on the Transactions page: arrows to change the month, tabs for All, Spending, Money in and Transfers, a search box and a filters button. Below, each day's transactions, each with its category."></figure>
         </div>
 
         <div class="feature">
@@ -502,7 +500,7 @@
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>The bank's record is never rewritten</li>
             </ul>
           </div>
-          <figure class="frame"><img src="assets/guide/editor.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="A transaction opened: Shopping chosen, All transactions like BOOKSHOP CORNER selected, with tags and Link to its other side"></figure>
+          <figure class="frame"><img src="assets/guide/editor.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Bookshop Corner purchase, just filed under Shopping, with an Undo at the top. The row is open: what the bank wrote, the account, the date, Add a tag, and three buttons: File every Bookshop Corner under Shopping, Split it, and Find its other side."></figure>
         </div>
 
         <div class="feature flip">
@@ -512,7 +510,7 @@
             <p>A budget can cover a month, or every 2, 3, 4, 6 or 12 months for gifts and insurance. A marker shows how much of the round has passed, one line says where it would land at this pace, and each closed round says what it came to. Going over is information, not a failure state.</p>
             <a class="feature-link" href="guide/#categories">Budgets, step by step</a>
           </div>
-          <figure class="frame"><img src="assets/guide/categories-open.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Gifts budget, every 3 months, opened to show this round's spending, its pace, and the two rounds that closed this year"></figure>
+          <figure class="frame"><img src="assets/guide/categories-open.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Gifts budget opened: $250.68 spent in this round, October to December, a $300.00 budget with minus and plus buttons, every 3 months, where it would land at this pace, and what the two earlier rounds came to."></figure>
         </div>
 
         <div class="feature">
@@ -521,7 +519,7 @@
             <h3 class="h3">Every dollar counted once</h3>
             <p>Card payments, transfers between your accounts, and refunds are linked on every sync, so they never count as spending. Link anything else by hand, unlink anything that's wrong, and every balance still reconciles.</p>
           </div>
-          <figure class="frame"><img src="assets/guide/adjustments.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Adjustments panel listing transfers from checking to savings, a goal account and the cards, each linked automatically"></figure>
+          <figure class="frame"><img src="assets/guide/adjustments.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="Linked pairs: card payments and transfers between checking, savings and the cards, each with its date, linked automatically, and an Unlink button."></figure>
         </div>
       </section>
 

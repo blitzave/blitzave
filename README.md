@@ -18,7 +18,7 @@ A calm, open-source personal finance app that runs on your own device.
 
 <br>
 
-<a href="https://blitzave.github.io/blitzave/#tour"><img src="docs/assets/tour.gif" alt="A tour of BlitZave: Home's one sentence, asking Goose about grocery spending, tagging a few dinners and undoing it, and a goal account's line of goals" width="880"></a>
+<a href="https://blitzave.github.io/blitzave/#tour"><img src="docs/assets/tour.gif" alt="A short look at BlitZave: Home's one sentence and the details under it, asking Goose to tag a few dinners and undoing it, and a goal account's line of goals" width="880"></a>
 
 <sub>Every screenshot uses made-up data from fictional banks. [Watch the full tour](https://blitzave.github.io/blitzave/#tour) (under two minutes).</sub>
 
@@ -66,7 +66,7 @@ hasn't moved." **Show the details** opens the rest: what's in your accounts,
 what's left in your budgets, your goals, and the next few charges.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/home.webp" alt="Home: a ring of day bars for December with the words Almost there, and three figures below"></td>
+<td width="50%"><img src="docs/assets/guide/home.webp" alt="Home on December 27: a ring of bars, one for each day so far, longer on days when more went out, and faint marks for the days to come. In the middle, the words Almost there. Below, one sentence: Emergency fund is $1,669.80 away. At $400.00 a month, that's May 2027. Under it, a Show the details button."></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -79,7 +79,7 @@ math, and nothing changes until you press Apply. Use a model on your device
 through Ollama, or Claude if you opt in.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/goose-summary.webp" alt="Goose, asked How's my grocery spending?, answers that over 6 months Groceries averaged $562.55, with chips showing how it read the question"></td>
+<td width="50%"><img src="docs/assets/guide/goose-summary.webp" alt="Goose, open over Home and asked How's my grocery spending?, answers $562.55 a month on average: over 6 months, Groceries averaged $562.55, and November ran higher than usual. Chips show how it read the question."></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -92,7 +92,7 @@ goal says when it gets there at your recent pace, as a range of months. When
 money leaves, BlitZave asks once: "Was that the PS5?"
 
 </td>
-<td width="50%"><img src="docs/assets/guide/savings-line.webp" alt="A shared goal account with three goals in order: PS5 funded, Japan trip saving with its pace line, New bike not started"></td>
+<td width="50%"><img src="docs/assets/guide/savings-line.webp" alt="A shared goal account holding three goals in order: PS5 funded, Japan trip open with the line that says when it gets there, and New bike, which fills after Japan trip. Each has a handle to drag it by."></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -103,7 +103,7 @@ File a purchase right in its row, search, filter by category, tag or account,
 and ask your bank for any single month again.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/transactions.webp" alt="The transactions ledger for December 2026"></td>
+<td width="50%"><img src="docs/assets/guide/transactions.webp" alt="December 2026 on the Transactions page: arrows to change the month, tabs for All, Spending, Money in and Transfers, a search box and a filters button. Below, each day's transactions, each with its category."></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -114,7 +114,7 @@ store numbers, reference codes, wallet prefixes like Apple Pay, and small
 typos, and every future sync follows. Your own corrections always win.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/editor.webp" alt="The row editor: choosing a category for a purchase and applying it to all like it"></td>
+<td width="50%"><img src="docs/assets/guide/editor.webp" alt="The Bookshop Corner purchase, just filed under Shopping, with an Undo at the top. The row is open: what the bank wrote, the account, the date, Add a tag, and three buttons: File every Bookshop Corner under Shopping, Split it, and Find its other side."></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -126,7 +126,7 @@ where it would land at this pace, and each closed round says what it came to.
 Going over is information, never a red failure state.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/categories-open.webp" alt="A gifts budget every three months, opened to show this round's pace and the rounds that closed this year"></td>
+<td width="50%"><img src="docs/assets/guide/categories-open.webp" alt="The Gifts budget opened: $250.68 spent in this round, October to December, a $300.00 budget with minus and plus buttons, every 3 months, where it would land at this pace, and what the two earlier rounds came to."></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -138,7 +138,7 @@ anything that's wrong. Both sides stay in each account's ledger, so balances
 still reconcile.
 
 </td>
-<td width="50%"><img src="docs/assets/guide/adjustments.webp" alt="The Adjustments panel listing linked transfers between accounts"></td>
+<td width="50%"><img src="docs/assets/guide/adjustments.webp" alt="Linked pairs: card payments and transfers between checking, savings and the cards, each with its date, linked automatically, and an Unlink button."></td>
 </tr>
 </table>
 
@@ -247,8 +247,8 @@ If you close the tab, open http://127.0.0.1:8742 again while BlitZave is running
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/guide/onboarding-welcome.webp" alt="The BlitZave welcome screen"></td>
-<td width="50%"><img src="docs/assets/guide/onboarding-connect.webp" alt="The Connect your bank step, asking for a SimpleFIN setup token"></td>
+<td width="50%"><img src="docs/assets/guide/onboarding-welcome.webp" alt="The welcome screen: the BlitZave mark inside a ring of small marks, a Get started button, and a link to bring in an export from another device."></td>
+<td width="50%"><img src="docs/assets/guide/onboarding-connect.webp" alt="Step 2 of 5, Connect your bank: a note that SimpleFIN lets BlitZave read balances and transactions and can never move money, a Setup token box with a token pasted in, and a Connect button."></td>
 </tr>
 </table>
 
