@@ -239,8 +239,11 @@ def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, mo
 
     assert tagged() == []  # a preview writes nothing
 
+    # Too little room for every row: what Apply did still shows, with its Undo.
+    page.set_viewport_size({"width": 1280, "height": 360})
     goose.get_by_role("button", name="Apply").click()
     expect(goose.locator(".goose-actions")).to_contain_text("Tagged")
+    expect(goose.get_by_role("button", name="Undo")).to_be_in_viewport(ratio=1)
     # On a second page, beside the open answer, the row says so.
     other = context.new_page()
     other.goto("/#/transactions")

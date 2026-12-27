@@ -74,4 +74,4 @@ label.goose-row { cursor: pointer; }
 .goose-rows li + li { border-top: 1px solid var(--line); }
 .goose-setup { display: grid; justify-items: start; gap: 14px; padding-bottom: 14px; }
 .goose-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
-.goose-actions:has([data-apply]) { position: sticky; bottom: -4px; margin: 4px 0 0; padding: 10px 0; background: var(--card); }
+.goose-rows ~ .goose-actions { position: sticky; bottom: -4px; margin: 4px 0 0; padding: 10px 0; background: var(--card); }
