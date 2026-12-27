@@ -62,8 +62,8 @@ No account to create, no company server holding your data, no subscription.
 BlitZave opens on one sentence, inside a ring with a bar for each day of the
 month so far: "Japan trip: halfway there", "You're in good shape: savings went
 first", or, after a heavier start, "That happens. Your three-month average
-hasn't moved." Below it: spent so far, set aside, and goals underway, each one
-tap from the detail.
+hasn't moved." **Show the details** opens the rest: what's in your accounts,
+what's left in your budgets, your goals, and the next few charges.
 
 </td>
 <td width="50%"><img src="docs/assets/guide/home.webp" alt="Home: a ring of day bars for December with the words Almost there, and three figures below"></td>
@@ -99,8 +99,8 @@ money leaves, BlitZave asks once: "Was that the PS5?"
 
 **A calm month, one page at a time**<br>
 Every transaction across checking, savings and cards, one month per page.
-Search, filter by category, tag or account, and re-sync any single month from
-your bank with one click.
+File a purchase right in its row, search, filter by category, tag or account,
+and ask your bank for any single month again.
 
 </td>
 <td width="50%"><img src="docs/assets/guide/transactions.webp" alt="The transactions ledger for December 2026"></td>
@@ -109,7 +109,7 @@ your bank with one click.
 <td width="50%" valign="top">
 
 **Teach it once**<br>
-Categorize a purchase and choose "all transactions like this." Matching ignores
+File a purchase, then file every one like it with one tap. Matching ignores
 store numbers, reference codes, wallet prefixes like Apple Pay, and small
 typos, and every future sync follows. Your own corrections always win.
 
@@ -121,9 +121,9 @@ typos, and every future sync follows. Your own corrections always win.
 
 **Budgets with context, not alarms**<br>
 A budget covers a month, or every 2, 3, 4, 6 or 12 months for things like gifts
-and insurance. A marker shows how much of the round has passed, the pace is
-described in plain words, and each closed round says how it ended. Going over
-is information, never a red failure state.
+and insurance. A marker shows how much of the round has passed, one line says
+where it would land at this pace, and each closed round says what it came to.
+Going over is information, never a red failure state.
 
 </td>
 <td width="50%"><img src="docs/assets/guide/categories-open.webp" alt="A gifts budget every three months, opened to show this round's pace and the rounds that closed this year"></td>
@@ -146,7 +146,7 @@ Also included: a **Recurring** page for the charges that come back on their own,
 a **Totals** view of Categories, pending transactions marked as such, split a
 transaction across categories, tags, an accounts overview with balances, account
 jobs that survive every sync, one-click export
-and import, and a full local API with interactive docs at `/docs`.
+and import, light and dark, and a full local API with interactive docs at `/docs`.
 
 ## Quick start
 
@@ -236,8 +236,8 @@ blitzave
 It opens in your browser at **http://127.0.0.1:8742**. Until you connect a
 bank, the first run shows a made-up household, so you can look around first; a
 line at the top of every page says so, and it starts over each time you open
-it. Once you connect, BlitZave opens on your own money, and **Settings** (the
-row above the sidebar's footer) switches between the two. Your data lives in
+it. Once you connect, BlitZave opens on your own money, and **Settings** (under
+**This device**, at the bottom of the sidebar) switches between the two. Your data lives in
 `~/BlitZave/`, with the made-up household in `~/BlitZave/demo/`. Keep the
 terminal open while you use it; press `Ctrl+C` to stop.
 
@@ -259,40 +259,42 @@ If you close the tab, open http://127.0.0.1:8742 again while BlitZave is running
    **Accounts** page names them.
 3. Meet your accounts. BlitZave guesses each one's type (checking, savings or
    credit card) from its name, and asks about it under **Not sorted yet**:
-   "Looks like checking. Is that right?" Choose **That's right**, or correct it
-   in the account's `⋯` menu. Your answer survives every sync.
+   "Looks like checking. Is that right?" Choose **That's right** or
+   **Change it**. Your answer survives every sync.
 4. Choose whether BlitZave may check GitHub for new versions (it's off unless
    you say yes), then **Take me in**, or **Set my first goal**.
 
 ### 6. Make it yours
 
 - **Categories.** Create the categories you care about on the **Categories**
-  page and give expense categories an optional monthly budget.
-- **Categorize.** On **Transactions**, open any row and pick a category. Choose
-  *All transactions like this* to teach BlitZave the merchant; matching
-  transactions are updated now and in every future sync.
-- **Link adjustments.** Each sync links card payments, transfers between your
+  page, and give the ones you spend in a budget if you like.
+- **Categorize.** On **Transactions**, tap **Sort it** on any row and pick a
+  category. To teach BlitZave the merchant, open the row and choose **File every
+  *merchant* under *category***; matching transactions are updated now and in
+  every future sync.
+- **Link the two sides.** Each sync links card payments, transfers between your
   own accounts, and refunds that exactly cancel a charge, when the other side
   is clear. For anything it leaves alone, open the row, choose **Find its other
   side**, and pick the matching transaction. A linked pair stops counting as
-  spending. Review everything linked under **Adjustments**, and unlink anything
-  that's wrong: a pair you unlink is never linked automatically again.
+  spending. **See every linked pair**, under the filters, lists them all; unlink
+  anything that's wrong: a pair you unlink is never linked automatically again.
 - **See what repeats.** The **Recurring** page, after **Categories**, lists charges
   from the same merchant at an even rhythm and a steady amount: a subscription, a
   coffee plan, a weekly delivery. If the price moved, a quiet line says so, and
-  charges that stopped sit below. Open one to see each time it came. It's there
-  when you look, and never on Home.
+  charges that stopped sit below. Open one to see each time it came. The next few
+  are in Home's details too, under **Coming up**.
 - **See what adds up.** **Categories** has a **Totals** view: what each goal,
   category and tag adds up to, over this month, the last 3 months or this year.
   Open a row to see its months.
 - **Look back.** Use the month arrows to move through history. To pull a month
-  older than your first sync, open it and choose **Sync *Month Year***.
+  older than your first sync, open it, open the filters, and choose **Ask the bank
+  for *Month* again**.
 - **Give your goals a home.** On **Accounts**, open the menu of each savings
-  account you save toward goals in and choose **Goal account**. Then add goals on
-  **Savings**. A critical goal, like an emergency fund, gets a goal account to
-  itself. Regular goals, like a trip or a new phone, can share one: its money
-  fills them from the top, in the order you choose, and **Change order** moves
-  the money with them.
+  account you save toward goals in, choose **Change what it's for**, then **Goal
+  account**. Then add goals on **Savings**. A goal you can't go without, like an
+  emergency fund, gets a goal account to itself. The nice-to-haves, like a trip or
+  a new phone, can share one: its money fills them from the top. Drag them into
+  the order you want, and the money moves with them.
 
 ### 7. Ask Goose
 
@@ -303,21 +305,19 @@ Goose needs a model before its first question. For one on your device, install
 ollama pull qwen3:8b
 ```
 
-Then open Home, press **Ask Goose about your money**, then **Choose one in
-Settings**. Under **Goose's model**, keep **Ollama, on this device**, type
-`qwen3:8b`, and press **Save**. To use Claude instead, choose
-**Claude, from Anthropic** and paste an API key. BlitZave lists what each
-question would send (never a transaction or an amount), and nothing goes until
-you tick **That's fine, send those**. Drag the drawer's left edge to make it
-wider or narrower. The [guide](https://blitzave.github.io/blitzave/guide/#goose)
-has the rest.
+Then press **Ask Goose about your money**, at the bottom of every page (or `⌘K`,
+`Ctrl+K` on Windows and Linux), and **Choose one in Settings**. Under **Goose's
+model**, keep **On this device**, pick `qwen3:8b`, and press **Use qwen3:8b**. To
+use Claude instead, choose **Claude** and paste an API key. BlitZave lists what
+each question would send (never a transaction or an amount), and nothing goes
+until you tick **That's fine, send those**. The
+[guide](https://blitzave.github.io/blitzave/guide/#goose) has the rest.
 
 ### Day to day
 
 BlitZave syncs every time it starts. Home opens right away and the bank catches
 up behind it: the sync button spins while it works, and the page refreshes when
-it's done. Use **Sync now** in the top bar any time, or the per-month sync for
-history.
+it's done. Use the sync button at the top of any page whenever you like.
 
 A sync never deletes an account's history. If SimpleFIN stops returning an
 account, it stays with everything it had, and Home says it hasn't updated. Only
@@ -339,8 +339,8 @@ Set `BLITZAVE_HOME` to keep the data folder somewhere else:
 BLITZAVE_HOME=~/Documents/BlitZave blitzave
 ```
 
-**Export** everything with **Export your data** at the bottom of the sidebar. It
-saves one JSON file with every account, transaction, category, goal, rule and
+**Export** everything with **Export your data**, under **This device** at the
+bottom of the sidebar or in **Settings**. It saves one JSON file with every account, transaction, category, goal, rule and
 link, and nothing about your bank login. On a new device, install BlitZave and
 choose **Bring in your export** on the first screen. Import only goes into a
 fresh install, and it's all or nothing.
@@ -365,8 +365,7 @@ Database migrations run automatically on startup and never touch your existing
 transactions.
 
 **Hearing about new versions.** Update checks are off until you turn them on,
-either at the end of setup or with **Check for updates** at the bottom of the
-sidebar. Once they're on, BlitZave asks GitHub for the latest release at most
+either at the end of setup or with **Check for updates** in **Settings**. Once they're on, BlitZave asks GitHub for the latest release at most
 once a day, when it starts. It sends nothing about you or your money, not even
 which version you run; the comparison happens on your device. When a newer
 release exists, one line at the top of the app says so. Turn checks off the same
@@ -394,9 +393,9 @@ uvx keyring del blitzave anthropic_api_key
 | `address already in use` on start | BlitZave is already running in another terminal. Use that one, or stop it first. |
 | "SimpleFIN access was revoked" | Create a new setup token in SimpleFIN. Then open http://127.0.0.1:8742/docs, expand `POST /api/connect`, choose *Try it out*, and send `{"setup_token": "<your new token>"}`. It replaces the old credential. |
 | "Your SimpleFIN subscription needs payment" | Renew your SimpleFIN Bridge subscription, then sync again. |
-| An account shows the wrong type | Open the account's `⋯` menu and correct it. |
+| An account shows the wrong type | Open the account's `⋯` menu and choose **Change what it's for**. |
 | Goose: "couldn't reach the model at 127.0.0.1:11434" | Ollama isn't running. Open the Ollama app and ask again. |
-| Goose: "the model answered 404" | Ollama doesn't have that model. Run `ollama pull` with the name you typed, or fix it under **Model** in the Goose drawer. |
+| Goose: "the model answered 404" | Ollama doesn't have that model. Run `ollama pull` with the name you typed, or pick another under **Goose's model** in **Settings**. |
 | "No system keychain here" when it starts | Nothing's wrong: BlitZave keeps its secrets in `~/BlitZave/credentials.json`, readable only by you. To use a keychain instead, run GNOME Keyring or KWallet, then connect again. |
 
 Still stuck? Ask on [Discord](https://discord.gg/akSZ794XxG).
@@ -523,8 +522,8 @@ edges.
 - [x] Budgets with pace, never alarms: monthly, or every 2 to 12 months in calendar rounds
 - [x] Manual transfer and refund linking
 - [x] Automatic matching for card payments, transfers and refunds
-- [x] Savings goals in goal accounts: critical goals alone, regular goals sharing
-  one in the order you choose
+- [x] Savings goals in goal accounts: the ones you can't go without alone, the
+  others sharing one in the order you choose
 
 **The BlitZave MVP, the Savings arc** (built; running against real accounts before it's called done)
 - [x] Local snapshots and one-click export and import

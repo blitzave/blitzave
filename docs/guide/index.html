@@ -434,7 +434,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
 
         <h3>The last two steps</h3>
         <div class="prose">
-          <p><strong>Meet your accounts</strong> lists what came in. BlitZave tracks checking, savings and credit card accounts, so others, like a Roth IRA or a mortgage, are left out; the <span class="ui">Accounts</span> page says which. You'll give each account its job in the next chapter.</p>
+          <p><strong>Meet your accounts</strong> lists what came in. BlitZave tracks checking, savings and credit card accounts, so others, like a Roth IRA or a mortgage, are left out; the <span class="ui">Accounts</span> page says which. BlitZave guesses each one's type from its name; tap a type to change it. You'll give each account its job in the next chapter.</p>
           <p><strong>You're set</strong> asks one question: should BlitZave check GitHub once a day for a new version? It's off unless you say yes, and it sends nothing about you. Then choose <span class="ui">Take me in</span>, or <span class="ui">Set my first goal</span> if you already know what you're saving for.</p>
         </div>
 
@@ -477,7 +477,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </div>
 
         <div class="prose">
-          <p>Every bank account does one of three jobs, and the <span class="ui">Accounts</span> page groups them that way. Cards get their own group, drawn as card faces.</p>
+          <p>Every bank account does one of three jobs, and the <span class="ui">Accounts</span> page groups them that way. Your cards stack beside them; tap one to see what's on it.</p>
         </div>
         <div class="table-scroll">
           <table class="plain">
@@ -500,14 +500,14 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <p>BlitZave guesses checking, savings or credit card from each account's name, and it never guesses a goal account. That one is your call.</p>
         </div>
         <ol class="steps">
-          <li>On <span class="ui">Accounts</span>, open the <span class="ui">⋯</span> menu on the savings account you save toward goals in.</li>
-          <li>Under <span class="ui">What's this account for?</span>, choose <span class="ui">Goal account</span>, then <span class="ui">Save</span>.</li>
+          <li>On <span class="ui">Accounts</span>, open the <span class="ui">⋯</span> menu on the savings account you save toward goals in, and choose <span class="ui">Change what it's for</span>.</li>
+          <li>Pick <span class="ui">Goal account</span>, then <span class="ui">Save</span>. Each job says what it means.</li>
           <li>Do the same for any other account that holds goals. Your choice survives every sync, and an account stays a goal account until its goals move.</li>
         </ol>
 
         <h3>A new account asks about its job</h3>
         <div class="prose">
-          <p>The guess comes from the bank's name, so it can be wrong. Each new account waits under <span class="ui">Not sorted yet</span> with one question: <em>"Looks like checking. Is that right?"</em> Choose <span class="ui">That's right</span>, or <span class="ui">Change it</span> to pick another job in the account's menu. Either way, it moves to its group. Accounts you already had count as answered.</p>
+          <p>The guess comes from the bank's name, so it can be wrong. Each new account waits under <span class="ui">Not sorted yet</span> with one question: <em>"Looks like checking. Is that right?"</em> Choose <span class="ui">That's right</span>, or <span class="ui">Change it</span> to pick another job. Either way, it moves to its group. Accounts you already had count as answered.</p>
         </div>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
@@ -520,8 +520,8 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <p>Accounts arrive with the name SimpleFIN gives them, like <em>Bills Savings ...3307</em>. You can give any account a name you'd actually use.</p>
         </div>
         <ol class="steps">
-          <li>Open the account's <span class="ui">⋯</span> menu, or open the account and choose <span class="ui">Rename</span>.</li>
-          <li>Type your name for it under <span class="ui">Name</span>, then <span class="ui">Save</span>.</li>
+          <li>Open the account's <span class="ui">⋯</span> menu and choose <span class="ui">Rename</span>. It's on the account's own page too.</li>
+          <li>Type your name for it, then <span class="ui">Save</span>.</li>
         </ol>
         <div class="prose" style="margin-top: 18px;">
           <p>Your name leads on every page. On <span class="ui">Accounts</span> and <span class="ui">Savings</span>, the bank and SimpleFIN's name stay beside it, so you always know which account it is. A sync never changes your name. Empty the field to go back to SimpleFIN's.</p>
@@ -533,13 +533,13 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <figcaption>One menu for both: the name you use, and the job it does. Each job says what it means.</figcaption>
         </figure>
 
-        <div class="note"><b>One account per critical goal.</b> An emergency fund, a down payment, months of runway: each of these gets a goal account to itself, so its money is never mixed with a trip. If you only have one savings account, opening a second one at your bank is the usual fix. Smaller goals can share.</div>
+        <div class="note"><b>One account for each goal you can't go without.</b> An emergency fund, a down payment, months of runway: each of these gets a goal account to itself, so its money is never mixed with a trip. If you only have one savings account, opening a second one at your bank is the usual fix. Smaller goals can share.</div>
 
         <div class="note"><b>Left out.</b> BlitZave tracks checking, savings and credit card accounts, so a Roth IRA or a mortgage isn't brought in. A line at the bottom of <span class="ui">Accounts</span> says which ones. A credit union's Share Draft starts as checking, and Money Market and Share accounts as savings. That's a guess too: change it in the account's menu.</div>
 
         <div class="note"><b>An account SimpleFIN stops sending stays.</b> A sync never deletes an account's history. If SimpleFIN stops returning one, it keeps everything it had, and Home says it hasn't updated. Only <span class="ui">Remove account</span> on its page removes it, after BlitZave saves a safety copy in <code>~/BlitZave/backups</code>. An account that holds a goal can't be removed until its goals move. If you reconnect a bank, its accounts carry on: the same type and last four digits mean the same account, with its name, goals and history.</div>
 
-        <div class="note"><b>Does it add up?</b> Open an account, and under its balance BlitZave says whether the transactions it has add up to what the bank reports. If they're off, it says by how much. Usually a transaction just hasn't come through yet, and the next sync closes the gap on its own. If it stays, use the month's Sync button above that account's transactions.</div>
+        <div class="note"><b>Does it add up?</b> Open an account, and under its balance BlitZave says whether the transactions it has add up to what the bank reports. If they're off, it says by how much. Usually a transaction just hasn't come through yet, and the next sync closes the gap on its own. If it stays, ask the bank for that month again: it's under the filters above the account's transactions.</div>
 
         <p class="next"><span>Next</span><a href="#transactions">Transactions<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
       </section>
@@ -553,14 +553,14 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </div>
 
         <div class="prose">
-          <p>The <span class="ui">Transactions</span> page shows one month. Use the arrows to move between months, search by description, or narrow the list by tag, account or category. Sort by date, description or amount from the column headers.</p>
+          <p>The <span class="ui">Transactions</span> page shows one month. Use the arrows to move between months, search it, or switch between <span class="ui">Spending</span>, <span class="ui">Money in</span> and <span class="ui">Transfers</span>. The filters button beside the search narrows the month to a category, a tag or an account, and changes the order.</p>
           <p>Amounts, dates and descriptions come from your bank and can't be edited. What you add on top (categories, splits, tags, links) is yours.</p>
         </div>
 
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
             <img src="../assets/guide/transactions.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The ledger for December 2026: a month stepper, a Sync December 2026 button, search and filters, and transactions with their category chips."></div>
-          <figcaption>Looking further back than your first sync? Open that month and choose <span class="ui">Sync <i>Month Year</i></span>.</figcaption>
+          <figcaption>Looking further back than your first sync? Open that month, open the filters, and choose <span class="ui">Ask the bank for <i>Month</i> again</span>.</figcaption>
         </figure>
 
         <div class="prose">
@@ -569,21 +569,20 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
 
         <h3>Categorize a purchase, and all like it</h3>
         <ol class="steps">
-          <li>Click a transaction to open it.</li>
-          <li>Under <span class="ui">Category</span>, choose <span class="ui">Choose a category</span> and pick one.</li>
-          <li>Pick <span class="ui">Just this one</span>, or <span class="ui">All transactions like "…"</span> to teach BlitZave the merchant.</li>
-          <li>Choose <span class="ui">Save category</span>.</li>
+          <li>Find a transaction that says <span class="ui">Sort it</span>, and tap that. Any other category can be tapped the same way.</li>
+          <li>Pick a category. It's saved right away, and <span class="ui">Undo</span> takes it back.</li>
+          <li>To teach BlitZave the merchant, tap the transaction to open it, then choose <span class="ui">File every <i>merchant</i> under <i>category</i></span>.</li>
         </ol>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
             <img src="../assets/guide/editor.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="A transaction opened: Shopping chosen as its category, All transactions like BOOKSHOP CORNER selected, a Save category button, a Tags section, and Link to its other side."></div>
-          <figcaption>"All like this" matches the merchant through store numbers, reference codes, prefixes like Apple Pay and small typos. Future syncs follow it.</figcaption>
+          <figcaption>"File every" matches the merchant through store numbers, reference codes, prefixes like Apple Pay and small typos. Future syncs follow it.</figcaption>
         </figure>
         <div class="prose" style="margin-top: 18px;">
           <ul>
-            <li><strong>Your choices win.</strong> A sync only fills in transactions that don't have a category yet. Choosing "all like this" again for the same merchant replaces the old rule.</li>
-            <li><strong>Split one purchase</strong> with <span class="ui">Add a split</span>: a supermarket run that was half groceries and half household, say. The percentages need to add up to 100. Each part is filed in whole cents, and the parts always add up to the purchase: $10.01 in half is $5.01 and $5.00.</li>
-            <li><strong>Tags</strong> group transactions across categories, like everything from one trip. Add them in the same panel, then filter by tag.</li>
+            <li><strong>Your choices win.</strong> A sync only fills in transactions that don't have a category yet. Filing every one again under another category replaces the old rule.</li>
+            <li><strong>Split one purchase</strong> with <span class="ui">Split it</span>: a supermarket run that was half groceries and half household, say. The percentages need to add up to 100. Each part is filed in whole cents, and the parts always add up to the purchase: $10.01 in half is $5.01 and $5.00.</li>
+            <li><strong>Tags</strong> group transactions across categories, like everything from one trip. Open a transaction and tap a tag to put it on or take it off, or <span class="ui">New tag</span> to make one. Then filter by tag.</li>
           </ul>
         </div>
 
@@ -593,7 +592,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <ul>
             <li><strong>Automatically, on every sync,</strong> for card payments, transfers between your accounts, and refunds: the same amount moving the opposite way within two days, when there's exactly one match.</li>
             <li><strong>By hand</strong> for anything it leaves alone: open the transaction, choose <span class="ui">Find its other side</span>, and pick the match.</li>
-            <li><strong>Review them</strong> with <span class="ui">Adjustments</span> at the top of the page. If a link is wrong, choose <span class="ui">Unlink</span>; a pair you unlink is never linked automatically again.</li>
+            <li><strong>Review them</strong> with <span class="ui">See every linked pair</span>, under the filters. If a link is wrong, choose <span class="ui">Unlink</span>; a pair you unlink is never linked automatically again.</li>
           </ul>
         </div>
         <figure class="shot">
@@ -614,14 +613,14 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </div>
 
         <div class="prose">
-          <p>A category is <strong>Expense</strong>, <strong>Income</strong> or <strong>Savings</strong>. Goals are savings categories too, but you make them on the Savings page (chapter 6), and they're listed first here: pay yourself first, even in the layout.</p>
+          <p>A category counts as <strong>Spending</strong>, <strong>Money in</strong> or <strong>Savings</strong>. Goals are savings categories too, but you make them on the Savings page (chapter 6).</p>
         </div>
 
         <h3>Add a category and a budget</h3>
         <ol class="steps">
-          <li>On <span class="ui">Categories</span>, choose <span class="ui">New category</span>. Give it a <span class="ui">Name</span> and a <span class="ui">Kind</span>, then <span class="ui">Add category</span>.</li>
-          <li>Open the category and choose <span class="ui">Edit budget</span>. Enter the amount.</li>
-          <li>Under <span class="ui">Every</span>, choose how often it repeats: every month, or every 2, 3, 4, 6 or 12 months for things like gifts, insurance or a yearly subscription.</li>
+          <li>On <span class="ui">Categories</span>, choose <span class="ui">New category</span>. Give it a <span class="ui">Name</span>, say what it <span class="ui">Counts as</span>, then <span class="ui">Add it</span>.</li>
+          <li>Open the category under <span class="ui">No budget yet</span>, choose <span class="ui">Set a budget</span>, and type the amount. Later, <span class="ui">−</span> and <span class="ui">+</span> move it a step at a time, or tap the amount to type a new one.</li>
+          <li>Beside the amount, choose how often it repeats: every month, or every 2, 3, 4, 6 or 12 months for things like gifts, insurance or a yearly subscription.</li>
         </ol>
 
         <figure class="shot">
@@ -632,8 +631,8 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
 
         <h3>Reading a budget</h3>
         <div class="prose">
-          <p>Open any category to see the detail: what's been spent and what's left this round, a sentence about the pace, and where the round would land at this pace. <span class="ui">November transactions</span> jumps to the purchases behind it.</p>
-          <p>A budget that repeats every few months works in <strong>rounds</strong> that follow the calendar: every 3 months means Jan–Mar, Apr–Jun, and so on. Each round starts fresh. When one closes, BlitZave notes what was left or what it ran over by, under <span class="ui">Closed this year</span>.</p>
+          <p>Each row says what's left. Open one to see what's been spent so far and where it would land at this pace. <span class="ui">See its transactions</span> goes to the purchases behind it.</p>
+          <p>A budget that repeats every few months works in <strong>rounds</strong> that follow the calendar: every 3 months means Jan–Mar, Apr–Jun, and so on. Each round starts fresh. When one closes, BlitZave notes what it came to, and what the closed rounds add up to this year.</p>
         </div>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
@@ -648,7 +647,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <ul>
             <li><strong>Move between months</strong> with the arrows at the top of the list. Budgets carry forward each month.</li>
             <li><strong>Refunds reduce a category's spending.</strong> A returned purchase cancels out, as it should.</li>
-            <li><strong>Uncategorized activity</strong> sits at the bottom with its total. <span class="ui">Review</span> opens those transactions so you can sort them.</li>
+            <li><strong>What isn't sorted yet</strong> gets one line under the budgets. <span class="ui">Review</span> opens those transactions so you can sort them.</li>
           </ul>
         </div>
 
@@ -664,13 +663,13 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
 
         <h3>Charges that come back</h3>
         <div class="prose">
-          <p>The <span class="ui">Recurring</span> page, after <span class="ui">Categories</span> in the sidebar, lists charges from the same merchant at an even rhythm and a steady amount: a subscription, a coffee plan, a weekly delivery. Weekly groceries don't count, because the amount changes. Each row says how often and how much.</p>
+          <p>The <span class="ui">Recurring</span> page, after <span class="ui">Categories</span> in the sidebar, lists charges from the same merchant at an even rhythm and a steady amount: a subscription, a coffee plan, a weekly delivery. Weekly groceries don't count, because the amount changes. Each row says how often, how much, and when the next one is due. The line at the top is the month ahead: point at a dot for its charge.</p>
           <ul>
-            <li><strong>If the price moved,</strong> a quiet line under the row says so: "Went from $15.49 to $17.99 in March."</li>
+            <li><strong>Open a row</strong> to see every time it came. If the price moved, a quiet line says so: "Went from $15.49 to $17.99 in March."</li>
             <li><strong>Charges that stopped</strong> sit below, under <span class="ui">Stopped</span>, with the day of the last one.</li>
-            <li><strong>Open a row</strong> to see every time it came, in place.</li>
+            <li><strong>On Home,</strong> the next few are under <span class="ui">Coming up</span>, in the details.</li>
           </ul>
-          <p>It's never on Home, and it has no badge and no nudge. It's there when you look. BlitZave needs at least three charges, a week or more apart, before it calls them a pattern, so a yearly one takes a while to show.</p>
+          <p>There's no badge and no nudge. BlitZave needs at least three charges, a week or more apart, before it calls them a pattern, so a yearly one takes a while to show.</p>
         </div>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
@@ -694,15 +693,15 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         <h3>Make a goal</h3>
         <ol class="steps">
           <li>On <span class="ui">Savings</span>, choose <span class="ui">New goal</span>. Give it a <span class="ui">Name</span> and an <span class="ui">Amount</span>.</li>
-          <li>Under <span class="ui">How important is it?</span>, pick <strong>Critical</strong> (can't go without it: an emergency fund, runway, a down payment, education) or <strong>Regular</strong> (nice to have: trips, gadgets, treats).</li>
-          <li>Under <span class="ui">Where it lives</span>, pick its goal account. A critical goal needs an empty one to itself; regular goals can share. Accounts that are taken say who holds them.</li>
-          <li>Under <span class="ui">When</span>, choose <span class="ui">One time</span> with a <span class="ui">Target date</span>, or tick <span class="ui">No target date</span> for an amount you just want to hold, like an emergency fund. <span class="ui">Recurring</span> is for an amount every few months.</li>
-          <li>Save. A new goal joins the end of its account's line.</li>
+          <li>Under <span class="ui">How important is it?</span>, pick <span class="ui">Can't go without it</span> (an emergency fund, runway, a down payment, education) or <span class="ui">Nice to have</span> (trips, gadgets, treats).</li>
+          <li>Under <span class="ui">Lives in</span>, pick its goal account. A goal you can't go without needs an empty one to itself; the others can share. Accounts that are taken say who holds them.</li>
+          <li>Have a date in mind? Turn on <span class="ui">Aim for a date</span>. Leave it off for an amount you just want to hold, like an emergency fund. <span class="ui">Comes around again</span> is for an amount you save every few months.</li>
+          <li>Choose <span class="ui">Save goal</span>. A new goal joins the end of its account's line.</li>
         </ol>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
             <img src="../assets/guide/goal-form.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The new goal form: Concert tickets, $240, Regular chosen, and the shared Goals Savings account picked as where it lives, with a note that it joins the end of the line after PS5, Japan trip and New bike."></div>
-          <figcaption>The emergency fund's account is greyed out: a critical goal already has it to itself.</figcaption>
+          <figcaption>The emergency fund's account is greyed out: a goal you can't go without has it to itself.</figcaption>
         </figure>
 
         <h3>One big goal, several accounts</h3>
@@ -710,10 +709,10 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <p>Some goals don't fit in one account, like an emergency fund kept at two banks. A <strong>milestone</strong> is one target that owns several goal accounts, and everything they hold counts toward it.</p>
         </div>
         <ol class="steps">
-          <li>On <span class="ui">Savings</span>, choose <span class="ui">New milestone</span>. Give it a <span class="ui">Name</span> and a <span class="ui">Target</span>, and untick <span class="ui">No target date</span> if you have a date in mind. Then <span class="ui">Save milestone</span>.</li>
+          <li>On <span class="ui">Savings</span>, choose <span class="ui">New milestone</span>. Give it a <span class="ui">Name</span> and a <span class="ui">Target</span>, and turn on <span class="ui">Aim for a date</span> if you have one in mind. Then <span class="ui">Save milestone</span>.</li>
           <li>On its page, choose <span class="ui">Add an account</span> and pick a goal account that holds no goals yet. From then on, that account belongs to the milestone alone.</li>
           <li>Give the account an aim if you like. Aims help you see whether to move money between accounts; the milestone's target is what counts.</li>
-          <li>Already have a critical goal that's part of it? Open the goal, choose the milestone under <span class="ui">Part of a milestone?</span>, then <span class="ui">Save changes</span>. Its amount becomes its aim. Choose <span class="ui">No, a goal of its own</span> to take it back out.</li>
+          <li>Already have a goal that's part of it? Open the goal, choose <span class="ui">Edit goal</span>, pick the milestone under <span class="ui">Part of a milestone?</span>, then <span class="ui">Save</span>. Its amount becomes its aim. Choose <span class="ui">No, a goal of its own</span> to take it back out.</li>
         </ol>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
@@ -722,16 +721,16 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </figure>
         <div class="prose" style="margin-top: 18px;">
           <ul>
-            <li><strong>On Savings,</strong> milestones sit above your other goals, each with one ring and its accounts underneath.</li>
+            <li><strong>On Savings,</strong> milestones sit above your other goals, each with one ring. Open one to see its accounts.</li>
             <li><strong>On Home,</strong> a milestone counts as one goal. When it passes halfway, Home says so once, for the milestone and not for each account.</li>
-            <li><strong>When it's done,</strong> choose <span class="ui">Edit milestone</span>, then <span class="ui">Mark as complete</span>. The goals in its accounts complete with it.</li>
+            <li><strong>When it's done,</strong> choose <span class="ui">Edit milestone</span>, then <span class="ui">It's complete</span>. The goals in its accounts complete with it.</li>
           </ul>
           <p>Investment accounts aren't brought in (chapter 2), so on your own accounts a milestone is made of savings accounts.</p>
         </div>
 
         <h3>The Savings page</h3>
         <div class="prose">
-          <p>At the top: everything set aside across your goal accounts. Then your milestones, then each critical goal with a ring of its own (it can pass 100%, because the whole account counts toward it), then each shared account with its line of goals.</p>
+          <p>At the top: everything set aside across your goal accounts. Then your milestones, then each goal with an account to itself, with a ring of its own (it can pass 100%, because the whole account counts toward it), then each shared account with its line of goals.</p>
         </div>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
@@ -740,20 +739,20 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </figure>
         <div class="prose" style="margin-top: 18px;">
           <ul>
-            <li><strong>Where each goal stands:</strong> Not started, Saving, Funded, or Completed, with how much is there and how much is still to go.</li>
-            <li><strong>When it gets there:</strong> "At about $500.00 a month, it gets there around July–August 2027." The range runs from your last three months' pace to your last six, so one light month barely moves it. With a target date, it also says what a month would take to make it.</li>
-            <li><strong>Change order</strong> puts arrows on each goal. Move one up and the money moves with it, right away, because the split comes from the account's balance.</li>
+            <li><strong>Where each goal stands:</strong> how much is there, how much is still to go, and which goal it fills after.</li>
+            <li><strong>When it gets there:</strong> open a goal to read it. "At about $500.00 a month, it gets there around July–August 2027." The range runs from your last three months' pace to your last six, so one light month barely moves it. With a target date, it also says what a month would take to make it.</li>
+            <li><strong>Change the order</strong> by dragging a goal by its handle, or with the arrow keys. The money moves with it, right away, because the split comes from the account's balance.</li>
           </ul>
         </div>
 
         <h3>When you buy it</h3>
         <div class="prose">
-          <p>When money leaves a goal account and the amount matches a funded goal, Savings asks once: <em>"$500.00 left this account. Was that the PS5?"</em></p>
+          <p>When money leaves a goal account and the amount matches a funded goal, Savings asks once: <em>"Was that the PS5? $500.00 left Goals Savings on December 9."</em></p>
           <ul>
             <li><span class="ui">Yes, I bought it</span> moves the goal to <strong>Completed this year</strong>, and the goals below it move up.</li>
-            <li><span class="ui">It was something else</span> leaves the goals alone. The money comes off the bottom of the line.</li>
+            <li><span class="ui">Something else</span> leaves the goals alone. The money comes off the bottom of the line.</li>
           </ul>
-          <p>You can also open any goal and choose <span class="ui">Mark as bought</span>. A completed goal can go <span class="ui">Back to saving</span>.</p>
+          <p>You can also open any goal, choose <span class="ui">Edit goal</span>, then <span class="ui">I bought it</span>. A completed goal can go <span class="ui">Back to saving</span>.</p>
         </div>
         <figure class="shot">
           <div class="frame"><div class="frame-bar" aria-hidden="true"><span class="frame-url"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>127.0.0.1:8742</span></div>
@@ -769,7 +768,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         <div class="chapter-head">
           <span class="chapter-num" aria-hidden="true">7</span>
           <h2 id="home-title">Home: the one thing worth knowing</h2>
-          <p>Not a dashboard. One sentence, chosen from everything above.</p>
+          <p>One sentence, chosen from everything above. The rest is one tap down.</p>
         </div>
 
         <figure class="shot" style="margin-top: 0;">
@@ -798,11 +797,11 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </div>
         <div class="prose" style="margin-top: 22px;">
           <ul>
-            <li><strong>The ring is the month, one bar per day.</strong> Each day so far has a bar, longer when more went out, and the days to come are faint marks. A bar's color only says where in the month the day falls. Point at one for its day and amount.</li>
+            <li><strong>The ring is the month, one bar per day.</strong> Each day so far has a bar, longer when more went out, and the days to come are faint marks. A bar's color only says where in the month the day falls. Point at one for its day and amount, or turn your finger round the ring on a touch screen.</li>
             <li><strong>If an account hasn't updated,</strong> a line on Home says so and links to <span class="ui">Accounts</span>.</li>
             <li><strong>Progress</strong> at 25, 50, 75 and 100% gets one moment each, in words, with a tiny star. A dip is never news: nothing is ever "lost."</li>
-            <li><strong>Set aside</strong> means money that went into goal accounts this month, minus money that came out. Interest doesn't count; it isn't something you did.</li>
-            <li><strong>The three figures</strong> under the sentence open the detail: spent so far goes to Transactions, set aside and goals underway go to Savings.</li>
+            <li><strong>The BlitZave mark,</strong> at the top of the sidebar, brings you back to this sentence from anywhere.</li>
+            <li><strong>Show the details</strong> opens the rest underneath: what's in your accounts, set aside and on your cards, what's left in your budgets, your goals, and the next few charges. Each line goes to its page.</li>
           </ul>
         </div>
 
@@ -830,17 +829,17 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
             <b>Download a model.</b> qwen3:8b is a few gigabytes; it only downloads once.
             <div class="code"><pre><code>ollama pull qwen3:8b</code></pre><button class="copy" type="button" aria-label="Copy command"><svg class="idle" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></div>
           </li>
-          <li>In BlitZave, open Home and press <span class="ui">Ask Goose about your money</span>. The first time, it sends you to Settings with <span class="ui">Choose one in Settings</span>. Under <span class="ui">Goose's model</span>, keep <span class="ui">Ollama, on this device</span>, type <code>qwen3:8b</code> as the model name, and press <span class="ui">Save</span>.</li>
+          <li>In BlitZave, press <span class="ui">Ask Goose about your money</span>, at the bottom of every page. The first time, it sends you to Settings with <span class="ui">Choose one in Settings</span>. Under <span class="ui">Goose's model</span>, keep <span class="ui">On this device</span>, pick <code>qwen3:8b</code>, and press <span class="ui">Use qwen3:8b</span>.</li>
         </ol>
 
         <h3>Or Claude, if you opt in</h3>
         <div class="prose">
-          <p>Choose <span class="ui">Claude, from Anthropic</span>, paste an API key from your Anthropic account, and keep <code>claude-opus-5-5</code> or type <code>claude-haiku-5-5</code>, which costs less. The key goes to your computer's keychain, never the database.</p>
+          <p>Choose <span class="ui">Claude</span>, pick a model, and paste an API key from your Anthropic account. The key goes to your computer's keychain, never the database.</p>
           <p>Claude isn't on your device, so before the first question BlitZave lists exactly what each question sends, and what it never will. Nothing goes until you tick <span class="ui">That's fine, send those</span>.</p>
         </div>
         <figure class="shot narrow">
           <div class="frame"><img src="../assets/guide/goose-disclosure.webp" width="1440" height="1096" loading="lazy" decoding="async" alt="Settings, Goose's model, with Claude, from Anthropic chosen and claude-opus-5-5 as the model. A box reads: This model isn't on this device, so each question sends it: your question and today's date; your category and tag names, goals included; and your accounts as types only, like A1 (checking). Never sent: a transaction, a description or merchant, an amount or total, a balance, an account number, or your bank's name. A Claude API key stays in your system's keychain and goes only to Anthropic. Below it, an unticked box: That's fine, send those."></div>
-          <figcaption>Switch models any time in Settings, or with <span class="ui">Model</span> at the top of Goose's drawer.</figcaption>
+          <figcaption>Switch models any time in Settings, or with <span class="ui">Model</span> at the top of Goose's answers.</figcaption>
         </figure>
 
         <h3>What you can ask</h3>
@@ -859,8 +858,8 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           </table>
         </div>
         <div class="prose" style="margin-top: 22px;">
-          <p>Under every answer, chips show how Goose read you: the dates, the category, the words it searched for. If one is wrong, ask again in other words. Each transaction in a list says which account or card it was on.</p>
-          <p>The drawer's width is yours to set: drag its left edge, or use the arrow keys on it. BlitZave remembers the width, and a double-click on the edge goes back to the usual one.</p>
+          <p>Goose opens over the page you're on, from the button at the bottom or with <kbd>⌘</kbd>&nbsp;<kbd>K</kbd> (<kbd>Ctrl</kbd>&nbsp;<kbd>K</kbd> on Windows and Linux). Click beside it, or press <kbd>Esc</kbd>, to put it away.</p>
+          <p>With every answer, chips show how Goose read you: the dates, the category, the words it searched for. If one is wrong, ask again in other words. Each transaction in a list says which account or card it was on.</p>
         </div>
 
         <h3>Nothing changes until you press Apply</h3>
@@ -921,7 +920,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
 
         <h3>Export, and move to a new device</h3>
         <ol class="steps">
-          <li>Choose <span class="ui">Export your data</span> at the bottom of the sidebar. It saves one file with every account, transaction, category, goal, rule and link, and nothing about your bank login.</li>
+          <li>Open <span class="ui">This device</span> at the bottom of the sidebar and choose <span class="ui">Export your data</span>. It's in <span class="ui">Settings</span> too. It saves one file with every account, transaction, category, goal, rule and link, and nothing about your bank login.</li>
           <li>On the new device, install BlitZave (chapter 1) and start it.</li>
           <li>On the welcome screen, choose <span class="ui">Bring in your export</span> and pick the file. It only goes into a fresh install, and it's all or nothing.</li>
           <li>Connect SimpleFIN again (chapter 2). Your categories, rules and goals are already there.</li>
