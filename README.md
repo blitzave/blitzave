@@ -20,7 +20,7 @@ A calm, open-source personal finance app that runs on your own device.
 
 <a href="https://blitzave.github.io/blitzave/#tour"><img src="docs/assets/tour.gif" alt="A short look at BlitZave: Home's one sentence and the details under it, asking Goose to tag a few dinners and undoing it, and a goal account's line of goals" width="880"></a>
 
-<sub>Every screenshot uses made-up data from fictional banks. [Watch the full tour](https://blitzave.github.io/blitzave/#tour) (under two minutes).</sub>
+<sub>Every screenshot uses made-up data from fictional banks. [Watch the full tour](https://blitzave.github.io/blitzave/#tour) (about two minutes).</sub>
 
 **Try it before you commit:** one line runs it on a made-up household, with no bank, no SimpleFIN and nothing installed for good. [Quick start](#quick-start).
 
