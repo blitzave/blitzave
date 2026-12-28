@@ -275,7 +275,8 @@ export async function render(root) {
   }
 
   // The engine sends its sentences as one string; each gets a line of its own.
-  const sentences = String(home.support || "").split(/(?<=[.!?]) (?=[A-Z])/);
+  // No lookbehind in the pattern: macOS 13.0 to 13.2 can't read one, and Home wouldn't open there.
+  const sentences = String(home.support || "").replace(/([.!?]) (?=[A-Z])/g, "$1\n").split("\n");
   const lines = [sentences[0], sentences.slice(1).join(" ")].filter(Boolean);
   root.innerHTML = `
     <section class="home${detailsOpen ? " is-open" : ""}" aria-labelledby="home-today">
