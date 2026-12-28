@@ -1,9 +1,9 @@
 name: App packages
 
 # Builds the Mac app and checks it the way a person would install it. ci.yml
-# calls this on every pull request. Mac only, and unsigned, for now: the
-# Windows and Linux shells don't exist yet, and signing needs Apple's
-# Developer Program. Other macOS versions are a nightly job, later.
+# calls this on every pull request, and release.yml for each new version. Mac
+# only, and unsigned, for now: the Windows and Linux shells don't exist yet, and
+# signing needs Apple's Developer Program. Other macOS versions are a nightly job, later.
 
 on:
   workflow_call:
@@ -49,7 +49,7 @@ jobs:
         # rustup doesn't install the pinned toolchain by itself, so say so.
         run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-        if: ${{ !inputs.signed }} # a release is built clean, never from a cache
+        if: ${{ github.event_name != 'workflow_run' }} # a release is built clean, never from a cache
         with:
           workspaces: app
       - name: Python payload
