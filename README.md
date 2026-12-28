@@ -22,7 +22,7 @@ A calm, open-source personal finance app that runs on your own device.
 
 <sub>Every screenshot uses made-up data from fictional banks. [Watch the full tour](https://blitzave.github.io/blitzave/#tour) (about two minutes).</sub>
 
-**Try it before you commit:** one line runs it on a made-up household, with no bank, no SimpleFIN and nothing installed for good. [Quick start](#quick-start).
+**[Download for Mac](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)** · Windows and Linux run it [from the terminal](#from-the-terminal-on-macos-windows-or-linux). Both open on a made-up household, with no bank needed.
 
 </div>
 
@@ -149,6 +149,23 @@ jobs that survive every sync, one-click export
 and import, light and dark, and a full local API with interactive docs at `/docs`.
 
 ## Quick start
+
+### On a Mac
+
+**[Download BlitZave for Mac](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)** (macOS 13 or later, Apple silicon). Open the
+file and drag BlitZave to Applications. It opens on a made-up household, so you can
+look around before you connect a bank.
+
+macOS stops it the first time, because BlitZave isn't in Apple's paid developer
+program yet. Choose **Done**, then open **System Settings → Privacy & Security**,
+scroll down, and choose **Open Anyway**. You do this once for each version. Every
+[release](https://github.com/blitzave/blitzave/releases/latest) is built by GitHub
+from this repo and has a checksum beside it.
+
+The app doesn't update itself: download the new version and drag it over the old one.
+Your data stays.
+
+### From the terminal, on macOS, Windows or Linux
 
 You need **[uv](https://docs.astral.sh/uv/)** (it installs Python 3.12 for you).
 
@@ -402,7 +419,7 @@ Still stuck? Ask on [Discord](https://discord.gg/akSZ794XxG).
 
 ## Privacy by design
 
-- **Local-only server.** BlitZave listens on `127.0.0.1` only, never on your network.
+- **Never on your network.** The Mac app opens no port at all. The terminal version listens on `127.0.0.1` only.
 - **Read-only bank access.** SimpleFIN can see balances and transactions; it can never move money.
 - **One network call by default.** Syncing with your own SimpleFIN account is the only thing that touches the internet. Two others stay off until you turn them on: a daily update check against GitHub, which sends nothing about you, and Claude, if you pick it as Goose's model, which gets your question and your category and tag names but never a transaction or an amount. No telemetry, no analytics, no remote fonts.
 - **Your keychain, not our database.** The SimpleFIN credential, and a Claude API key if you add one, live in the OS keychain (or, where there's none, a file only you can read), never in the database, logs or exports.

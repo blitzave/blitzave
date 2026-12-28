@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The BlitZave guide</title>
   <meta name="description" content="Set up BlitZave step by step: install it, connect your bank through SimpleFIN, give each account its job, sort your spending, set budgets and goals, and read Home.">
-  <meta name="theme-color" content="#f7faff">
+  <meta name="theme-color" content="#ebf1f9">
   <meta property="og:type" content="article">
   <meta property="og:title" content="The BlitZave guide">
   <meta property="og:description" content="From install to your first calm month: SimpleFIN, accounts, categories, budgets, goals and Home, step by step.">
@@ -29,23 +29,21 @@
     /* The app's "Clarity blue" tokens, as on the landing page. */
     :root {
       color-scheme: light;
-      --bg-page: #f7faff;
-      --bg-raised: #fcfdff;
-      --bg-well: #eef3fa;
+      --bg-page: #ebf1f9;
+      --bg-raised: #ffffff;
+      --bg-well: #f1f5fb;
       --bg-lift: #e2ecf9;
-      --line-faint: rgba(212, 223, 235, 0.7);
-      --line-strong: #d4dfeb;
-      --text-primary: #10161f;
-      --text-secondary: #677283;
-      --text-faint: #8792a3;
+      --line-faint: #d5e0ee;
+      --line-strong: #cad7e7;
+      --text-primary: #0f1620;
+      --text-secondary: #505d6e;
+      --text-faint: #5f6c7e;
       --accent: #1072cb;
       --accent-rgb: 16, 114, 203;
       --accent-hover: #1a7fdb;
       --accent-ink: #f4f9ff;
       --accent-soft: rgba(16, 114, 203, 0.1);
       --success: #0b8a5a;
-      --glow-blue: rgba(74, 128, 255, 0.2);
-      --glow-teal: rgba(45, 212, 191, 0.16);
       --font: "Manrope", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
       --radius-card: 20px;
@@ -76,15 +74,11 @@
     kbd { font-family: var(--font); font-size: 0.86em; font-weight: 600; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--bg-raised); box-shadow: 0 1px 0 var(--line-strong); }
     strong { font-weight: 650; }
 
-    .glows { position: absolute; inset: 0 0 auto; height: 1400px; overflow: hidden; z-index: 0; pointer-events: none; }
-    .glow { position: absolute; border-radius: 50%; filter: blur(10px); }
-    .glow-blue { width: 900px; height: 700px; left: -360px; top: -300px; background: radial-gradient(closest-side, var(--glow-blue), transparent); }
-    .glow-teal { width: 760px; height: 760px; right: -380px; top: 360px; background: radial-gradient(closest-side, var(--glow-teal), transparent); }
 
     /* ---------- Header ---------- */
     .top {
       position: sticky; top: 0; z-index: 10;
-      background: rgba(247, 250, 255, 0.82); border-bottom: 1px solid var(--line-faint);
+      background: rgba(235, 241, 249, 0.86); border-bottom: 1px solid var(--line-faint);
       -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
     }
     .top-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1180px; margin: 0 auto; padding: 14px var(--gutter); }
@@ -265,7 +259,6 @@
   </style>
 </head>
 <body>
-  <div class="glows" aria-hidden="true"><div class="glow glow-blue"></div><div class="glow glow-teal"></div></div>
 
   <header class="top">
     <div class="top-in">
@@ -308,9 +301,9 @@
         <h1 id="guide-title">The BlitZave guide</h1>
         <p class="lede">From nothing to your first calm month. Setup takes about ten minutes, most of it in SimpleFIN. After that, each chapter walks through one page of the app: what it shows, and the few things worth doing there.</p>
         <div class="needs" role="list">
-          <div class="need" role="listitem"><b>Your own computer</b><span>macOS, Windows or Linux. Nothing else to set up.</span></div>
+          <div class="need" role="listitem"><b>Your own computer</b><span>An app for Apple silicon Macs. Everywhere else, it runs from the terminal.</span></div>
           <div class="need" role="listitem"><b>A SimpleFIN account</b><span>Read-only bank access, a small subscription paid to SimpleFIN. Not needed to <a href="#try-it-first">try the demo</a>.</span></div>
-          <div class="need" role="listitem"><b>Ten minutes</b><span>One command to install, one token to paste.</span></div>
+          <div class="need" role="listitem"><b>Ten minutes</b><span>One install, one token to paste.</span></div>
         </div>
         <details class="toc-mobile">
           <summary>Chapters</summary>
@@ -333,8 +326,21 @@
         <div class="chapter-head">
           <span class="chapter-num" aria-hidden="true">1</span>
           <h2 id="install-title">Install BlitZave</h2>
-          <p>Try it on made-up data first if you like, then two commands for your own money.</p>
+          <p>On a Mac, download the app. On anything else, two commands in the terminal. Both open on made-up data, so you can look around first.</p>
         </div>
+
+        <h3 id="mac">The Mac app</h3>
+        <div class="prose"><p>For macOS 13 or later on Apple silicon (M1 and newer).</p></div>
+        <ol class="steps">
+          <li><b><a href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg">Download BlitZave for Mac</a>.</b> Open the file and drag BlitZave onto the Applications folder.</li>
+          <li><b>Open it once.</b> macOS says it can't verify BlitZave, because it isn't in Apple's paid developer program yet. Choose <span class="ui">Done</span>, not <span class="ui">Move to Trash</span>.</li>
+          <li><b>Allow it.</b> In <span class="ui">System Settings</span>, open <span class="ui">Privacy &amp; Security</span>, scroll down to Security, and choose <span class="ui">Open Anyway</span>. macOS asks for your password. You do this once for each version you install.</li>
+        </ol>
+        <div class="note"><b>Want to check the download?</b> Each <a href="https://github.com/blitzave/blitzave/releases/latest">release</a> has a <code>BlitZave.dmg.sha256</code> beside it. Run <code>shasum -a 256 ~/Downloads/BlitZave.dmg</code> and compare the two.</div>
+        <div class="prose" style="margin-top: 20px;"><p><strong>Updating the app:</strong> it doesn't update itself. Quit it, download the new version and drag it over the old one. Your data stays. macOS may ask again before it opens, and before BlitZave reads its bank token from your keychain.</p></div>
+        <div class="prose" style="margin-top: 14px;"><p>The app and the terminal version keep separate data. To move, <a href="#data">export from one and bring it into the other</a>.</p></div>
+
+        <h3 id="terminal">Windows, Linux, an Intel Mac, or the terminal</h3>
 
         <ol class="steps">
           <li>
@@ -364,10 +370,10 @@
 
         <h3>Day to day</h3>
         <div class="prose">
-          <p>Run <code>blitzave</code> whenever you want to look. Home opens right away while it syncs with your bank behind it: the sync button spins while it works, and the page refreshes itself when it's done. <span class="ui">Sync now</span> in the top bar fetches again any time.</p>
+          <p>Open the app, or run <code>blitzave</code>, whenever you want to look. Home opens right away while it syncs with your bank behind it: the sync button spins while it works, and the page refreshes itself when it's done. <span class="ui">Sync now</span> in the top bar fetches again any time.</p>
         </div>
 
-        <h3>Updating</h3>
+        <h3>Updating the terminal version</h3>
         <div class="prose">
           <p>Stop BlitZave, then upgrade and start it again. If the new version changes how your data is stored, BlitZave copies your database first and keeps the last three copies in <code>~/BlitZave/backups</code>. It never touches your transactions.</p>
         </div>
@@ -916,9 +922,9 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
           <table class="plain">
             <thead><tr><th scope="col">What</th><th scope="col">Where</th></tr></thead>
             <tbody>
-              <tr><td>Everything BlitZave knows</td><td><code>~/BlitZave/blitzave.db</code>, one SQLite file</td></tr>
-              <tr><td>Your SimpleFIN credential, and a Claude API key if you add one</td><td>Your computer's keychain, under <code>blitzave</code>. With no keychain: <code>~/BlitZave/credentials.json</code>, readable only by you</td></tr>
-              <tr><td>Copies made before an update</td><td><code>~/BlitZave/backups</code>, the last three</td></tr>
+              <tr><td>Everything BlitZave knows</td><td>One SQLite file, <code>blitzave.db</code>. The Mac app: <code>~/Library/Application Support/io.github.blitzave.blitzave</code>. The terminal version: <code>~/BlitZave</code></td></tr>
+              <tr><td>Your SimpleFIN credential, and a Claude API key if you add one</td><td>Your computer's keychain, under <code>blitzave</code> (the Mac app: <code>io.github.blitzave.blitzave</code>). With no keychain: <code>~/BlitZave/credentials.json</code>, readable only by you</td></tr>
+              <tr><td>Copies made before an update</td><td>The <code>backups</code> folder beside that file, the last three</td></tr>
               <tr><td>Anything else</td><td>Nowhere. There's no server.</td></tr>
             </tbody>
           </table>
@@ -933,7 +939,7 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
         </ol>
 
         <h3>Back up</h3>
-        <div class="prose"><p>Copy the database while BlitZave is stopped, or any time with SQLite's own backup:</p></div>
+        <div class="prose"><p>Export from the app whenever you like. Or copy the database while BlitZave is stopped, or any time with SQLite's own backup (this is the terminal version's path):</p></div>
         <div class="code"><pre><code>sqlite3 ~/BlitZave/blitzave.db ".backup ~/blitzave-backup.db"</code></pre><button class="copy" type="button" aria-label="Copy command"><svg class="idle" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></div>
         <div class="prose" style="margin-top: 14px;"><p>To keep the data folder somewhere else, start BlitZave with <code>BLITZAVE_HOME=~/Documents/BlitZave blitzave</code>.</p></div>
 
@@ -943,12 +949,13 @@ blitzave</code></pre><button class="copy" type="button" aria-label="Copy command
             <li><strong>The bank sync,</strong> to your own SimpleFIN account. That's the only call BlitZave makes by default.</li>
             <li><strong>The update check,</strong> if you turned it on: one request to GitHub a day, which sends nothing about you or your money.</li>
             <li><strong>Goose's questions,</strong> only if you chose Claude: your question, today's date, your category and tag names, and your accounts as types. Never a transaction or an amount. With Ollama on your device, nothing leaves.</li>
-            <li><strong>Nothing else.</strong> BlitZave only answers on 127.0.0.1, so other devices on your network can't reach it. No analytics, no telemetry, no remote fonts.</li>
+            <li><strong>Nothing else.</strong> The Mac app opens no port at all. The terminal version only answers on 127.0.0.1. Other devices on your network can't reach either. No analytics, no telemetry, no remote fonts.</li>
           </ul>
         </div>
 
         <h3>Uninstall</h3>
-        <div class="prose"><p>Stop BlitZave, uninstall it, delete <code>~/BlitZave</code>, then remove the keychain entries (the second line only matters if you added a Claude key). On a Mac you can also delete the items named <code>blitzave</code> in Keychain Access, and on Windows in Credential Manager. Without a keychain, deleting <code>~/BlitZave</code> removes them too.</p></div>
+        <div class="prose"><p><strong>The Mac app:</strong> in <span class="ui">Settings</span>, under Your data, choose <span class="ui">Delete all my data</span>. Then drag BlitZave from Applications to the Trash.</p>
+        <p><strong>The terminal version:</strong> stop BlitZave, uninstall it, delete <code>~/BlitZave</code>, then remove the keychain entries (the second line only matters if you added a Claude key). On a Mac you can also delete the items named <code>blitzave</code> in Keychain Access, and on Windows in Credential Manager. Without a keychain, deleting <code>~/BlitZave</code> removes them too.</p></div>
         <div class="code"><pre><code>uv tool uninstall blitzave
 uvx keyring del blitzave simplefin_access_url
 uvx keyring del blitzave anthropic_api_key</code></pre><button class="copy" type="button" aria-label="Copy commands"><svg class="idle" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></div>
