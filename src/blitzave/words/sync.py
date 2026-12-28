@@ -46,3 +46,24 @@ def quiet_line(names: list[str], ok_on: str | None, today: date) -> str:
 def note_line(message: str) -> str:
     """SimpleFIN's own words, already cleaned at the source, in quotes."""
     return f"SimpleFIN left a note on the last sync: “{message}”"
+
+
+# The connection itself (jobs.CONNECTION_PROBLEM). A token that's gone and one
+# SimpleFIN revoked read the same: the fix is the same, a new token.
+NOT_LINKED = "BlitZave isn't linked to SimpleFIN right now"
+PAYMENT = "SimpleFIN is waiting on a payment"
+STILL_HERE = "Everything you had is still here."
+
+
+def connection_reason(problem: str | None) -> str | None:
+    """Why a sync the user asked for didn't run, short enough for the pill."""
+    if problem is None:
+        return None
+    return PAYMENT if problem == "payment" else NOT_LINKED
+
+
+def connection_line(problem: str) -> str:
+    """Home's line: what's true, and that nothing was lost."""
+    if problem == "payment":
+        return f"{PAYMENT}, so nothing new is coming in. {STILL_HERE}"
+    return f"{NOT_LINKED}. {STILL_HERE}"

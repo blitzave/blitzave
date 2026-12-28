@@ -59,7 +59,12 @@ from blitzave.words.home import home_words
 from blitzave.words.reconcile import reconciliation_line
 from blitzave.words.recurring import every_words
 from blitzave.words.savings import pace_line
-from blitzave.words.sync import note_line, quiet_line
+from blitzave.words.sync import (
+    connection_line,
+    connection_reason,
+    note_line,
+    quiet_line,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -412,11 +417,15 @@ def health() -> dict[str, str]:
 
 
 @router.get("/connect")
-def connect_status() -> dict[str, bool]:
+def connect_status() -> dict:
     # The UI reads this at boot. `demo`: show the made-up-data banner.
     # `can_connect`: false only in `blitzave --demo`, which never turns real.
+    # `problem`: "missing" (connected once, the token is gone), "revoked" or
+    # "payment"; None when all's well, and when nothing was ever connected.
+    connected = jobs.simplefin_connected()
     return {
-        "connected": jobs.simplefin_connected(),
+        "connected": connected,
+        "problem": jobs.connection_problem(connected),
         "demo": jobs.PROFILE is jobs.DEMO,
         "can_connect": jobs.LIVE is not None,
     }
@@ -426,6 +435,8 @@ def connect_status() -> dict[str, bool]:
 def connect(request: ConnectRequest) -> dict[str, bool]:
     try:
         jobs.connect_simplefin(request.setup_token)
+    except jobs.SyncRunning as e:  # refused before the token was used
+        raise HTTPException(status_code=409, detail=str(e)) from e
     except jobs.ConnectError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     return {"connected": True}
@@ -481,7 +492,7 @@ def sync() -> dict:
     except jobs.SyncRunning as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except jobs.SyncError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise HTTPException(status_code=400, detail=connection_reason(e.problem) or str(e)) from e
     conn = db.connect()
     try:
         return {**result, "last_synced_at": ingest.last_ok_at(conn, jobs.SYNC_JOB)}
@@ -497,7 +508,7 @@ def sync_month(body: SyncMonthRequest) -> dict:
     except jobs.SyncRunning as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except jobs.SyncError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+        raise HTTPException(status_code=400, detail=connection_reason(e.problem) or str(e)) from e
 
 
 # --- updates -----------------------------------------------------------------
@@ -589,9 +600,12 @@ def _with_sync_health(row: dict, state: dict, today: date) -> dict:
     return row
 
 
-def _sync_note(conn, today: date) -> str | None:
-    """Home's one line about the last sync, when it needs one: the banks
-    that didn't update, or else SimpleFIN's note about the connection."""
+def _sync_note(conn, today: date, problem: str | None) -> str | None:
+    """Home's one line about the last sync, when it needs one: the connection
+    itself, since no bank can update without it; then the banks that didn't
+    update, or else SimpleFIN's note about the connection."""
+    if problem:
+        return connection_line(problem)
     facts = quiet(accounts.list_accounts(conn), accounts.sync_states(conn))
     if facts:
         return quiet_line(facts["names"], facts["ok_on"], today)
@@ -1099,7 +1113,9 @@ def home() -> dict:
     try:
         view, arc, trajectories = _savings_with_arc(conn, today)
         money = balances(accounts.list_accounts(conn))
-        sync_note = _sync_note(conn, today)
+        meta = users.get_meta(conn, users.get_or_create_user(conn))
+        connection_problem = meta.get(jobs.CONNECTION_PROBLEM)
+        sync_note = _sync_note(conn, today, connection_problem)
         last_synced_at = ingest.last_ok_at(conn, jobs.SYNC_JOB)
     finally:
         conn.close()
@@ -1147,6 +1163,9 @@ def home() -> dict:
             1 for h in view["accounts"] for g in h["goals"] if not in_milestone(g)
         ) + len(view["milestones"]),
         "sync_note": sync_note,
+        # Set when the line is about the connection: "missing", "revoked" or
+        # "payment". The UI offers Reconnect for the first two.
+        "connection_problem": connection_problem,
     }
 
 

@@ -160,7 +160,7 @@ The one local user, and settings that don't deserve a table.
 | `id` | INTEGER PK | |
 | `username` | TEXT, UNIQUE | |
 | `simplefin_hash` | TEXT | Hash of the SimpleFIN access URL. Never the URL. |
-| `meta` | TEXT JSON | `update_check` (true, false, or absent until asked), `update_checked_on`, `latest_version`, `sync_notes` (SimpleFIN's messages from the last sync that named none of your banks, already cleaned; absent when there were none) |
+| `meta` | TEXT JSON | `update_check` (true, false, or absent until asked), `update_checked_on`, `latest_version`, `sync_notes` (SimpleFIN's messages from the last sync that named none of your banks, already cleaned; absent when there were none), `connection_problem` (`missing`, `revoked` or `payment` when the last sync couldn't use the bank connection; absent otherwise, and dropped by an import) |
 | `created_at` | INTEGER | unix seconds |
 
 ### `accounts`

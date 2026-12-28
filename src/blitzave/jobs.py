@@ -73,7 +73,13 @@ class ConnectError(Exception):
 
 
 class SyncError(Exception):
-    """Syncing failed for a reason the user can fix (not connected, revoked access, ...)."""
+    """Syncing failed for a reason the user can fix (not connected, revoked access, ...).
+    `problem` names it when it's the connection itself: "missing" (no token in
+    the keychain), "revoked" or "payment". None for anything else (offline, say)."""
+
+    def __init__(self, message: str, problem: str | None = None):
+        super().__init__(message)
+        self.problem = problem
 
 
 class SyncRunning(Exception):
@@ -115,6 +121,40 @@ def no_sync_meanwhile():
 def simplefin_connected() -> bool:
     """Whether a SimpleFIN token is saved, whichever profile is showing."""
     return simplefin.is_connected()
+
+
+# users.meta key: why the last sync couldn't use the connection (a SyncError's
+# `problem`). Kept, so Home can say it with Wi-Fi off, and without asking the
+# keychain, which can prompt on macOS. A good sync or a new token clears it.
+CONNECTION_PROBLEM = "connection_problem"
+
+
+def connection_problem(connected: bool) -> str | None:
+    """What's wrong with the bank connection, or None. `connected` is
+    simplefin_connected(), asked once by the caller. A missing token shows here
+    before any sync has met it, so the UI never takes a dropped connection for a
+    first run; someone who never connected (only imported, say) has no hash."""
+    if PROFILE.source is None:
+        return None  # Demo has no bank
+    conn = db.connect()
+    try:
+        user_id = users.get_or_create_user(conn)
+        if not connected:
+            return "missing" if users.get_simplefin_hash(conn, user_id) else None
+        problem = users.get_meta(conn, user_id).get(CONNECTION_PROBLEM)
+        return None if problem == "missing" else problem  # the token is back
+    finally:
+        conn.close()
+
+
+def _remember_problem(conn, user_id: int, problem: str | None) -> None:
+    """Keep what a failed sync found. Being offline says nothing about the
+    connection, so it leaves what was known alone."""
+    if problem is None:
+        return
+    if problem == "missing" and users.get_simplefin_hash(conn, user_id) is None:
+        return  # never connected: nothing was lost
+    users.update_meta(conn, user_id, {CONNECTION_PROBLEM: problem})
 
 
 def start(demo_only: bool = False) -> Profile:
@@ -206,9 +246,19 @@ def open_live() -> None:
 
 
 def connect_simplefin(setup_token: str) -> None:
+    """Connect, or reconnect: the new token's access URL replaces the saved one,
+    and nothing else in Live changes. A token that's refused leaves the old
+    connection as it was."""
     if LIVE is None:
         # Refused before claiming: a setup token works only once.
         raise ConnectError("This demo can't connect a bank. Stop it and run `blitzave` instead.")
+    # No sync meanwhile, also settled before claiming: one still running on the
+    # old connection would fail after this and record a problem already fixed.
+    with no_sync_meanwhile():
+        _connect_simplefin(setup_token)
+
+
+def _connect_simplefin(setup_token: str) -> None:
     try:
         # Claims, then keeps the access URL in the keychain, which Demo and
         # Live share. A bad token raises here, so Demo carries on as it was.
@@ -221,6 +271,7 @@ def connect_simplefin(setup_token: str) -> None:
     try:
         user_id = users.get_or_create_user(conn)
         users.set_simplefin_hash(conn, user_id, simplefin_hash)
+        users.update_meta(conn, user_id, {CONNECTION_PROBLEM: None})  # None removes the key
     finally:
         conn.close()
 
@@ -291,9 +342,13 @@ def _fetch(profile: Profile, since: date, until: date | None = None) -> Fetched:
     if source is None:
         raise SyncError("The demo has no bank to sync.")
     if not source.is_connected():
-        raise SyncError("not connected to SimpleFIN yet — POST /api/connect first")
+        raise SyncError("no SimpleFIN connection in the keychain", problem="missing")
     try:
         return source.fetch(since, until)
+    except simplefin.AccessRevokedError as e:
+        raise SyncError(str(e), problem="revoked") from e
+    except simplefin.SubscriptionRequiredError as e:
+        raise SyncError(str(e), problem="payment") from e
     except simplefin.SimpleFinError as e:
         raise SyncError(str(e)) from e
 
@@ -433,7 +488,11 @@ def _sync() -> dict:
             left_out = [{"name": a.name, "bank_name": a.bank_name} for a in usual.skipped]
             users.update_meta(conn, user_id, {SKIPPED_ACCOUNTS: left_out or None})
         ingest.set_watermark(conn, SYNC_JOB, today.isoformat())
+        users.update_meta(conn, user_id, {CONNECTION_PROBLEM: None})
         return {**result, "accounts_joined": len(joined), "since": since.isoformat()}
+    except SyncError as e:
+        _remember_problem(conn, user_id, e.problem)
+        raise
     finally:
         conn.close()
 
