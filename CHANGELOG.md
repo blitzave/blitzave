@@ -4,7 +4,7 @@ What changed in each BlitZave version, in plain words. Newest first.
 
 To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
-## Unreleased
+## 0.4.0 (2026-12-28)
 
 ### New
 
@@ -99,8 +99,8 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **The transactions you already have** keep everything, and move to their
   purchase day the first time a sync brings them again. Each moves once; after
   that its amount and dates never change. A normal sync reaches back about a
-  week. To move an older month, open it in Transactions and press its **Sync**
-  button (for example **Sync October 2026**).
+  week. To move an older month, open it in Transactions, then **Filters**, and press
+  **Ask the bank for October again**.
 - **Syncing one month gets all of it.** A Fidelity or Bread transaction on the 1st
   could be left out west of Eastern time.
 
