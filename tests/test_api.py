@@ -51,6 +51,14 @@ def test_ui_lives_inside_the_package_so_uv_tool_install_ships_it():
     assert (WEB_DIR / "index.html").is_file()
 
 
+def test_no_page_uses_a_pattern_macos_13_cannot_read():
+    # The Mac app runs on macOS 13.0, whose WebKit (16.1) can't parse a regular
+    # expression with a lookbehind in it: the page that has one never opens.
+    for path in WEB_DIR.rglob("*.js"):
+        text = path.read_text(encoding="utf-8")
+        assert "(?<=" not in text and "(?<!" not in text, path.name
+
+
 def test_the_api_loads_no_web_server():
     # The app answers its pages with no web server (DESIGN-app.md, engine
     # change 1), so api/app.py must not bring uvicorn in. Checked in a new
