@@ -142,13 +142,9 @@
   .is-low .tab:not([aria-current="page"]) { opacity: 0; visibility: hidden; transition: opacity 120ms, visibility 0s 120ms; }
 
   .main { --gopen: calc(var(--mw, 390px) - 16px); }
-  .goose { left: auto; right: 14px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: 56px; translate: none; transition-property: width, height, scale, border-radius, background-color, box-shadow, right, bottom; transition-duration: var(--t-snappy), var(--t-snappy), var(--t-bouncy), var(--t-snappy), 200ms, 260ms, var(--t-snappy), var(--t-snappy); transition-timing-function: var(--snappy), var(--snappy), var(--bouncy), var(--snappy), ease, ease, var(--snappy), var(--snappy); }
-  .goose:not(.is-open) .goose-idle span, .goose:not(.is-open) .goose-idle kbd { display: none; }
-  .goose:not(.is-open) { height: 56px; border-radius: 28px; background: var(--accent); }
-  .goose:not(.is-open) .goose-idle { height: 56px; }
-  .goose.is-low:not(.is-open) { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-  .goose:not(.is-open) .goose-idle .ic { color: var(--accent-ink); width: 24px; height: 24px; }
-  .goose.is-open { right: 8px; bottom: 8px; }
+  .goose { --nest: 56px; --shrink: 0.786; --ex: 14px; --ey: calc(92px + env(safe-area-inset-bottom, 0px)); --oy: 8px; }
+  .goose.is-low { --ey: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .goose-tip { display: none; }
   .goose-body { max-height: 54vh; }
   .goose-body, .goose-head { padding-left: 18px; }
   .goose-body { padding-right: 18px; }

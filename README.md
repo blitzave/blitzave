@@ -305,7 +305,7 @@ Goose needs a model before its first question. For one on your device, install
 ollama pull qwen3:8b
 ```
 
-Then press **Ask Goose about your money**, at the bottom of every page (or `⌘K`,
+Then click the goose in the bottom right corner of any page (or press `⌘K`,
 `Ctrl+K` on Windows and Linux), and **Choose one in Settings**. Under **Goose's
 model**, keep **On this device**, pick `qwen3:8b`, and press **Use qwen3:8b**. To
 use Claude instead, choose **Claude** and paste an API key. BlitZave lists what

@@ -34,9 +34,11 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **Collapse the sidebar** to a strip of icons, for more room. It stays that way until you
   expand it. On a phone, the pages are tabs along the bottom.
 - **The BlitZave mark leads back to today,** from any page: Home, on its one answer.
-- **Goose is a bar at the foot of every page.** Click "Ask Goose about your money" or
-  press ⌘K (Ctrl+K on Windows and Linux), then type a question or pick a suggestion.
-  The answer opens over the page; Esc or a click outside closes it.
+- **Goose waits in the corner, and it's a goose.** It's small until you want it, at the
+  bottom right of every page. Click it or press ⌘K (Ctrl+K on Windows and Linux) and it
+  runs a bar open across the page: type a question or pick a suggestion. The answer opens
+  over the page; Esc or a click outside sends Goose home. It looks up when you come near,
+  and it may take hold of your pointer. Left alone, it keeps still.
 - **A Recurring page,** after Categories: the charges that come back on their own, like a
   subscription, a coffee plan or a weekly delivery, with how often and how much. It's
   anything from the same merchant at an even rhythm and a steady amount, so weekly

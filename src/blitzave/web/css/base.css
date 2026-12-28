@@ -44,7 +44,7 @@ html { overflow: hidden; }
 
 /* Continuous corners, where the browser can draw them. */
 @supports (corner-shape: squircle) {
-  .bz .card, .bz .goose.is-open, .bz .btn, .bz .sheet, .bz .menu, .bz .tile, .bz .face, .bz .input, .bz .when, .bz .ask > .in, .bz .nav-item, .bz .nav-pill { corner-shape: squircle; }
+  .bz .card, .bz .goose.is-open .goose-bar, .bz .btn, .bz .sheet, .bz .menu, .bz .tile, .bz .face, .bz .input, .bz .when, .bz .ask > .in, .bz .nav-item, .bz .nav-pill { corner-shape: squircle; }
   .bz { --r-panel: 38px; --r-card: 36px; --r-inner: 24px; --r-control: 22px; --r-tile: 20px; }
 }
 

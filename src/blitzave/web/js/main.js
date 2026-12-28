@@ -455,7 +455,7 @@ function wireShell() {
       localStorage.setItem("bz.updateDismissed", updateStatus.available_version);
       $("update-note").hidden = true;
     });
-  // Goose: a bar at the foot of the page, not offered during setup.
+  // Goose: in the bottom right corner, not offered during setup.
   mountGoose($("main"), () => !root.classList.contains("is-onboarding") && !sheetIsOpen());
   // Esc closes the top thing that's open. With nothing open, it isn't ours.
   document.addEventListener("keydown", (event) => {

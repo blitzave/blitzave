@@ -1,16 +1,18 @@
-// BlitZave — Goose, a floating bar at the bottom of every page. Vibecoded
+// BlitZave — Goose, in the bottom right corner of every page. Vibecoded
 // (AGENTS.md "Two zones"): every word and figure on a card comes from the engine
 // (POST /api/goose, see assistant.py). This file lays the cards out and sends
 // back what the user chose. It never formats money and never talks to a model.
 //
-// One surface, three shapes: a bar you click (or Cmd/Ctrl+K), a composer with
-// a few questions to start from, then the answer above it, over a dimmed page.
-// Esc or a click outside puts it back.
+// Small until you want it: a goose you click (or Cmd/Ctrl+K). It runs a bar open
+// across the page, with a few questions to start from; the answer comes above it,
+// over a dimmed page. Esc or a click outside sends it home. The goose itself, and
+// how it moves, is goose.js.
 
 // Versioned import: Goose's calls are newer than the api.js an open tab may
 // still hold (LESSONS.md 13).
 import * as api from "../api.js?v=goose";
 import { calmName, chev, esc, foldId, icon, roll, shortDate } from "../ui.js";
+import { hatch } from "./goose.js";
 
 // Questions Goose can plan (assistant.py): a spending summary, and two lists.
 const SUGGESTIONS = ["How's my grocery spending?", "What came in last month?", "Anything over $100?"];
@@ -18,6 +20,7 @@ const SUGGESTIONS = ["How's my grocery spending?", "What came in last month?", "
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 let goose = null;
+let bird = null;
 let settings = null;
 let available = () => true;
 
@@ -40,46 +43,53 @@ export function mountGoose(parent, isAvailable = () => true) {
   goose.className = "goose";
   goose.innerHTML = `
     <button type="button" class="goose-idle" aria-label="Ask Goose about your money" aria-keyshortcuts="${isMac ? "Meta+K" : "Control+K"}">
-      ${icon("goose")}<span>Ask Goose about your money</span><kbd aria-hidden="true">${SHORTCUT}</kbd>
+      <span class="goose-tip" aria-hidden="true">Ask Goose about your money<kbd>${SHORTCUT}</kbd></span>
     </button>
-    <div class="goose-in" role="dialog" aria-modal="true" aria-label="Goose">
-      <div class="goose-layer" hidden>
-        <header class="goose-head">
-          ${icon("goose")}<h2>Goose</h2>
-          <button type="button" class="btn btn-quiet" data-model>Model</button>
-          <button type="button" class="round" data-close aria-label="Close">${icon("close")}</button>
-        </header>
-        <div class="goose-body"></div>
+    <div class="goose-bar">
+      <div class="goose-in" role="dialog" aria-modal="true" aria-label="Goose">
+        <div class="goose-layer" hidden>
+          <header class="goose-head">
+            <h2>Goose</h2>
+            <button type="button" class="btn btn-quiet" data-model>Model</button>
+            <button type="button" class="round" data-close aria-label="Close">${icon("close")}</button>
+          </header>
+          <div class="goose-body"></div>
+        </div>
+        <p class="goose-note" hidden></p>
+        <div class="asks">${SUGGESTIONS.map((s, i) => `<button type="button" style="--n: ${i}">${esc(s)}</button>`).join("")}</div>
+        <form class="compose">
+          <input class="goose-input" name="question" maxlength="500" required autocomplete="off"
+                 aria-label="Ask Goose about your money" placeholder="Ask about your money">
+          <button type="submit" class="send" aria-label="Send">${icon("send")}</button>
+        </form>
       </div>
-      <p class="goose-note" hidden></p>
-      <div class="asks">${SUGGESTIONS.map((s, i) => `<button type="button" style="--n: ${i}">${esc(s)}</button>`).join("")}</div>
-      <form class="compose">
-        <input class="goose-input" name="question" maxlength="500" required autocomplete="off"
-               aria-label="Ask Goose about your money" placeholder="Ask about your money">
-        <button type="submit" class="send" aria-label="Send">${icon("send")}</button>
-      </form>
-    </div>`;
+    </div>
+    <div class="bird" aria-hidden="true"></div>`;
   parent.append(scrim, goose);
+  bird = hatch(q(".bird"), () => !isOpen() && available());
 
-  q(".goose-idle").addEventListener("click", open);
-  scrim.addEventListener("pointerdown", (event) => {
-    event.preventDefault(); // or the press would take the focus close() hands back
-    close();
-  });
+  const idle = q(".goose-idle");
+  idle.addEventListener("pointerdown", bird.honk);
+  idle.addEventListener("click", open);
+  idle.addEventListener("blur", () => delete idle.dataset.back);
+  // The second half of a double click on the goose lands here, and isn't meant for it.
+  scrim.addEventListener("click", (event) => event.detail < 2 && close(event));
   q("[data-close]").addEventListener("click", close);
   q("[data-model]").addEventListener("click", openSettings);
   q(".compose").addEventListener("submit", (event) => {
     event.preventDefault();
     ask(q(".goose-input").value.trim());
   });
-  q(".goose-input").addEventListener("input", showReady);
+  q(".goose-input").addEventListener("input", (event) => {
+    showReady();
+    bird.read(event.target.value.length / 40);
+  });
   goose.querySelectorAll(".asks button").forEach((button) =>
     button.addEventListener("click", () => ask(button.textContent)),
   );
   goose.addEventListener("keydown", keepTabInside);
-  // The surface is as tall as what's in it, on a spring.
-  new ResizeObserver(fit).observe(inner());
-  fit();
+  // The bar is as tall as what's in it, on a spring.
+  new ResizeObserver(() => goose.style.setProperty("--gh", `${inner().offsetHeight}px`)).observe(inner());
 
   document.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
@@ -87,10 +97,6 @@ export function mountGoose(parent, isAvailable = () => true) {
       if (available()) open();
     }
   });
-}
-
-function fit() {
-  goose.style.setProperty("--gh", isOpen() ? `${inner().offsetHeight}px` : "54px");
 }
 
 function showReady() {
@@ -102,18 +108,22 @@ export async function open() {
   if (!isOpen()) {
     goose.classList.add("is-open");
     document.querySelector(".scrim").classList.add("is-on");
-    fit();
+    bird.run(-1);
     // A model may have been chosen in Settings since this was last open.
     if (!settings?.provider) start();
   }
   q(".goose-input").focus({ preventScroll: true });
 }
 
-export function close() {
+/** Sends the goose home. `event` is the click that asked for it, if one did. */
+export function close(event) {
   if (!isOpen()) return;
   goose.classList.remove("is-open");
   document.querySelector(".scrim").classList.remove("is-on");
-  fit();
+  bird.run(1);
+  // The focus comes home with it. That's no reason for its label, and after a
+  // click no reason for a ring: WebKit draws one if you'd typed before it.
+  q(".goose-idle").dataset.back = event?.detail ? "click" : "key";
   q(".goose-idle").focus({ preventScroll: true });
 }
 
@@ -166,9 +176,11 @@ async function ask(question) {
     <p class="goose-q">${esc(question)}</p>
     <div class="goose-cards" aria-live="polite"><p class="who">${dots}Goose is working out the steps</p></div>`);
   const answer = q(".goose-cards");
+  bird.think(true);
   try {
     const { cards } = await api.ask(question);
     answer.replaceChildren(...cards.map((card) => renderCard(card, question)));
+    bird.nod(); // the same for every answer: it doesn't know what this one says
   } catch (err) {
     if (err.status === 409) {
       showSetUp(err.detail);
@@ -176,6 +188,7 @@ async function ask(question) {
     }
     answer.innerHTML = `<p class="goose-text goose-card">${esc(err.detail)}</p>`;
   } finally {
+    bird.think(false);
     send.disabled = false;
   }
 }
@@ -310,7 +323,7 @@ function showSetUp(note = "") {
   body().querySelector("[data-settings]").addEventListener("click", close);
 }
 
-function openSettings() {
-  close();
+function openSettings(event) {
+  close(event);
   window.location.hash = "/settings";
 }
