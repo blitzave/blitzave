@@ -7,6 +7,7 @@ every pull request (`.github/workflows/app.yml`). It uses only Python's standard
 | Check | What it proves |
 |---|---|
 | Install | The `.dmg` opens and `BlitZave.app` copies out of it, as dragging it to Applications would. |
+| No development parts | The program holds none of `app/src/dev.rs`, which runs the engine from a source folder. Only debug builds have it. |
 | It opens | `blitzave-app --self-check` exits 0 and Home, save, storage and certs are all true (`app/src/self_check.rs`). It runs on a throwaway data folder and never reads the keychain. |
 | It doesn't open, calmly | `--self-check=newer` plants a database left by a newer BlitZave, and `--self-check=broken` plants a file that isn't a database. Each must exit 0 with `screen` (the right calm screen), `untouched` (the planted file byte for byte as it was, no `-wal` or `-shm`) and `private` (the page holds no folder path, home folder or login name) true. |
 | No open port | While any of the three runs, `lsof` finds no network socket for the app, sampled every 0.2 s. |
@@ -27,7 +28,7 @@ mkdir -p /tmp/blitzave-check
 uv run --no-project tests_app/check.py --dmg app/target/release/bundle/dmg/BlitZave_*.dmg --dest /tmp/blitzave-check
 ```
 
-It looks at every file under `~/Library` before and after, which takes about a minute. On a
+Close BlitZave Dev first, or its own files count as loose ones. It looks at every file under `~/Library` before and after, which takes about a minute. On a
 machine in use, other programs write files whose paths say "blitzave" (an editor's logs, a
 test run's temp folders), and the check reports them. Add `--ignore REGEX` (repeatable) to
 skip those paths. A clean CI machine needs none.

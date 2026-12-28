@@ -300,7 +300,7 @@ export function gooseSettings() {
 }
 
 // { models: [...] }. Claude: a short fixed list. Ollama: what it has, asked
-// only on this laptop; empty when it can't say, and a name is typed instead.
+// only on this device; empty when it can't say, and a name is typed instead.
 export function gooseModels(provider, baseUrl) {
   return request(`/api/goose/models${query({ provider, base_url: baseUrl })}`);
 }

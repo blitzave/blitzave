@@ -696,7 +696,7 @@ def _model() -> models.ChatModel:
     if not saved:
         raise NotSetUpError("Choose a model for Goose first.")
     if models.is_remote(saved["base_url"]) and not saved.get("remote_ok"):
-        raise NotSetUpError("A model that isn't on this laptop needs your OK first.")
+        raise NotSetUpError("A model that isn't on this device needs your OK first.")
     return models.make_model(saved["provider"], saved["model"], saved["base_url"])
 
 
@@ -738,7 +738,7 @@ def save_settings(provider: str, model: str, base_url: str | None, api_key: str 
         raise SettingsError("The address should look like http://127.0.0.1:11434.")
     remote = models.is_remote(base_url)
     if remote and not remote_ok:
-        raise SettingsError("A model that isn't on this laptop needs your OK: check the box under what it would be sent.")
+        raise SettingsError("A model that isn't on this device needs your OK: check the box under what it would be sent.")
     if api_key and api_key.strip():
         models.save_api_key(api_key.strip())
     if provider == "anthropic" and not models.has_api_key():

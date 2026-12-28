@@ -14,6 +14,8 @@ It proves, in order:
      are all on a short list of files WebKit itself keeps for it, and (b) none holds the
      planted data. Rule (b) is the one that catches a stray copy anywhere: on CI it reads
      every changed file; locally only ours and the temp folders, never other apps' files.
+  5. No development parts: the program holds none of app/src/dev.rs, which runs the engine from
+     a source folder. Only debug builds have it.
 Run it against a throwaway --dest, never your own /Applications. Never prints file contents.
 """
 
@@ -29,6 +31,10 @@ import time
 from pathlib import Path
 
 BUNDLE_ID = "io.github.blitzave.blitzave"
+
+# What the development app prints when it sees a change (app/src/dev.rs), so it's in every
+# program built with that file.
+DEV_MARK = b"development build:"
 
 # The data the run plants, which must be found nowhere on the disk afterwards:
 # the category the self-check saves ("self-check " and Date.now(), 13 digits), and
@@ -158,6 +164,11 @@ def main():
     failures = []
     app = install(args.dmg, args.dest)
     print(f"installed {app}")
+
+    if DEV_MARK in (app / "Contents/MacOS/blitzave-app").read_bytes():
+        failures.append("Development parts: this is a debug build (app/src/dev.rs is in it)")
+    else:
+        print("no development parts: ok")
 
     home = Path.home()
     temp = os.environ.get("TMPDIR", "/private/tmp")

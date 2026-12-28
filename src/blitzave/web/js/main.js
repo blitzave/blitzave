@@ -1,231 +1,256 @@
-// BlitZave — app shell.
+// BlitZave — the frame around every page.
 //
-// Builds the sidebar + content frame, decides whether to show onboarding
-// or the real app, wires the sync button, and hands the content element to
-// the router. Page modules never see any of this — they only get the
-// element the router renders them into.
+// Builds the sidebar, the head with Sync and the phone's tab bar, decides
+// whether to show onboarding or the real app, and hands the content element to
+// the router. Page modules never see any of this: they get the element the
+// router renders them into, and the shared parts in ui.js.
 
 import * as api from "./api.js";
 import { startRouter, navigate } from "./router.js";
+import { mountGoose, close as closeGoose, isOpen as gooseIsOpen } from "./components/goose-bar.js";
+import { calm, closeMenus, escapeMenu, icon, say, wireUi } from "./ui.js";
+import { closeSheet, sheetIsOpen, sheetMarkup, wireSheet } from "./sheet.js";
 
 // The how-to guide lives on the public site, not in the app: a link goes
 // online only when it's clicked, in a new tab, and is never framed in here.
 const GUIDE_URL = "https://blitzave.github.io/blitzave/guide/";
 
-// Line icons in the Lucide idiom (24px viewBox, currentColor stroke, round
-// caps) — sized and colored by .sidebar-link-icon in base.css.
-const ICON_ACCOUNTS = `
-  <svg class="sidebar-link-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3 22h18" />
-    <path d="M6 18v-7M10 18v-7M14 18v-7M18 18v-7" />
-    <path d="M12 2l8 5H4z" />
-  </svg>
-`;
+// Kept in this browser: "folded", or absent when the sidebar is open.
+const SIDEBAR_KEY = "bz.sidebar";
 
-const ICON_TRANSACTIONS = `
-  <svg class="sidebar-link-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z" />
-    <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
-    <path d="M12 17.5v-11" />
-  </svg>
-`;
-
-const ICON_HOME = `
-  <svg class="sidebar-link-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-  </svg>
-`;
-
-// A target: Savings is where goals live.
-const ICON_SAVINGS = `
-  <svg class="sidebar-link-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <circle cx="12" cy="12" r="5" />
-    <circle cx="12" cy="12" r="1" />
-  </svg>
-`;
-
-const ICON_CATEGORIES = `
-  <svg class="sidebar-link-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="3" y="3" width="18" height="18" rx="2" />
-    <path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2" />
-    <path d="M3 11h3c.8 0 1.6.3 2.1.9l1.1.9c1.6 1.6 4.1 1.6 5.7 0l1.1-.9c.5-.5 1.3-.9 2.1-.9H21" />
-  </svg>
-`;
-
-// Circular refresh — always visible, rotates while syncing
-// (see .topbar-sync-btn.is-syncing .sync-icon in base.css).
-const ICON_SYNC = `
-  <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-    <path d="M21 3v5h-5" />
-    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-    <path d="M8 16H3v5" />
-  </svg>
-`;
-
-const ICON_LOCK = `
-  <svg class="sidebar-footer-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="3" y="11" width="18" height="11" rx="2" />
-    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-  </svg>
-`;
-
-const ICON_CLOSE = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 6l12 12M18 6L6 18" />
-  </svg>
-`;
-
-// The profile row above the footer: this laptop, and a way into Settings.
-const ICON_LAPTOP = `
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <rect x="4" y="5" width="16" height="11" rx="2" />
-    <path d="M2 19h20" />
-  </svg>
-`;
-
-const ICON_SETTINGS = `
-  <svg class="sidebar-profile-gear" viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-  </svg>
-`;
-
-// Shown before anyone turns update checks on, here and in onboarding step 5.
-const UPDATE_DISCLOSURE =
-  "BlitZave can ask GitHub once a day whether a newer version exists. It sends nothing about you or your money.";
-
-const ICON_RECURRING = `
-  <svg class="sidebar-link-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M17 2l4 4-4 4"></path>
-    <path d="M3 11V9a3 3 0 0 1 3-3h15"></path>
-    <path d="M7 22l-4-4 4-4"></path>
-    <path d="M21 13v2a3 3 0 0 1-3 3H3"></path>
-  </svg>
-`;
-
-const NAV_ITEMS = [
-  { label: "Home", path: "/home", icon: ICON_HOME },
-  { label: "Savings", path: "/savings", icon: ICON_SAVINGS },
-  { label: "Accounts", path: "/accounts", icon: ICON_ACCOUNTS },
-  { label: "Transactions", path: "/transactions", icon: ICON_TRANSACTIONS },
-  { label: "Categories", path: "/categories", icon: ICON_CATEGORIES },
-  { label: "Recurring", path: "/recurring", icon: ICON_RECURRING },
+const NAV = [
+  { label: "Home", path: "/home", icon: "home" },
+  { label: "Savings", path: "/savings", icon: "goal" },
+  { label: "Accounts", path: "/accounts", icon: "bank" },
+  { label: "Transactions", path: "/transactions", icon: "receipt" },
+  { label: "Categories", path: "/categories", icon: "grid" },
+  { label: "Recurring", path: "/recurring", icon: "repeat" },
 ];
+const TABS = NAV.slice(0, 5); // the phone's bar holds five; Recurring is in its menu
 
-// What the sticky top bar says for each section. Matched by prefix, so
-// #/accounts/ACT-1 falls through to the "/accounts/" entry first.
-const TOPBAR_COPY = [
-  { prefix: "/accounts/", title: "Account", subtitle: "One account and everything that moved through it." },
-  { prefix: "/accounts", title: "Accounts", subtitle: "Balances across everything you've connected." },
-  { prefix: "/transactions", title: "Transactions", subtitle: "Review and categorize your recent activity." },
-  { prefix: "/categories", title: "Categories", subtitle: "Monthly budgets, with room to adjust." },
-  { prefix: "/recurring", title: "Recurring", subtitle: "Charges that come back on their own." },
-  { prefix: "/home", title: "Home", subtitle: "The one thing worth knowing today." },
-  { prefix: "/savings", title: "Savings", subtitle: "Your goals, and the accounts they live in." },
-  { prefix: "/onboarding", title: "Setup", subtitle: "One token to paste, then you're done." },
-  { prefix: "/settings", title: "Settings", subtitle: "Which profile you're in, and Goose's model." },
-];
+const STAR =
+  "M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z";
 
-const BRAND_MARK = `
-  <span class="sidebar-brand-mark" aria-hidden="true">
-    <svg viewBox="0 0 24 24">
-      <path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z" />
-      <path d="M20 3v4M22 5h-4" />
-      <circle cx="4" cy="20" r="1.5" />
-    </svg>
-  </span>
-`;
+const $ = (id) => document.getElementById(id);
+const root = document.body;
 
-let shellEl = null;
-let contentEl = null;
-let syncBtn = null;
-let syncHintEl = null;
-let toastStackEl = null;
-let topbarTitleEl = null;
-let topbarSubtitleEl = null;
-let updatesEl = null;
-let updateNoteEl = null;
 let updateStatus = null;
-let demoNoteEl = null;
+
+// ------------------------------- Markup -------------------------------
+
+/** "This device": the menu at the sidebar's foot, and in the head on a phone,
+ * where it also holds the page the tab bar has no room for. */
+function deviceMenu({ phone = false } = {}) {
+  return `
+    <div class="menu" role="menu" aria-label="This device">
+      ${phone ? `<a class="menu-item" role="menuitem" href="#/recurring">${icon("repeat")}Recurring charges</a>` : ""}
+      <a class="menu-item" role="menuitem" href="#/settings">${icon("sliders")}Settings</a>
+      <button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="false" data-dark>${icon("moon")}Dark appearance${icon("check", "ic-s tick-mark")}</button>
+      <a class="menu-item" role="menuitem" href="${api.exportUrl()}" download>${icon("export")}Export your data</a>
+      <a class="menu-item" role="menuitem" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">${icon("book")}Guide</a>
+      <a class="menu-item" role="menuitem" href="#/settings" data-update-item hidden>${icon("sync")}Check for updates<span class="end" data-version></span></a>
+      <hr>
+      <p class="menu-note">Runs on this device. Bank access is read-only.</p>
+      <p class="menu-note" data-version-note hidden></p>
+    </div>`;
+}
 
 function shellMarkup() {
+  const link = (item) =>
+    `<a class="nav-item" data-place="${item.path}" href="#${item.path}">${icon(item.icon)}<span class="label">${item.label}</span></a>`;
   return `
-    <div class="app-shell" id="app-shell">
-      <aside class="sidebar">
-        <div class="sidebar-top">
-          <a class="sidebar-brand" href="#/home">
-            ${BRAND_MARK}
-            <span class="sidebar-brand-text">
-              <span class="sidebar-brand-name">BlitZave</span>
-              <span class="sidebar-brand-tag">Money clarity OS</span>
-            </span>
-          </a>
-          <nav class="sidebar-nav" aria-label="Main">
-            ${NAV_ITEMS.map(
-              (item) =>
-                `<a class="sidebar-link" data-nav-link href="#${item.path}">${item.icon}<span>${item.label}</span></a>`
-            ).join("")}
-          </nav>
-        </div>
-        <div class="sidebar-bottom">
-          <a class="sidebar-profile" data-nav-link href="#/settings" aria-label="Profile and settings">
-            <span class="sidebar-profile-avatar">${ICON_LAPTOP}</span>
-            <span class="sidebar-profile-text">
-              <span class="sidebar-profile-name">This laptop</span>
-              <span class="sidebar-profile-sub" id="sidebar-profile-sub"></span>
-            </span>
-            ${ICON_SETTINGS}
-          </a>
-          <div class="sidebar-footer">
-            <p class="sidebar-footer-note">${ICON_LOCK}<span>Runs on this laptop. Bank access is read-only.</span></p>
-            <p class="sidebar-footer-meta">Open source · self-hosted</p>
-            <p class="sidebar-footer-meta"><a class="link" href="${api.exportUrl()}" download>Export your data</a> ·
-              <a class="link" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">Guide</a></p>
-            <div class="sidebar-updates" id="sidebar-updates" hidden></div>
+    <div class="shell">
+      <aside class="side" aria-label="BlitZave">
+        <a class="brand" href="#/home" aria-label="BlitZave, back to today" title="Back to today">
+          <span class="brand-mark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR}"></path></svg></span>
+          <span class="brand-name label">BlitZave</span>
+        </a>
+        <nav class="nav" aria-label="Main"><span class="nav-pill" id="nav-pill"></span>${NAV.map(link).join("")}</nav>
+        <div class="side-foot">
+          <button type="button" class="nav-item" id="fold-side">${icon("collapse")}<span class="label">Collapse</span></button>
+          <div data-menu>
+            <button type="button" class="me" data-menu-button aria-haspopup="menu" aria-expanded="false">
+              <span class="me-av">${icon("device")}</span>
+              <span class="label"><span class="me-name">This device</span><span class="me-sub" id="me-sub"></span></span>
+              <svg class="chev label" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+            </button>
+            ${deviceMenu()}
           </div>
         </div>
       </aside>
-      <div class="main-col">
-        <header class="topbar">
-          <div class="topbar-text">
-            <p class="topbar-title" id="topbar-title"></p>
-            <p class="topbar-subtitle" id="topbar-subtitle"></p>
+
+      <main class="main" id="main">
+        <div class="bar" aria-hidden="true"><span id="bar-title"></span></div>
+        <div class="scroll" id="scroller" tabindex="-1">
+          <div class="wrap">
+            <header class="head" id="head">
+              <a class="back" id="head-back" hidden></a>
+              <h1 id="page-title"></h1>
+              <div class="head-end">
+                <span class="sync-hint" id="sync-hint"></span>
+                <button type="button" class="round sync" id="sync-btn" aria-label="Sync now">${icon("sync")}</button>
+                <div class="top-me" data-menu>
+                  <button type="button" class="round" data-menu-button aria-label="This device" aria-haspopup="menu" aria-expanded="false"><span class="me-av">${icon("device")}</span></button>
+                  ${deviceMenu({ phone: true })}
+                </div>
+              </div>
+            </header>
+            <div class="note-strip" id="demo-note" role="status" hidden><p data-demo-text></p></div>
+            <div class="note-strip" id="update-note" role="status" hidden>
+              <p>BlitZave <span data-update-version></span> is ready.
+                <span data-update-notes-line hidden><a class="link" data-update-notes href="#" target="_blank" rel="noopener noreferrer">See what's new</a>.</span>
+                Stop it, run <code>uv tool upgrade blitzave</code>, and start it again.</p>
+              <button type="button" class="round" data-update-dismiss aria-label="Dismiss">${icon("close")}</button>
+            </div>
+            <div id="app-content"></div>
           </div>
-          <div class="topbar-actions">
-            <span class="topbar-sync-hint" id="sync-hint"></span>
-            <button type="button" class="btn btn-ghost topbar-sync-btn" id="sync-btn">
-              ${ICON_SYNC}
-              <span>Sync now</span>
-            </button>
-          </div>
-        </header>
-        <div class="update-note demo-note" id="demo-note" role="status" hidden>
-          <p data-demo-text></p>
         </div>
-        <div class="update-note" id="update-note" role="status" hidden>
-          <p>BlitZave <span data-update-version></span> is ready.
-            <span data-update-notes-line hidden><a data-update-notes href="#" target="_blank" rel="noopener noreferrer">See what's new</a>.</span>
-            Stop it, run <code>uv tool upgrade blitzave</code>, and start it again.</p>
-          <button type="button" class="update-note-dismiss" data-update-dismiss aria-label="Dismiss">${ICON_CLOSE}</button>
-        </div>
-        <main class="content" id="app-content"></main>
-      </div>
+        <nav class="tabs" id="tabs" aria-label="Main"><div class="tabs-in" id="tabs-in">
+          <span class="tabs-pill" id="tabs-pill"></span>
+          ${TABS.map((item) => `<a class="tab" data-place="${item.path}" href="#${item.path}">${icon(item.icon)}<span>${item.label}</span></a>`).join("")}
+        </div></nav>
+      </main>
     </div>
-    <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
-  `;
+    ${sheetMarkup()}
+    <div class="pill-spot"><div class="pill" id="pill" role="status"></div></div>`;
 }
 
-function refreshTopbar() {
-  if (!topbarTitleEl) return;
-  // "#/" is Home, the same way the router reads it.
-  const raw = window.location.hash.slice(1).split("?")[0];
-  const path = !raw || raw === "/" ? "/home" : raw;
-  const copy = TOPBAR_COPY.find((c) => path.startsWith(c.prefix)) || TOPBAR_COPY[1];
-  topbarTitleEl.textContent = copy.title;
-  topbarSubtitleEl.textContent = copy.subtitle;
+// ------------------------------- Places -------------------------------
+
+const within = (path, place) => path === place || path.startsWith(`${place}/`);
+
+/** The router is about to show `path`: light its place and name the page.
+ * `again` means it was already showing (a redraw). */
+function showPlace({ path, again }) {
+  const at = NAV.findIndex((item) => within(path, item.path));
+  const setup = path === "/onboarding"; // a page of its own, with no place in the frame
+  const place = NAV[at] || (setup ? { label: "Setup", path } : { label: "Settings", path: "/settings" });
+  // The pill keeps its place while it fades, so it never slides off to nowhere.
+  if (at >= 0) $("nav-pill").style.setProperty("--i", at);
+  $("nav-pill").style.opacity = at >= 0 ? 1 : 0;
+  const tab = TABS.findIndex((item) => item === NAV[at]);
+  if (tab >= 0) $("tabs-in").style.setProperty("--i", tab);
+  $("tabs-pill").style.opacity = tab >= 0 ? 1 : 0;
+  document.querySelectorAll("[data-place]").forEach((link) => {
+    const here = within(path, link.dataset.place);
+    if (here) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+    link.classList.toggle("is-fresh", here && !again);
+  });
+
+  // One account, or one goal: the head leads back instead of naming the page.
+  const inside = at >= 0 && path !== place.path;
+  $("head-back").hidden = !inside;
+  $("head-back").href = `#${place.path}`;
+  $("head-back").innerHTML = `${icon("left")}${place.label}`;
+  $("page-title").textContent = place.label;
+  $("page-title").hidden = inside || path === "/home"; // Home's title is its answer
+  $("bar-title").textContent = place.label;
+  document.title = place.path === "/home" ? "BlitZave" : `${place.label} · BlitZave`;
+  root.dataset.at = place.path.slice(1);
+
+  closeMenus();
+  if (!again && sheetIsOpen()) closeSheet(); // Back, with a sheet open: it goes with its page
 }
+
+/** The page is there: a new one starts at its top. */
+function placeShown({ again }) {
+  if (again) return;
+  $("scroller").scrollTop = 0;
+  root.classList.remove("is-scrolled");
+  setLow(false);
+}
+
+/** On a phone the tab bar makes room on the way down and comes back on the way up. */
+function setLow(low) {
+  $("tabs").classList.toggle("is-low", low);
+  document.querySelector(".goose")?.classList.toggle("is-low", low);
+}
+
+function wireScroll() {
+  const scroller = $("scroller");
+  let last = 0;
+  scroller.addEventListener(
+    "scroll",
+    () => {
+      const y = scroller.scrollTop;
+      const end = scroller.scrollHeight - scroller.clientHeight;
+      root.classList.toggle("is-scrolled", y > 34);
+      if (y < 40) setLow(false);
+      else if (y > last + 6) setLow(true);
+      else if (y < last - 6 && y < end - 1) setLow(false);
+      if (Math.abs(y - last) > 6 || y < 40) last = y;
+    },
+    { passive: true },
+  );
+  // The tab you're on: open the bar first, then go back to the top.
+  $("tabs").addEventListener("click", (event) => {
+    const tab = event.target.closest(".tab");
+    if (!tab) return;
+    if ($("tabs").classList.contains("is-low")) {
+      event.preventDefault();
+      setLow(false);
+    } else if (tab.getAttribute("href") === window.location.hash) {
+      event.preventDefault();
+      scroller.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
+    }
+  });
+  // The bars at the foot are measured from the page they float over.
+  new ResizeObserver(() => $("main").style.setProperty("--mw", `${$("main").clientWidth}px`)).observe($("main"));
+}
+
+// -------------------------------- Sidebar --------------------------------
+
+function showFold() {
+  const folded = root.classList.contains("is-folded");
+  const button = $("fold-side");
+  button.setAttribute("aria-label", folded ? "Expand the sidebar" : "Collapse the sidebar");
+  button.setAttribute("aria-expanded", String(!folded));
+  // Folded, the names are out of sight: each icon says its own on hover.
+  document.querySelectorAll(".side .nav-item, .side .me").forEach((el) => {
+    if (folded) el.title = el === button ? "Expand the sidebar" : (el.querySelector(".me-name") || el).textContent.trim();
+    else el.removeAttribute("title");
+  });
+}
+
+function toggleFold() {
+  closeMenus();
+  if (root.classList.toggle("is-folded")) localStorage.setItem(SIDEBAR_KEY, "folded");
+  else localStorage.removeItem(SIDEBAR_KEY);
+  showFold();
+}
+
+function showTheme() {
+  document.querySelectorAll("[data-dark]").forEach((item) => item.setAttribute("aria-checked", String(window.__bzTheme.dark)));
+}
+
+/** The new look opens in a circle from the button that was pressed, where the
+ * browser can. Settings uses this too. */
+export function paint(theme, from) {
+  const apply = () => {
+    window.__bzTheme.choose(theme);
+    showTheme();
+    window.dispatchEvent(new Event("bz-theme"));
+  };
+  if (calm() || !document.startViewTransition || !from) {
+    apply();
+    return;
+  }
+  const box = from.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(
+    () =>
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+        { duration: 620, easing: "cubic-bezier(0.3, 0, 0.1, 1)", pseudoElement: "::view-transition-new(root)" },
+      ),
+    () => {},
+  );
+}
+
+// ---------------------------------- Sync ----------------------------------
 
 function relativeSyncLabel() {
   const seconds = window.__bz.lastSyncedAt;
@@ -243,24 +268,13 @@ function relativeSyncLabel() {
   return `Synced ${days}d ago`;
 }
 
-function refreshSyncHint() {
-  if (!syncHintEl) return;
+function showSync(busy) {
+  const button = $("sync-btn");
   // Demo has no bank (GET /api/profile: syncs), so there's nothing to sync.
-  syncHintEl.textContent = window.__bz.syncs === false ? "Nothing to sync in Demo" : relativeSyncLabel();
-}
-
-function showToast(message, kind = "default") {
-  if (!toastStackEl) return;
-  const toast = document.createElement("div");
-  toast.className = kind === "danger" ? "toast toast-danger" : "toast";
-  toast.textContent = message;
-  toastStackEl.appendChild(toast);
-
-  requestAnimationFrame(() => toast.classList.add("is-visible"));
-  setTimeout(() => {
-    toast.classList.remove("is-visible");
-    setTimeout(() => toast.remove(), 220);
-  }, 3400);
+  button.disabled = busy || window.__bz.syncs === false;
+  button.classList.toggle("is-busy", busy);
+  $("sync-hint").textContent =
+    window.__bz.syncs === false ? "Nothing to sync in Demo" : busy ? "Syncing" : relativeSyncLabel();
 }
 
 // A sync can already be running when the page opens (the engine starts one at
@@ -275,8 +289,7 @@ let waitingForSync = false;
 async function waitForSync() {
   if (waitingForSync) return;
   waitingForSync = true;
-  syncBtn.disabled = true;
-  syncBtn.classList.add("is-syncing");
+  showSync(true);
   let typed = false;
   const noteTyping = () => (typed = true);
   document.addEventListener("input", noteTyping);
@@ -298,87 +311,54 @@ async function waitForSync() {
   } finally {
     document.removeEventListener("input", noteTyping);
     waitingForSync = false;
-    syncBtn.disabled = window.__bz.syncs === false;
-    syncBtn.classList.remove("is-syncing");
-    refreshSyncHint();
+    showSync(false);
   }
 }
 
 async function handleSync() {
-  if (!syncBtn || syncBtn.disabled || window.__bz.syncs === false) return;
-
-  syncBtn.disabled = true;
-  syncBtn.classList.add("is-syncing");
+  if ($("sync-btn").disabled) return;
+  showSync(true);
+  say("Checking your accounts", { kind: "busy" });
   try {
     const result = await api.sync();
     window.__bz.lastSyncedAt = result.last_synced_at;
-    showToast("Synced.");
+    say("Everything is up to date");
   } catch (err) {
     if (err.status === 409) {
       waitForSync(); // one is already running: wait for it, no error
       return;
     }
-    showToast(err.detail || "Couldn't sync right now. Try again in a moment.", "danger");
+    say(err.detail || "Couldn't sync right now. Try again in a moment.", { kind: "problem" });
   } finally {
-    if (!waitingForSync) {
-      syncBtn.disabled = window.__bz.syncs === false;
-      syncBtn.classList.remove("is-syncing");
-      refreshSyncHint();
-    }
+    if (!waitingForSync) showSync(false);
   }
 }
 
 // ------------------------------- Updates -------------------------------
 // The engine checks GitHub only if the user opted in, at most once a day.
 // This page just reads what it stored (GET /api/updates never goes online).
-// Inside the BlitZave app, which updates itself, it shows just the version.
+// The switch is in Settings. Inside the BlitZave app, which looks after its
+// own updates, the menu shows just the version.
 
-function escapeHtml(value) {
-  const div = document.createElement("div");
-  div.textContent = value == null ? "" : String(value);
-  return div.innerHTML;
-}
+function showUpdates() {
+  const { installed_version: installed, handled_by_app: byApp, available_version: version } = updateStatus;
+  document.querySelectorAll("[data-update-item]").forEach((item) => {
+    item.hidden = byApp;
+    item.querySelector("[data-version]").textContent = installed;
+  });
+  document.querySelectorAll("[data-version-note]").forEach((note) => {
+    note.hidden = !byApp;
+    note.textContent = `Version ${installed}`;
+  });
 
-function renderUpdateFooter(asking = false) {
-  const version = `Version ${escapeHtml(updateStatus.installed_version)}`;
-  if (updateStatus.handled_by_app) {
-    updatesEl.innerHTML = `<p class="sidebar-footer-meta">${version}</p>`;
-  } else if (asking) {
-    updatesEl.innerHTML = `
-      <p class="sidebar-footer-meta">${UPDATE_DISCLOSURE}</p>
-      <div class="sidebar-updates-actions">
-        <button type="button" class="btn btn-ghost" data-update="on">Yes, check</button>
-        <button type="button" class="btn btn-quiet" data-update="cancel">Not now</button>
-      </div>
-    `;
-  } else if (updateStatus.enabled === true) {
-    updatesEl.innerHTML = `
-      <p class="sidebar-footer-meta">${version} · Checks for updates daily ·
-        <button type="button" class="link-button" data-update="off">Turn off</button></p>
-    `;
-  } else {
-    updatesEl.innerHTML = `
-      <p class="sidebar-footer-meta">${version} ·
-        <button type="button" class="link-button" data-update="ask">Check for updates</button></p>
-    `;
-  }
-  updatesEl.hidden = false;
-}
-
-function renderUpdateNote() {
-  const version = updateStatus.available_version;
-  if (!version || localStorage.getItem("bz.updateDismissed") === version) {
-    updateNoteEl.hidden = true;
-    return;
-  }
-  updateNoteEl.querySelector("[data-update-version]").textContent = version;
+  const strip = $("update-note");
+  strip.hidden = !version || localStorage.getItem("bz.updateDismissed") === version;
+  if (strip.hidden) return;
+  strip.querySelector("[data-update-version]").textContent = version;
   // The engine hands over the notes page; clicking is the only time the
   // browser goes online. No link when the engine gave none.
-  updateNoteEl.querySelector("[data-update-notes-line]").hidden = !updateStatus.release_url;
-  if (updateStatus.release_url) {
-    updateNoteEl.querySelector("[data-update-notes]").href = updateStatus.release_url;
-  }
-  updateNoteEl.hidden = false;
+  strip.querySelector("[data-update-notes-line]").hidden = !updateStatus.release_url;
+  if (updateStatus.release_url) strip.querySelector("[data-update-notes]").href = updateStatus.release_url;
 }
 
 async function loadUpdates() {
@@ -389,57 +369,7 @@ async function loadUpdates() {
     console.warn("BlitZave: couldn't read update status", err);
     return;
   }
-  renderUpdateFooter();
-  renderUpdateNote();
-}
-
-async function setUpdateCheck(enabled) {
-  try {
-    updateStatus = await api.setUpdateCheck(enabled);
-  } catch (err) {
-    showToast(err.detail || "Couldn't save that just now. Try again in a moment.", "danger");
-    return;
-  }
-  renderUpdateFooter();
-  renderUpdateNote();
-  showToast(
-    enabled
-      ? "Update checks are on. The first one runs the next time BlitZave starts."
-      : "Update checks are off. BlitZave won't ask GitHub."
-  );
-}
-
-function handleUpdateFooterClick(event) {
-  const action = event.target.closest("[data-update]")?.dataset.update;
-  if (action === "ask") renderUpdateFooter(true);
-  if (action === "cancel") renderUpdateFooter();
-  if (action === "on") setUpdateCheck(true);
-  if (action === "off") setUpdateCheck(false);
-}
-
-function dismissUpdateNote() {
-  localStorage.setItem("bz.updateDismissed", updateStatus.available_version);
-  updateNoteEl.hidden = true;
-}
-
-function wireShell() {
-  shellEl = document.getElementById("app-shell");
-  contentEl = document.getElementById("app-content");
-  syncBtn = document.getElementById("sync-btn");
-  syncHintEl = document.getElementById("sync-hint");
-  toastStackEl = document.getElementById("toast-stack");
-  topbarTitleEl = document.getElementById("topbar-title");
-  topbarSubtitleEl = document.getElementById("topbar-subtitle");
-  updatesEl = document.getElementById("sidebar-updates");
-  updateNoteEl = document.getElementById("update-note");
-  demoNoteEl = document.getElementById("demo-note");
-
-  syncBtn.addEventListener("click", handleSync);
-  updatesEl.addEventListener("click", handleUpdateFooterClick);
-  updateNoteEl.querySelector("[data-update-dismiss]").addEventListener("click", dismissUpdateNote);
-  window.addEventListener("hashchange", refreshTopbar);
-  refreshSyncHint();
-  refreshTopbar();
+  showUpdates();
 }
 
 // ------------------------------- Profiles -------------------------------
@@ -449,40 +379,37 @@ function wireShell() {
 // countdown: it's just what's true.
 
 function startOnboarding() {
-  shellEl.classList.add("is-onboarding");
+  root.classList.add("is-onboarding");
   navigate("/onboarding");
 }
 
 function renderDemoNote(connect) {
-  const text = demoNoteEl.querySelector("[data-demo-text]");
+  const text = $("demo-note").querySelector("[data-demo-text]");
   if (!connect.can_connect) {
     text.innerHTML = `Made-up data. Nothing here is yours. When you're ready, stop this and run <code>blitzave</code>.`;
   } else if (connect.connected) {
     text.innerHTML = `Made-up data. Nothing here is yours. Your own money is in
-       <a href="#/settings">Live</a>, one switch away.`;
+       <a class="link" href="#/settings">Live</a>, one switch away.`;
   } else {
     text.innerHTML = `Made-up data. Nothing here is yours. When you're ready,
        <button type="button" class="link-button" data-demo-connect>connect your bank</button>.`;
     text.querySelector("[data-demo-connect]").addEventListener("click", startOnboarding);
   }
-  demoNoteEl.hidden = false;
+  $("demo-note").hidden = false;
 }
 
-/** What the shell shows for the profile: the row above the footer, the
- * Sync button (greyed in Demo, which has no bank) and the Demo line. */
+/** What the frame shows for the profile: the line under "This device", the
+ * Sync button (off in Demo, which has no bank) and the Demo line. */
 function showProfile(profile, connect) {
   const demo = profile.name === "demo";
   window.__bz.demo = demo;
   window.__bz.syncs = profile.syncs;
   window.__bz.lastSyncedAt = profile.last_synced_at ?? null;
-  document.getElementById("sidebar-profile-sub").innerHTML = demo
-    ? `<i class="sidebar-profile-dot"></i>Demo`
-    : `<i class="sidebar-profile-dot is-live"></i>Live`;
-  syncBtn.disabled = !profile.syncs;
-  syncBtn.title = profile.syncs ? "" : "Demo has no bank to sync";
+  $("me-sub").innerHTML = `<i${demo ? ' class="is-demo"' : ""}></i>${demo ? "Demo" : "Live"}`;
+  $("sync-btn").title = profile.syncs ? "" : "Demo has no bank to sync";
   if (demo) renderDemoNote(connect);
-  else demoNoteEl.hidden = true;
-  refreshSyncHint();
+  else $("demo-note").hidden = true;
+  showSync(waitingForSync);
 }
 
 /** Called by onboarding.js once the engine has opened Live (a bank
@@ -492,23 +419,62 @@ async function leftDemo() {
     const [profile, connect] = await Promise.all([api.profile(), api.connectStatus()]);
     showProfile(profile, connect);
   } catch {
-    demoNoteEl.hidden = true; // the next page load reads it again
+    $("demo-note").hidden = true; // the next page load reads it again
   }
 }
 
 /** Called by onboarding.js once setup is complete and it has already set
- * localStorage['bz.onboarded'] = '1'. Reveals the sidebar and sends the
- * user into the real app, at Home. */
-function refreshShell() {
-  if (shellEl) shellEl.classList.remove("is-onboarding");
-  refreshSyncHint();
-  loadUpdates(); // picks up the choice made in onboarding step 5
-  navigate("/home");
+ * localStorage['bz.onboarded'] = '1'. Reveals the frame and sends the user
+ * into the real app, at Home or at `path`. */
+function refreshShell(path = "/home") {
+  root.classList.remove("is-onboarding");
+  showSync(waitingForSync);
+  loadUpdates(); // picks up the choice made in setup
+  navigate(path);
+}
+
+// --------------------------------- Start ---------------------------------
+
+function wireShell() {
+  wireUi();
+  wireSheet();
+  wireScroll();
+  if (localStorage.getItem(SIDEBAR_KEY) === "folded") root.classList.add("is-folded");
+  showFold();
+  showTheme();
+  $("fold-side").addEventListener("click", toggleFold);
+  // The mark leads to today's answer, from any page. home.js puts its details away.
+  document.querySelector(".brand").addEventListener("click", () => window.dispatchEvent(new Event("bz-today")));
+  $("sync-btn").addEventListener("click", handleSync);
+  document.querySelectorAll("[data-dark]").forEach((item) =>
+    item.addEventListener("click", () => paint(window.__bzTheme.dark ? "light" : "dark", item)),
+  );
+  $("update-note")
+    .querySelector("[data-update-dismiss]")
+    .addEventListener("click", () => {
+      localStorage.setItem("bz.updateDismissed", updateStatus.available_version);
+      $("update-note").hidden = true;
+    });
+  // Goose: a bar at the foot of the page, not offered during setup.
+  mountGoose($("main"), () => !root.classList.contains("is-onboarding") && !sheetIsOpen());
+  // Esc closes the top thing that's open. With nothing open, it isn't ours.
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (escapeMenu()) event.preventDefault();
+    else if (sheetIsOpen()) {
+      event.preventDefault();
+      closeSheet();
+    } else if (gooseIsOpen()) {
+      event.preventDefault();
+      closeGoose();
+    }
+  });
+  showSync(false);
 }
 
 async function boot() {
   localStorage.removeItem("bz.lastSyncedAt"); // the engine keeps "last synced" now
-  document.getElementById("app").innerHTML = shellMarkup();
+  $("app").innerHTML = shellMarkup();
   wireShell();
 
   let connected = false;
@@ -527,14 +493,14 @@ async function boot() {
 
   // Demo opens straight on Home: the point is to see it working first.
   if (!demo && (!connected || !onboarded)) {
-    shellEl.classList.add("is-onboarding");
+    root.classList.add("is-onboarding");
     navigate("/onboarding");
   }
 
-  startRouter(contentEl);
+  startRouter($("app-content"), { going: showPlace, shown: placeShown });
   loadUpdates();
 }
 
-window.__bz = { refreshShell, leftDemo, startOnboarding, demo: false, syncs: true, lastSyncedAt: null };
+window.__bz = { refreshShell, leftDemo, startOnboarding, loadUpdates, paint, demo: false, syncs: true, lastSyncedAt: null };
 
 boot();

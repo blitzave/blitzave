@@ -2,23 +2,46 @@
 //! blitzave://localhost, answered by the engine inside this process.
 //! Nothing listens on a port.
 
+#[cfg(debug_assertions)]
+mod dev;
 mod files;
 mod links;
 mod menu;
 mod python;
 mod screens;
 mod self_check;
+mod title_bar;
 
+use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use python::StartError;
 use tauri::http::{Request, Response};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Manager, RunEvent, TitleBarStyle, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+};
+use tauri_plugin_window_state::StateFlags;
 
 /// Set once the engine has started, or failed to. Requests wait for it, so
 /// the window can open while Python is still starting.
 static ENGINE: OnceLock<Result<(), StartError>> = OnceLock::new();
+
+/// The page the window opens on.
+const HOME: &str = "blitzave://localhost/";
+
+/// Where the engine runs from, and where it keeps things.
+pub struct Places {
+    /// The folder holding the app's own Python, in `python/`.
+    resources: PathBuf,
+    /// The engine's source folder, used instead of the copy packed in the app.
+    /// Only the development app has one (dev.rs).
+    source: Option<PathBuf>,
+    /// The user's data.
+    data: PathBuf,
+    /// Keep secrets in a file in `data`, and never ask the system keychain.
+    keychain_in_folder: bool,
+}
 
 /// The app, started from main.rs. `blitzave-app --self-check` runs the
 /// self-check instead of being used (self_check.rs).
@@ -27,7 +50,19 @@ pub fn run() {
     if checking {
         self_check::begin();
     }
+    let context = tauri::generate_context!();
+    #[cfg(debug_assertions)]
+    let context = dev::set_apart(context);
     let mut builder = tauri::Builder::default();
+    // Bringing the window back as visible also takes the keyboard. The window
+    // is always visible when it opens, so there is nothing to bring back.
+    let remembered = StateFlags::all() & !StateFlags::VISIBLE;
+    // The development app, back after a change, opens as it was (dev.rs).
+    #[cfg(debug_assertions)]
+    let dev::Left { page, in_front } = dev::Left::take();
+    #[cfg(not(debug_assertions))]
+    let (page, in_front) = (HOME, true);
+    builder = builder.activate_ignoring_other_apps(in_front);
     // A self-check runs in a throwaway folder and must never touch the real
     // app's files, so it skips both plugins: single-instance would trade a
     // socket in /tmp with a real BlitZave (or make this check exit), and
@@ -38,7 +73,11 @@ pub fn run() {
             .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
                 show_window(app);
             }))
-            .plugin(tauri_plugin_window_state::Builder::default().build());
+            .plugin(
+                tauri_plugin_window_state::Builder::default()
+                    .with_state_flags(remembered)
+                    .build(),
+            );
     }
     let app = builder
         .menu(menu::build)
@@ -51,19 +90,15 @@ pub fn run() {
             tauri::async_runtime::spawn_blocking(move || responder.respond(answer(&app, request)));
         })
         .setup(move |app| {
-            // The app's own folder for the user's data. A self-check uses a
-            // throwaway one, and keeps its secrets there too, so it can never
-            // reach the real data or the real keychain.
-            let data = if checking {
-                self_check::folder()
-            } else {
-                app.path().app_data_dir()?
-            };
-            let resources = app.path().resource_dir()?;
+            let places = places(app.handle(), checking)?;
             let service = app.config().identifier.clone();
             let handle = app.handle().clone();
             if checking {
                 self_check::watch(handle.clone());
+            }
+            #[cfg(debug_assertions)]
+            if !checking {
+                dev::watch(handle.clone());
             }
             // Python starts on its own thread, so the window opens meanwhile.
             std::thread::spawn(move || {
@@ -71,16 +106,21 @@ pub fn run() {
                 if checking {
                     self_check::plant();
                 }
-                let started = python::start(&resources, &data, &service, checking);
+                let started = python::start(&places, &service);
                 if let Err(e) = &started {
                     eprintln!("engine failed to start: {e:?}");
                     self_check::engine_failed(&handle, e);
                 }
                 ENGINE.set(started).ok();
             });
-            let home = WebviewUrl::CustomProtocol("blitzave://localhost/".parse()?);
-            WebviewWindowBuilder::new(app, "main", home)
-                .title("BlitZave")
+            let page = WebviewUrl::CustomProtocol(page.parse()?);
+            let name = app.config().product_name.clone().unwrap_or_default();
+            let window = WebviewWindowBuilder::new(app, "main", page)
+                .title(name)
+                .focused(in_front)
+                // macOS's own header, in the sidebar's color (title_bar.rs).
+                .title_bar_style(TitleBarStyle::Transparent)
+                .initialization_script(include_str!("native.js"))
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(900.0, 600.0)
                 // The page never leaves blitzave:// (links.rs): outside links
@@ -98,9 +138,17 @@ pub fn run() {
                     }
                 })
                 .build()?;
+            title_bar::paint(&window)?;
+            // The Mac went light or dark.
+            let header = window.clone();
+            window.on_window_event(move |event| {
+                if let WindowEvent::ThemeChanged(_) = event {
+                    let _ = title_bar::paint(&header);
+                }
+            });
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the app should build");
     app.run(move |_, event| {
         if let RunEvent::Exit = event {
@@ -112,6 +160,29 @@ pub fn run() {
             }
         }
     });
+}
+
+/// A self-check uses a throwaway data folder and keeps its secrets there too,
+/// so it can never reach the real data or the real keychain. Neither can a
+/// debug build: the lines that find them aren't compiled into one.
+fn places(app: &AppHandle, checking: bool) -> tauri::Result<Places> {
+    if checking {
+        return Ok(Places {
+            resources: app.path().resource_dir()?,
+            source: None,
+            data: self_check::folder(),
+            keychain_in_folder: true,
+        });
+    }
+    #[cfg(debug_assertions)]
+    return Ok(dev::places());
+    #[cfg(not(debug_assertions))]
+    Ok(Places {
+        resources: app.path().resource_dir()?,
+        source: None,
+        data: app.path().app_data_dir()?,
+        keychain_in_folder: false,
+    })
 }
 
 /// A second copy was opened: bring the window of this one forward.
@@ -127,7 +198,9 @@ fn show_window(app: &AppHandle) {
 /// config: Tauri's doesn't apply to answers to custom schemes, and the engine
 /// sends its own CSP header with every page.
 fn answer(app: &AppHandle, request: Request<Vec<u8>>) -> Response<Vec<u8>> {
-    if let Some(reply) = self_check::answer(app, &request) {
+    if let Some(reply) =
+        self_check::answer(app, &request).or_else(|| title_bar::answer(app, &request))
+    {
         return reply;
     }
     match ENGINE.wait() {

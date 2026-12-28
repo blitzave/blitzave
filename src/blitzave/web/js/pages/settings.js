@@ -1,9 +1,8 @@
-// BlitZave — Settings (#/settings), one tap down from the profile row above
-// the sidebar footer. Two things for now: which profile is showing (Live,
-// your own money, or Demo, a made-up household that starts over each time
-// it opens), and the model Goose uses, which both profiles share. Inside the
-// app only, a third card, "Your data": restore a safety copy, or delete
-// everything BlitZave keeps.
+// BlitZave — Settings (#/settings): which profile is showing (Live, your own
+// money, or Demo, a made-up household that starts over each time it opens),
+// light or dark, the model Goose uses, whether to check for updates, and your
+// data. Inside the app only, "Your data" also restores a safety copy and
+// deletes everything BlitZave keeps.
 //
 // Vibecoded (AGENTS.md "Two zones"): the engine decides what's allowed
 // (PUT /api/profile refuses Live until a bank is connected; PUT
@@ -13,50 +12,31 @@
 // Versioned import: profiles and the model list are newer than the api.js an
 // open tab may still hold (LESSONS.md 13).
 import * as api from "../api.js?v=your-data";
+import { esc, foldId, onSegments, pickSegment, say, segments, setFold } from "../ui.js";
 
 const OTHER = "__other";
 const OLLAMA_URL = "http://127.0.0.1:11434";
 const LOOPBACK = ["127.0.0.1", "localhost", "[::1]"];
 
-function esc(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 export async function render(root) {
   root.innerHTML = `
-    <div class="settings-page">
-      <header class="settings-intro">
-        <p class="eyebrow">This laptop</p>
-        <h1 class="settings-intro-title">Settings</h1>
-        <p class="settings-intro-lede">Which profile you're in, and the model Goose uses.</p>
-      </header>
-      <section class="card settings-card" data-profile aria-labelledby="settings-profile-title">
-        <p class="settings-quiet">One moment…</p>
-      </section>
-      <section class="card settings-card" data-goose aria-labelledby="settings-goose-title">
-        <p class="settings-quiet">One moment…</p>
-      </section>
-    </div>
-  `;
-  renderProfile(root.querySelector("[data-profile]"));
+    <section class="card set" data-you><div class="set-row"><p>One moment…</p></div></section>
+    <section class="card set" data-goose data-lift><div class="set-row"><p>One moment…</p></div></section>
+    <section class="card set" data-your-data></section>`;
+  renderYou(root.querySelector("[data-you]"));
   renderGoose(root.querySelector("[data-goose]"));
-  renderYourData(root.querySelector(".settings-page"));
+  renderYourData(root.querySelector("[data-your-data]"));
 }
 
-// ------------------------------- Profile -------------------------------
+// ------------------------- Profile and appearance -------------------------
 
-async function renderProfile(card) {
+async function renderYou(card) {
   let profile;
   let connect;
   try {
     [profile, connect] = await Promise.all([api.profile(), api.connectStatus()]);
   } catch (err) {
-    card.innerHTML = `<p class="field-error">${esc(err.detail)}</p>`;
+    card.innerHTML = `<div class="set-row"><p class="field-error">${esc(err.detail)}</p></div>`;
     return;
   }
   const demo = profile.name === "demo";
@@ -68,39 +48,78 @@ async function renderProfile(card) {
   } else if (demo) {
     hint = "You're in Demo. It starts over each time you open it, and there's nothing in it to sync. Live is untouched.";
   } else {
-    hint = "Your own accounts, synced from SimpleFIN. Demo is still here, fresh each time, whenever you want to try something without your own numbers.";
+    hint = "Your own accounts, synced from SimpleFIN. Demo is still here, fresh each time.";
   }
+  const connects = connect.can_connect && !profile.live_available;
   card.innerHTML = `
-    <h2 class="settings-card-title" id="settings-profile-title">Profile</h2>
-    <div class="settings-switch" role="radiogroup" aria-labelledby="settings-profile-title">
-      <button type="button" role="radio" data-name="demo" aria-checked="${demo}">Demo</button>
-      <button type="button" role="radio" data-name="live" aria-checked="${!demo}"
-        ${profile.live_available ? "" : 'disabled title="Connect your bank first"'}>Live</button>
+    <div class="set-row">
+      <div><strong>Profile</strong><p data-hint>${hint}</p><p class="field-error" data-error hidden></p></div>
+      ${segments("profile", "Profile", [["demo", "Demo"], ["live", "Live", profile.live_available ? "" : "Connect your bank first"]], demo ? "demo" : "live")}
     </div>
-    <p class="settings-hint">${hint}</p>
-    ${connect.can_connect && !profile.live_available
-      ? `<div><button type="button" class="btn btn-ghost" data-connect>Connect your bank</button></div>`
+    ${connects
+      ? `<div class="set-row"><div><strong>Your bank</strong><p>Read-only, through SimpleFIN. BlitZave can never move money.</p></div>
+          <button type="button" class="btn btn-main lit" data-connect>Connect your bank</button></div>`
       : ""}
-    <p class="field-error" data-error hidden></p>
-  `;
+    <div class="set-row">
+      <div><strong>Appearance</strong></div>
+      ${segments("look", "Appearance", [["light", "Light"], ["dark", "Dark"], ["auto", "Like this device"]], window.__bzTheme.chosen)}
+    </div>
+    <div class="set-row" data-updates hidden></div>`;
   card.querySelector("[data-connect]")?.addEventListener("click", () => window.__bz.startOnboarding());
-  card.querySelectorAll("[data-name]").forEach((button) => {
-    button.addEventListener("click", () => choose(card, button.dataset.name, profile.name));
+  onSegments(card, "profile", (name) => choose(card, name));
+  onSegments(card, "look", (theme, button) => window.__bz.paint(theme, button));
+  renderUpdates(card.querySelector("[data-updates]"));
+}
+
+// The sidebar's menu can turn dark on too; the segments here follow it.
+window.addEventListener("bz-theme", () => {
+  const seg = document.querySelector('[data-seg="look"]');
+  if (!seg) return;
+  pickSegment(seg, window.__bzTheme.chosen);
+});
+
+// The engine checks GitHub only once this is on, at most once a day. Inside the
+// app, which looks after its own updates, there's nothing to switch.
+async function renderUpdates(row) {
+  let status;
+  try {
+    status = await api.updateStatus();
+  } catch {
+    return; // nothing here is urgent
+  }
+  if (status.handled_by_app) return;
+  row.innerHTML = `
+    <div><strong id="updates-title">Check for updates</strong>
+      <p>BlitZave can ask GitHub once a day whether a newer version exists. It sends nothing about you or your money. You have ${esc(status.installed_version)}.</p></div>
+    <button type="button" class="switch" role="switch" aria-checked="${status.enabled === true}" aria-labelledby="updates-title"></button>`;
+  row.hidden = false;
+  const button = row.querySelector(".switch");
+  button.addEventListener("click", async () => {
+    const on = button.getAttribute("aria-checked") !== "true";
+    button.setAttribute("aria-checked", String(on));
+    try {
+      await api.setUpdateCheck(on);
+    } catch (err) {
+      button.setAttribute("aria-checked", String(!on));
+      say(err.detail || "Couldn't save that just now. Try again in a moment.", { kind: "problem" });
+      return;
+    }
+    window.__bz.loadUpdates();
+    say(on ? "On. The first check is the next time BlitZave starts." : "Off. BlitZave won't ask GitHub.");
   });
 }
 
-async function choose(card, name, showing) {
-  if (name === showing) return;
-  const error = card.querySelector("[data-error]");
-  card.querySelectorAll("[data-name]").forEach((button) => (button.disabled = true));
-  card.querySelector(".settings-hint").textContent =
+async function choose(card, name) {
+  card.querySelectorAll('[data-seg="profile"] button').forEach((button) => (button.disabled = true));
+  card.querySelector("[data-hint]").textContent =
     name === "demo" ? "Setting up a fresh Demo…" : "Opening Live…";
   try {
     await api.chooseProfile(name);
   } catch (err) {
+    await renderYou(card);
+    const error = card.querySelector("[data-error]");
     error.textContent = err.detail;
     error.hidden = false;
-    renderProfile(card);
     return;
   }
   // Every page's data just changed: start again from here, the new profile showing.
@@ -114,7 +133,7 @@ async function renderGoose(card) {
   try {
     saved = await api.gooseSettings();
   } catch (err) {
-    card.innerHTML = `<p class="field-error">${esc(err.detail)}</p>`;
+    card.innerHTML = `<div class="set-row"><p class="field-error">${esc(err.detail)}</p></div>`;
     return;
   }
   const state = {
@@ -129,11 +148,18 @@ async function renderGoose(card) {
     remoteOk: Boolean(saved.remote),
   };
   card.innerHTML = `
-    <h2 class="settings-card-title" id="settings-goose-title">Goose's model</h2>
-    <p class="settings-hint">Goose turns your question into steps BlitZave runs on this laptop.
-      The model plans those steps; it never sees your transactions.</p>
-    <div class="settings-goose" data-form></div>
-  `;
+    <div class="set-row"><div><strong>Goose's model</strong>
+      <p>It turns your question into steps. BlitZave runs them here, and the model never sees your transactions.</p></div>
+      ${segments("provider", "Goose's model", [["ollama", "On this device"], ["anthropic", "Claude"]], state.provider)}</div>
+    <div class="set-form" data-form></div>`;
+  onSegments(card, "provider", async (provider) => {
+    state.provider = provider;
+    state.model = state.saved.provider === provider ? state.saved.model : "";
+    state.remoteOk = state.saved.provider === provider && Boolean(state.saved.remote);
+    await loadNames(state);
+    drawGoose(card, state);
+    save(card, state);
+  });
   await loadNames(state);
   drawGoose(card, state);
 }
@@ -168,63 +194,45 @@ function drawGoose(card, state) {
   const ready = complete && isSaved(state);
 
   form.innerHTML = `
-    <div class="settings-row">
-      <label class="field"><span class="field-label">Provider</span>
-        <select class="select" data-provider>
-          <option value="ollama" ${!claude ? "selected" : ""}>Ollama, on this laptop</option>
-          <option value="anthropic" ${claude ? "selected" : ""}>Claude, from Anthropic</option>
-        </select>
-      </label>
+    <div class="set-two">
       ${state.names.length
         ? `<label class="field"><span class="field-label">Model</span>
             <select class="select" data-model-pick>
               ${state.names.map((name) => `<option value="${esc(name)}" ${!showOther && state.model === name ? "selected" : ""}>${esc(name)}</option>`).join("")}
               <option value="${OTHER}" ${showOther ? "selected" : ""}>Other…</option>
-            </select>
-          </label>`
+            </select></label>`
         : ""}
+      ${showOther
+        ? `<label class="field"><span class="field-label">Model name</span>
+            <input class="input" data-model-name autocomplete="off" value="${esc(state.other ? state.model : "")}"
+              placeholder="${claude ? "claude-…" : "Like qwen3:8b"}">
+            ${!claude && !state.names.length ? `<span class="field-hint">Ollama didn't answer at this address, so type the name it lists.</span>` : ""}</label>`
+        : ""}
+      ${claude
+        ? `<div class="field"><span class="field-label" id="settings-key-label">API key</span>
+            <div class="set-key">
+              <input class="input" type="password" data-key autocomplete="off" aria-labelledby="settings-key-label"
+                ${locked ? "disabled" : ""} placeholder="${locked ? "Saved in your keychain" : "sk-ant-…"}">
+              ${locked
+                ? `<button type="button" class="btn btn-well lit" data-key-reset>Reset</button>`
+                : `<button type="button" class="btn btn-main lit" data-key-save disabled>Save</button>
+                   ${state.saved.key_saved ? `<button type="button" class="btn btn-quiet" data-key-cancel>Cancel</button>` : ""}`}
+            </div>
+            <span class="field-hint">${locked
+              ? "Reset opens the box again. The saved key stays until you save a new one."
+              : state.remoteOk ? "It goes to your system's keychain, never the database." : "Tick the box below first."}</span></div>`
+        : `<label class="field"><span class="field-label">Ollama's address</span>
+            <input class="input" data-base-url autocomplete="off" value="${esc(state.baseUrl)}"></label>`}
     </div>
-    ${showOther
-      ? `<label class="field"><span class="field-label">Model name</span>
-          <input class="input" data-model-name autocomplete="off" value="${esc(state.other ? state.model : "")}"
-            placeholder="${claude ? "claude-…" : "the name Ollama lists for it, like qwen3:8b"}" />
-          ${!claude && !state.names.length
-            ? `<span class="field-hint">Ollama didn't answer at this address, so type the name it lists.</span>`
-            : ""}
-        </label>`
-      : ""}
-    ${!claude
-      ? `<label class="field"><span class="field-label">Ollama's address</span>
-          <input class="input" data-base-url autocomplete="off" value="${esc(state.baseUrl)}" />
-        </label>`
-      : ""}
-    ${claude
-      ? `<div class="field"><span class="field-label" id="settings-key-label">API key</span>
-          <div class="settings-key-row">
-            <input class="input" type="password" data-key autocomplete="off" aria-labelledby="settings-key-label"
-              ${locked ? "disabled" : ""} placeholder="${locked ? "Saved in your keychain" : "sk-ant-…"}" />
-            ${locked
-              ? `<button type="button" class="btn btn-ghost" data-key-reset>Reset</button>`
-              : `<button type="button" class="btn btn-primary" data-key-save disabled>Save</button>
-                 ${state.saved.key_saved ? `<button type="button" class="btn btn-quiet" data-key-cancel>Cancel</button>` : ""}`}
-          </div>
-          <span class="field-hint">${locked
-            ? "Reset opens the box again. The saved key stays until you save a new one."
-            : state.remoteOk ? "It goes to your system's keychain, never the database." : "Tick the box below first."}</span>
-        </div>`
-      : ""}
     ${remote
-      ? `<div class="settings-disclosure">
-          <p>${esc(state.saved.disclosure)}</p>
-          <label><input type="checkbox" data-remote-ok ${state.remoteOk ? "checked" : ""} /> That's fine, send those</label>
-        </div>`
-      : `<p class="settings-local">Runs on this laptop. Nothing leaves it.</p>`}
-    <div class="settings-status-row">
-      <p class="settings-status"><i class="settings-status-dot ${ready ? "is-ready" : ""}"></i>${esc(statusLine(state, ready, claude, remote))}</p>
-      ${complete && !ready ? `<button type="button" class="btn btn-primary" data-use>Use ${esc(state.model)}</button>` : ""}
+      ? `<div class="set-tell"><p>${esc(state.saved.disclosure)}</p>
+          <label><input type="checkbox" data-remote-ok ${state.remoteOk ? "checked" : ""}> That's fine, send those</label></div>`
+      : ""}
+    <div class="set-status">
+      <p class="settings-status"><i class="${ready ? "is-ready" : ""}"></i>${esc(statusLine(state, ready, claude, remote))}</p>
+      ${complete && !ready ? `<button type="button" class="btn btn-main lit" data-use>Use ${esc(state.model)}</button>` : ""}
     </div>
-    <p class="field-error" data-error hidden></p>
-  `;
+    <p class="field-error" data-error hidden></p>`;
   wireGoose(card, state);
 }
 
@@ -245,21 +253,12 @@ function statusLine(state, ready, claude, remote) {
   if (!ready) return state.saved.provider ? "Not saved yet." : "Goose doesn't have a model yet.";
   return claude
     ? `Goose uses ${state.model}, with the key in your keychain.`
-    : `Goose uses ${state.model}${remote ? ", on that machine" : ", on this laptop"}.`;
+    : `Goose uses ${state.model}${remote ? ", on that machine" : " on this device. Nothing leaves it"}.`;
 }
 
 function wireGoose(card, state) {
   const form = card.querySelector("[data-form]");
   const redraw = () => drawGoose(card, state);
-
-  form.querySelector("[data-provider]").addEventListener("change", async (event) => {
-    state.provider = event.target.value;
-    state.model = state.saved.provider === state.provider ? state.saved.model : "";
-    state.remoteOk = state.saved.provider === state.provider && Boolean(state.saved.remote);
-    await loadNames(state);
-    redraw();
-    save(card, state);
-  });
 
   form.querySelector("[data-model-pick]")?.addEventListener("change", (event) => {
     if (event.target.value === OTHER) {
@@ -363,9 +362,11 @@ function when(seconds, withTime) {
     : day;
 }
 
-// Only the app has these: the engine tells the page (profile.in_app), and
-// anywhere else the card isn't there at all.
-async function renderYourData(page) {
+async function renderYourData(card) {
+  card.innerHTML = `
+    <div class="set-row"><div><strong>Your data</strong><p>One file on this device. Take a copy whenever you like.</p></div>
+      <a class="btn btn-well lit" href="${api.exportUrl()}" download>Export</a></div>`;
+  // Safety copies and Delete are in the app only: the engine says so (profile.in_app).
   let copies;
   try {
     const profile = await api.profile();
@@ -374,20 +375,17 @@ async function renderYourData(page) {
   } catch {
     return; // the other cards already say when BlitZave can't be reached
   }
-  const card = document.createElement("section");
-  card.className = "card settings-card";
-  card.dataset.yourData = "";
-  card.setAttribute("aria-labelledby", "settings-data-title");
-  card.innerHTML = `
-    <h2 class="settings-card-title" id="settings-data-title">Your data</h2>
-    <p class="settings-hint">Everything BlitZave keeps is on this device.</p>
-    <h3 class="settings-subtitle">Safety copies</h3>
-    <div data-copies></div>
-    <h3 class="settings-subtitle">Delete all my data</h3>
-    <div data-delete></div>
-    <p class="field-error" data-error hidden></p>
-  `;
-  page.append(card);
+  const id = foldId();
+  card.insertAdjacentHTML(
+    "beforeend",
+    `<div class="set-row"><div><strong>Safety copies</strong>
+        <p>${copies.length ? "BlitZave makes one before each update. Go back to any of them." : "None yet. BlitZave makes one before each update."}</p></div></div>
+      <div class="copy-list" data-copies></div>
+      <div class="set-row"><div><strong>Delete everything</strong><p>Removes all BlitZave keeps on this device.</p></div>
+        <button type="button" class="btn btn-danger lit" aria-expanded="false" aria-controls="${id}" data-fold data-delete-start>Delete all my data</button></div>
+      <div class="fold" id="${id}"><div class="in" data-delete></div></div>
+      <p class="field-error" data-error hidden></p>`,
+  );
   drawCopies(card, copies);
   drawDelete(card);
 }
@@ -400,26 +398,18 @@ function showError(card, err) {
 
 function drawCopies(card, copies) {
   const box = card.querySelector("[data-copies]");
-  if (!copies.length) {
-    box.innerHTML = `<p class="settings-hint">No safety copies yet. BlitZave makes one before each update.</p>`;
-    return;
-  }
+  box.hidden = !copies.length;
   box.innerHTML = `
-    <ul class="settings-copies">
-      ${copies
-        .map(
-          (copy, i) => `
+    <ul>${copies
+      .map(
+        (copy, i) => `
         <li class="settings-copy" data-index="${i}">
-          <div class="settings-copy-what">
-            <span class="settings-copy-label">${esc(copyLabel(copy))}</span>
-            <span class="settings-copy-when">${esc(when(copy.made_at, true))}</span>
-          </div>
-          <button type="button" class="btn btn-ghost" data-restore>Restore</button>
+          <div><span class="settings-copy-label">${esc(copyLabel(copy))}</span>
+            <span class="settings-copy-when">${esc(when(copy.made_at, true))}</span></div>
+          <button type="button" class="btn btn-well lit" data-restore>Restore</button>
         </li>`,
-        )
-        .join("")}
-    </ul>
-  `;
+      )
+      .join("")}</ul>`;
   box.querySelectorAll("[data-restore]").forEach((button) => {
     button.addEventListener("click", () => askRestore(card, copies, button.closest("li")));
   });
@@ -431,8 +421,8 @@ function askRestore(card, copies, item) {
   item.innerHTML = `
     <p class="settings-copy-ask">Go back to your data as it was on ${esc(when(copy.made_at, false))}?
       What's here now is kept as a safety copy first.</p>
-    <div class="settings-actions">
-      <button type="button" class="btn btn-primary" data-yes>Restore</button>
+    <div class="set-acts">
+      <button type="button" class="btn btn-main lit" data-yes>Restore</button>
       <button type="button" class="btn btn-quiet" data-no>Cancel</button>
     </div>
   `;
@@ -453,44 +443,67 @@ function askRestore(card, copies, item) {
   });
 }
 
-// Two steps. The button only opens the panel; Delete everything is the second.
+// Two steps. The first button only opens this; holding the second deletes.
+const HOLD_MS = 1400;
+
 function drawDelete(card) {
   const box = card.querySelector("[data-delete]");
+  const start = card.querySelector("[data-delete-start]");
   box.innerHTML = `
-    <p class="settings-hint">Removes everything BlitZave keeps on this device.</p>
-    <div><button type="button" class="btn btn-ghost" data-delete-start>Delete all my data</button></div>
-  `;
-  box.querySelector("[data-delete-start]").addEventListener("click", () => {
-    card.querySelector("[data-error]").hidden = true;
-    box.innerHTML = `
-      <div class="settings-disclosure" data-delete-panel>
+    <div class="set-form" data-delete-panel>
+      <div class="set-tell">
         <p>This removes everything BlitZave keeps on this device: your transactions, categories,
           goals and milestones, the safety copies, the bank connection and Goose's key. It can't be undone.</p>
         <p>To connect your bank again, you'd paste a new SimpleFIN token. If you'd like to keep
           your data, export it first.</p>
-        <div class="settings-actions">
-          <a class="btn btn-ghost" href="${api.exportUrl()}" download>Export your data</a>
-          <button type="button" class="btn btn-quiet" data-cancel>Cancel</button>
-          <button type="button" class="btn btn-primary" data-delete-all>Delete everything</button>
-        </div>
       </div>
-    `;
-    box.querySelector("[data-cancel]").addEventListener("click", () => drawDelete(card));
-    box.querySelector("[data-delete-all]").addEventListener("click", async () => {
-      box.querySelectorAll("button").forEach((button) => (button.disabled = true));
-      box.querySelector("[data-delete-all]").textContent = "Deleting…";
-      try {
-        await api.deleteAllData();
-      } catch (err) {
-        showError(card, err);
-        drawDelete(card);
-        return;
-      }
-      // What the page remembered goes too; then the first screen, as a new install.
-      localStorage.clear();
-      sessionStorage.clear();
-      window.location.hash = "";
-      window.location.reload();
-    });
+      <div class="set-acts">
+        <a class="btn btn-well lit" href="${api.exportUrl()}" download>Export your data</a>
+        <button type="button" class="btn btn-quiet" data-cancel>Cancel</button>
+        <button type="button" class="btn hold" data-delete-all><span>Hold to delete everything</span></button>
+      </div>
+    </div>`;
+  box.querySelector("[data-cancel]").addEventListener("click", () => {
+    setFold(start, false);
+    start.focus();
   });
+  onHold(box.querySelector("[data-delete-all]"), async (button) => {
+    box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    button.querySelector("span").textContent = "Deleting…";
+    try {
+      await api.deleteAllData();
+    } catch (err) {
+      showError(card, err);
+      drawDelete(card);
+      return;
+    }
+    // What the page remembered goes too; then the first screen, as a new install.
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.hash = "";
+    window.location.reload();
+  });
+}
+
+/** Runs `done` once a button has been held down, by finger, mouse or the
+ * Enter and Space keys. Letting go early does nothing. */
+function onHold(button, done) {
+  let timer = null;
+  const stop = () => {
+    clearTimeout(timer);
+    timer = null;
+    button.classList.remove("is-held");
+  };
+  const start = (event) => {
+    if (event.type === "keydown") {
+      if (!["Enter", " "].includes(event.key)) return;
+      event.preventDefault();
+    }
+    if (timer || button.disabled) return;
+    button.classList.add("is-held");
+    timer = setTimeout(() => (stop(), done(button)), HOLD_MS);
+  };
+  button.addEventListener("pointerdown", start);
+  button.addEventListener("keydown", start);
+  ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"].forEach((type) => button.addEventListener(type, stop));
 }

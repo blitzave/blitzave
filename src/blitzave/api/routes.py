@@ -24,7 +24,7 @@ from blitzave.refine.goals import (
     in_milestone,
     savings_by_account,
 )
-from blitzave.refine.home import newly_reached, pick
+from blitzave.refine.home import balances, newly_reached, pick
 from blitzave.refine.reconcile import reconcile
 from blitzave.refine.recurring import find_series, monthly_cents
 from blitzave.refine.rounds import category_rounds
@@ -1091,12 +1091,14 @@ def _savings_with_arc(conn, today: date) -> tuple[dict, dict, dict[int, dict]]:
 @router.get("/home")
 def home() -> dict:
     """Home's one card: the first rule that matches (refine/home.py), in fixed
-    words (words/home.py), with the month ring and three figures beneath it.
+    words (words/home.py), with the month ring, and beneath it the overview:
+    cash, what's owed on cards, what's saved for goals, and this month so far.
     Read-only: opening Home never changes anything."""
     today = date.today()
     conn = db.connect()
     try:
         view, arc, trajectories = _savings_with_arc(conn, today)
+        money = balances(accounts.list_accounts(conn))
         sync_note = _sync_note(conn, today)
         last_synced_at = ingest.last_ok_at(conn, jobs.SYNC_JOB)
     finally:
@@ -1135,6 +1137,11 @@ def home() -> dict:
             for day in daily_spending(arc["spending"], today, arc["first_day"])
         ],
         "set_aside_display": format_cents(pay_first["in_cents"]),
+        # The overview beneath the one answer (CLAUDE.md, 2026-12-18). None
+        # where there is no account of that kind.
+        "cash_display": _display(money["cash_cents"]),
+        "owed_display": _display(money["owed_cents"]),
+        "saved_for_goals_display": view["total_display"] if view["accounts"] else None,
         # A milestone is one goal, however many accounts it owns.
         "goals_underway": sum(
             1 for h in view["accounts"] for g in h["goals"] if not in_milestone(g)

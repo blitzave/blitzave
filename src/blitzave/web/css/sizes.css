@@ -1,0 +1,164 @@
+/* BlitZave — narrow windows, short windows and phones, for every page.
+   Loaded after the pages' own styles, which it adjusts. */
+
+.tabs, .top-me { display: none; }
+
+@media (max-width: 1120px) {
+  .accounts { grid-template-columns: minmax(0, 1fr); }
+  .wallet, .face-chips { max-width: 420px; }
+  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strip a:nth-child(3)::before { display: none; }
+  .strip a:nth-child(n + 3) { box-shadow: inset 0 1px 0 var(--line); }
+}
+
+@media (max-height: 560px) {
+  .nav { --row: 41px; }
+  .nav-item { height: 37px; }
+  .say { margin-top: 18px; }
+  .say .btn { margin-top: 12px; }
+}
+
+@media (max-width: 760px) {
+  .side { display: none; }
+  .bz { --top: 12px; }
+  .scroll, .scroll:has(.home:not(.is-open)) { padding: var(--top) 16px 132px; }
+  .head h1 { font-size: 32px; }
+  .head { min-height: 44px; margin-bottom: 16px; }
+  .top-me { display: block; position: relative; }
+  .bz:not([data-at="home"]) .sync-hint { display: none; }
+  .top-me .menu { right: 0; top: 50px; width: 264px; --ox: calc(100% - 22px); }
+
+  .stage { min-height: calc(100vh - 246px); }
+  .say p { font-size: 18.5px; }
+  .home.is-open .stage { --ring: 132px; column-gap: 18px; row-gap: 0; padding-bottom: 22px; }
+  .home.is-open .ring { grid-row: 1; align-self: center; }
+  .home.is-open .say { grid-template-columns: 1fr; margin: 0; align-self: center; }
+  .home.is-open .say p { font-size: 15.5px; line-height: 1.4; }
+  .home.is-open .say .btn { grid-column: 1; grid-row: auto; margin-top: 10px; min-height: 40px; }
+  .home.is-open .evidence { grid-column: 1 / 3; }
+  .home.is-open .disc h1 { font-size: 2.7em; font-weight: 600; }
+  .home.is-open .disc-now { padding: 0.6em; gap: 0.2em; }
+  .bz .strip a { padding: 14px 16px 16px; }
+  .strip .fig { font-size: 22px; }
+  .panel { padding: 6px 16px 12px; }
+
+  .lead .fig, .detail-bal { font-size: 44px; }
+  .lead .acts { width: 100%; }
+  .lead .acts .btn { flex: 1; }
+  .ask-card { grid-template-columns: auto minmax(0, 1fr); }
+  .ask-card .acts { grid-column: 1 / -1; }
+  .ask-card .acts .btn { flex: 1; padding: 0 10px; }
+  .goal, .pool { padding: 18px 16px; }
+  .pool { padding-bottom: 8px; }
+  .pool-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; }
+  .pool-head > .tile { display: none; }
+  .pool-head > div { display: contents; }
+  .pool-head h2 { grid-area: 1 / 1; }
+  .pool-head .fig { grid-area: 1 / 2; font-size: 25px; }
+  .pool-head p { grid-area: 2 / 1 / 3 / 3; }
+  .goal .orb { --o: 78px; }
+  .goal-top { gap: 16px; }
+  .goal .fig { font-size: 26px; }
+  .goal .fig em { display: block; font-size: 14px; line-height: 1.3; }
+  .queue-more { padding-left: 52px; }
+  .queue-open .amt small, .queue-open > .chev { display: none; }
+  .queue-open { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; }
+  .grip { width: 34px; margin-left: -10px; }
+
+  .acct { margin: 0 4px; }
+  .acct > [data-menu] { display: none; }
+  .acct-open { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; padding: 0 12px; }
+  .acct-open > .tile { grid-row: 1 / 3; }
+  .acct-open > span:not(.tile, .bal) { display: contents; }
+  .acct-open .name { grid-area: 1 / 2; align-self: end; }
+  .acct-open .bal { grid-area: 1 / 3; align-self: end; }
+  .acct-open .notes { grid-area: 2 / 2 / 3 / 4; align-self: start; text-align: left; }
+  .group-head { padding: 0 16px; }
+  .group-head h2 { font-size: 16px; white-space: nowrap; }
+  .group-head .fig { font-size: 18px; }
+
+  .tools > * { flex: 1 1 100%; }
+  .tools > .find { flex: 1 1 60%; }
+  .tools > .tools-more { flex: none; }
+  .tools .months { justify-content: space-between; }
+  .tools .months-name { width: auto; flex: 1; }
+  .tools .seg button { padding: 0 6px; }
+  /* Name and account on the left, amount over category on the right. */
+  .tx-line:has(> .tx-open) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 72px; padding: 9px 0; }
+  .tx-open { grid-area: 1 / 1 / 3 / 2; gap: 12px; min-height: 54px; padding-left: 6px; }
+  .tx .name { white-space: normal; text-wrap: balance; line-height: 1.25; }
+  .tx .amt { width: auto; padding-right: 10px; }
+  .tx-line:has(.pick-chip) > .amt { grid-area: 1 / 2; align-self: end; }
+  .tx-line:not(:has(.pick-chip)) > .amt { grid-area: 1 / 2 / 3 / 3; }
+  .tx-line > .pick, .tx-line > .is-fixed { grid-area: 2 / 2; justify-self: end; margin-right: 6px; }
+  .tx .pick-chip { position: relative; min-height: 28px; padding: 0 6px 0 11px; font-size: 13px; }
+  .tx .pick-chip.is-fixed { padding-right: 11px; }
+  .tx .pick-chip::after { content: ""; position: absolute; inset: -6px -6px -10px; }
+  .tx-more { padding-left: 16px; }
+  .day-head { padding: 0 8px 8px; }
+
+  .budget-line { grid-template-columns: minmax(0, 1fr) auto 18px; gap: 8px 12px; min-height: 76px; padding: 12px 16px; }
+  .budget-line .meter { grid-column: 1 / -1; grid-row: 2; }
+  .budget-more { grid-template-columns: minmax(0, 1fr); padding: 6px 16px 20px; }
+  .total { grid-template-columns: minmax(0, 1fr) auto 18px; gap: 6px 12px; padding: 10px 16px; }
+  .total.is-tag { grid-template-columns: minmax(0, 1fr) auto 18px; }
+  .bz .total .chev { opacity: 1; }
+  .total-months { padding: 0 46px 10px 16px; }
+  .total .meter { grid-column: 1 / -1; grid-row: 2; }
+  .total-head { padding: 16px 16px 2px; }
+  .sorted-note { flex-wrap: wrap; }
+
+  .lede { font-size: 21px; }
+  .rec-line { gap: 0 12px; padding: 10px 14px 10px 12px; text-align: left; }
+  .rec-line > .tile { grid-row: 1 / 3; }
+  .rec-line > .name { display: contents; }
+  .rec-line .t { grid-area: 1 / 2; align-self: end; font-size: 15.5px; font-weight: 640; }
+  .rec-line .amt { grid-area: 1 / 3; align-self: end; }
+  .rec-line small { grid-area: 2 / 2 / 3 / 4; align-self: start; }
+  .rec-line > .chev { grid-area: 1 / 4 / 3 / 5; }
+  .rec-more, .rec-change { padding-left: 16px; }
+  .ahead-date { display: none; }
+  .ahead { height: 100px; }
+  .set-row { flex-wrap: wrap; }
+  .set-row .seg { width: 100%; }
+  .set-row .seg button { padding: 0 4px; font-size: 13.5px; }
+  .set-row .switch { margin-left: auto; }
+
+  /* The tab bar is a window over a track of five tabs. Scrolling down closes the
+     window to the tab you're on; scrolling up, or tapping it, opens it again. */
+  .tabs { --cell: calc((var(--mw, 390px) - 34px) / 5); --low: calc(14px + env(safe-area-inset-bottom, 0px)); position: absolute; z-index: 6; left: 12px; bottom: var(--low); display: block; width: calc(var(--mw, 390px) - 24px); height: 66px; border-radius: 33px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); box-shadow: var(--e2); overflow: hidden; overflow: clip; transition: width var(--t-snappy) var(--snappy), height var(--t-snappy) var(--snappy); }
+  .tabs-in { position: absolute; top: 5px; bottom: 5px; left: 5px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: calc(var(--cell) * 5); transition: translate var(--t-snappy) var(--snappy); }
+  .tabs-pill { position: absolute; inset: 0 auto 0 0; width: var(--cell); border-radius: 28px; background: color-mix(in srgb, var(--accent-soft) 88%, transparent); translate: calc(var(--i) * 100%) 0; transition: translate var(--t-snappy) var(--snappy), opacity 180ms; }
+  .tab { position: relative; display: grid; place-content: center; justify-items: center; gap: 3px; font-size: 11px; font-weight: 640; letter-spacing: -0.01em; color: var(--ink-2); transition: color 200ms, opacity 180ms, visibility 0s, scale var(--t-bouncy) var(--bouncy); }
+  .tab:active { scale: 0.9; transition-duration: 200ms, 180ms, 0s, 90ms; }
+  .tab .ic { width: 22px; height: 22px; transition: translate var(--t-snappy) var(--snappy); }
+  .tab > span { transition: opacity 160ms; }
+  .tab[aria-current="page"] { color: var(--accent-text); }
+  .tab[aria-current="page"] .ic { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .tabs.is-low { width: 56px; height: 56px; }
+  .is-low .tabs-in { translate: calc(23px - (var(--i) + 0.5) * var(--cell)) 0; }
+  .is-low .tabs-pill, .is-low .tab > span { opacity: 0; }
+  .is-low .tab .ic { translate: 0 9px; }
+  .is-low .tab:not([aria-current="page"]) { opacity: 0; visibility: hidden; transition: opacity 120ms, visibility 0s 120ms; }
+
+  .main { --gopen: calc(var(--mw, 390px) - 16px); }
+  .goose { left: auto; right: 14px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: 56px; translate: none; transition-property: width, height, scale, border-radius, background-color, box-shadow, right, bottom; transition-duration: var(--t-snappy), var(--t-snappy), var(--t-bouncy), var(--t-snappy), 200ms, 260ms, var(--t-snappy), var(--t-snappy); transition-timing-function: var(--snappy), var(--snappy), var(--bouncy), var(--snappy), ease, ease, var(--snappy), var(--snappy); }
+  .goose:not(.is-open) .goose-idle span, .goose:not(.is-open) .goose-idle kbd { display: none; }
+  .goose:not(.is-open) { height: 56px; border-radius: 28px; background: var(--accent); }
+  .goose:not(.is-open) .goose-idle { height: 56px; }
+  .goose.is-low:not(.is-open) { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .goose:not(.is-open) .goose-idle .ic { color: var(--accent-ink); width: 24px; height: 24px; }
+  .goose.is-open { right: 8px; bottom: 8px; }
+  .goose-body { max-height: 54vh; }
+  .goose-body, .goose-head { padding-left: 18px; }
+  .goose-body { padding-right: 18px; }
+  .sheet { padding: 0 20px 24px; }
+  .sheet-grab { margin: 0 -20px; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+}
+/* ----------------------------------------------------------- Reduce motion */
+/* Things end up in the same place. They just don't travel. */
+
+@media (prefers-reduced-motion: reduce) {
+  .bz *, .bz *::before, .bz *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}

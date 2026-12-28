@@ -6,6 +6,8 @@
 // whatever root element main.js hands it. No history API — hash routing is enough for a
 // single-page localhost app and needs no server-side route handling.
 
+import { flip } from "./ui.js";
+
 const routes = [
   { pattern: "/onboarding", load: () => import("./pages/onboarding.js") },
   { pattern: "/home", load: () => import("./pages/home.js") },
@@ -24,6 +26,15 @@ const DEFAULT_PATH = "/home";
 
 let rootEl = null;
 let renderToken = 0;
+let onRoute = () => {};
+let onShown = () => {};
+let shownPath = null;
+
+/** A list and one thing from it, like Accounts and one account: what's on both
+ * (the same data-flip) travels from one page to the other. */
+function together(from, to) {
+  return Boolean(from) && from !== to && (to.startsWith(`${from}/`) || from.startsWith(`${to}/`));
+}
 
 function currentPath() {
   const raw = (window.location.hash.slice(1) || "/").split("?")[0] || "/";
@@ -61,17 +72,6 @@ function matchRoute(path) {
   return null;
 }
 
-// A nav link is active if its href is the current section, or an ancestor
-// of it (e.g. the "Accounts" link stays lit on #/accounts/ACT-123).
-function highlightActiveLink(path) {
-  document.querySelectorAll("[data-nav-link]").forEach((link) => {
-    const href = link.getAttribute("href") || "";
-    const linkPath = href.startsWith("#") ? href.slice(1) : href;
-    const isActive = path === linkPath || path.startsWith(`${linkPath}/`);
-    link.classList.toggle("is-active", isActive);
-  });
-}
-
 async function renderCurrentRoute() {
   if (!rootEl) return;
 
@@ -84,7 +84,10 @@ async function renderCurrentRoute() {
     return;
   }
 
-  highlightActiveLink(path);
+  const again = path === shownPath; // a redraw, or the same page with another ?query
+  const travels = together(shownPath, path);
+  shownPath = path;
+  onRoute({ path, again });
 
   try {
     const mod = await matched.route.load();
@@ -92,9 +95,17 @@ async function renderCurrentRoute() {
     // Each visit gets an element of its own. A page left while it was still
     // loading finishes into one that's gone, never over the page after it.
     const pageEl = document.createElement("div");
-    pageEl.className = "content-page";
-    rootEl.replaceChildren(pageEl);
-    mod.render(pageEl, { ...currentQuery(), ...matched.params });
+    pageEl.className = again || travels ? "page" : "page is-fresh";
+    // A redraw takes over once it has something to show, so nothing blinks.
+    const drawn = mod.render(pageEl, { ...currentQuery(), ...matched.params });
+    if (again || travels) await Promise.race([drawn, new Promise((resolve) => setTimeout(resolve, 400))]);
+    if (token !== renderToken) return;
+    const show = () => {
+      rootEl.replaceChildren(pageEl);
+      onShown({ again });
+    };
+    if (travels) flip(rootEl, show);
+    else show();
   } catch (err) {
     if (token !== renderToken) return;
     console.error("BlitZave: page failed to load", err);
@@ -105,9 +116,12 @@ async function renderCurrentRoute() {
 }
 
 /** Start routing into `root`. Renders the current hash immediately, then
- * re-renders on every hashchange. */
-export function startRouter(root) {
+ * re-renders on every hashchange. `going` hears of each one first, with its
+ * path and whether that page was already showing; `shown` once it's there. */
+export function startRouter(root, { going = () => {}, shown = () => {} } = {}) {
   rootEl = root;
+  onRoute = going;
+  onShown = shown;
   window.addEventListener("hashchange", renderCurrentRoute);
   renderCurrentRoute();
 }

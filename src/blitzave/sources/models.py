@@ -78,7 +78,7 @@ def ollama_models(base_url: str) -> list[str]:
     shows them. Never another machine's: asking it would be an outbound call
     before the user agreed to one."""
     if is_remote(base_url):
-        raise ModelError("Only an Ollama on this laptop is asked what models it has.")
+        raise ModelError("Only an Ollama on this device is asked what models it has.")
     try:
         response = httpx.get(f"{base_url.rstrip('/')}/api/tags", timeout=LIST_TIMEOUT_SECONDS)
         response.raise_for_status()

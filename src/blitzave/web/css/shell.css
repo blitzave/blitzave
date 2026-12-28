@@ -1,0 +1,90 @@
+/* BlitZave — the frame around every page: the sidebar, the bar the
+   page's title shrinks into, and the head with Sync. Built by js/main.js. */
+
+/* ----------------------------------------------------------------- Sidebar */
+
+.shell { flex: 1; display: flex; min-width: 0; transform-origin: 50% 30%; background: var(--page); transition: scale var(--t-smooth) var(--smooth), border-radius var(--t-smooth) var(--smooth), translate var(--t-smooth) var(--smooth); }
+/* On a phone the page steps back under a sheet. In a window it stays put, edge to edge. */
+@media (max-width: 760px) { .is-under-sheet .shell { scale: 0.955; border-radius: 28px; translate: 0 6px; overflow: hidden; overflow: clip; } }
+
+.side { position: relative; z-index: 5; display: flex; flex-direction: column; flex: none; width: 256px; padding: calc(var(--top) - 2px) 12px 12px; background: var(--side); box-shadow: 1px 0 0 var(--edge); transition: width var(--t-smooth) var(--smooth); }
+.side .label { transition: opacity 200ms 80ms, translate var(--t-smooth) var(--smooth); white-space: nowrap; }
+.is-folded .side { width: 76px; }
+.is-folded .side .label { opacity: 0; translate: -10px 0; pointer-events: none; transition-delay: 0s; transition-duration: 110ms, var(--t-smooth); }
+
+.brand { position: relative; display: flex; align-items: center; height: 44px; margin-bottom: 18px; padding-left: 6px; gap: 12px; overflow-x: clip; }
+.brand-mark { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(150deg, var(--from), var(--accent)); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 8px 16px -8px var(--accent); }
+.brand-mark { transition: scale var(--t-snappy) var(--snappy); }
+.brand:active .brand-mark { scale: 0.92; transition-duration: 90ms; }
+.brand-name { font-size: 18px; font-weight: 720; letter-spacing: -0.03em; }
+
+/* minmax(0): folded, a row is as wide as the rail, not as its hidden name. */
+.nav { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.nav-pill { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--row, 48px) - 4px); border-radius: var(--r-control); background: var(--accent-soft); translate: 0 calc(var(--i) * var(--row, 48px)); transition: translate var(--t-snappy) var(--snappy), opacity 200ms; }
+.nav-item { position: relative; display: flex; align-items: center; gap: 13px; height: 44px; padding: 0 12px 0 16px; border-radius: var(--r-control); font-weight: 600; color: var(--ink-2); overflow: hidden; overflow: clip; transition: color 200ms, scale var(--t-snappy) var(--snappy); }
+.nav-item:active { scale: 0.965; transition-duration: 90ms; }
+.nav-item[aria-current="page"] { color: var(--accent-text); }
+.nav-item[aria-current="page"] .ic { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.nav-item.is-fresh .ic, .tab.is-fresh .ic { animation: pop var(--t-bouncy) var(--bouncy); }
+@keyframes pop { 0% { scale: 0.7; } }
+@media (hover: hover) { .bz .nav-item:not([aria-current="page"]):hover { color: var(--ink); background: color-mix(in srgb, var(--lift) 55%, transparent); } }
+
+#fold-side .ic { transition: rotate var(--t-smooth) var(--smooth); }
+.is-folded #fold-side .ic { rotate: 180deg; }
+
+.side-foot { position: relative; margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.me { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 12px 0 8px; border-radius: 18px; overflow: hidden; overflow: clip; transition: background-color 180ms, scale var(--t-snappy) var(--snappy); }
+.me:active { scale: 0.97; }
+.me-av { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--lift); color: var(--ink-2); }
+.me-name { display: block; font-size: 14px; font-weight: 640; line-height: 1.3; }
+.me-sub { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--ink-3); }
+.me-sub i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+.me .chev { margin-left: auto; }
+@media (hover: hover) { .me:hover { background: color-mix(in srgb, var(--lift) 60%, transparent); } }
+.side-foot .menu { left: 0; bottom: calc(100% + 8px); width: 264px; --ox: 28px; --oy: 100%; }
+
+/* -------------------------------------------------------------------- Main */
+
+.main { position: relative; flex: 1; min-width: 0; }
+.scroll { position: absolute; inset: 0; overflow: hidden auto; padding: var(--top) 44px 150px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; overscroll-behavior: contain; }
+.wrap { max-width: 1060px; margin: 0 auto; }
+.rest.is-push { animation: push var(--t-smooth) var(--smooth); }
+@keyframes arrive { from { opacity: 0; scale: 0.988; } }
+@keyframes push { from { opacity: 0; translate: 64px 0; } }
+
+/* The large title shrinks into this bar once it scrolls away. */
+.bar { position: absolute; z-index: 4; inset: 0 0 auto; height: 60px; display: grid; place-items: center; background: color-mix(in srgb, var(--page) 78%, transparent); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 1px 0 var(--edge); opacity: 0; visibility: hidden; transition: opacity 180ms, visibility 0s 180ms; }
+.bar > span { font-size: 15px; font-weight: 680; translate: 0 14px; transition: translate var(--t-snappy) var(--snappy); }
+.is-scrolled .bar { opacity: 1; visibility: visible; transition: opacity 180ms, visibility 0s; }
+.is-scrolled .bar > span { translate: none; }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin-bottom: 22px; }
+.head h1 { font-size: 34px; font-weight: 680; line-height: 1.1; letter-spacing: -0.035em; }
+.head-end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.sync-hint { font-size: 13.5px; color: var(--ink-3); }
+.sync .ic { transition: rotate 900ms var(--smooth); }
+.sync.is-busy .ic { animation: spin 900ms linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+.head > .back { margin-left: -8px; }
+.sync:disabled:not(.is-busy) { opacity: 0.4; }
+.sync.is-busy { opacity: 1; }
+.me-sub i.is-demo { background: var(--from); }
+.menu .tick-mark { visibility: hidden; }
+.menu [aria-checked="true"] .tick-mark { visibility: visible; }
+
+/* One line that's simply true on every page: this is Demo, or a newer version
+   is ready. */
+.note-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -8px 0 22px; font-size: 14px; color: var(--ink-2); }
+.note-strip code { font: 600 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--ink); }
+/* Home's head has no title, so the Demo line sits there and the ring keeps its place. */
+@media (min-width: 761px) { .bz[data-at="home"] .wrap { position: relative; } .bz[data-at="home"] #demo-note { position: absolute; top: 0; left: 0; min-height: 48px; margin: 0; } }
+.bz[data-at="settings"] .wrap { max-width: 720px; }
+
+.page.is-fresh { animation: arrive calc(var(--t-smooth) * 0.8) var(--smooth); }
+
+/* Setup has the window to itself. */
+.is-onboarding .side, .is-onboarding .head, .is-onboarding .bar, .is-onboarding .tabs, .is-onboarding .goose, .is-onboarding .note-strip { display: none; }
+
+.back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 4px; border-radius: 14px; color: var(--accent-text); font-weight: 640; transition: translate var(--t-snappy) var(--snappy), background-color 160ms; }
+.back:active { translate: -4px 0; }
+@media (hover: hover) { .back:hover { background: var(--accent-soft); } }
