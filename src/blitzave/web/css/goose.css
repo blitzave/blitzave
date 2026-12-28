@@ -1,27 +1,65 @@
-/* BlitZave — Goose: one surface that changes shape. A bar at the foot of the
-   page, then a composer, then the answer. */
+/* BlitZave — Goose: small in the corner until you want it, then a bar across the
+   foot of the page with the answer above it. js/components/goose.js draws the
+   goose and moves its head and neck; this file says where it stands. */
 
 /* Light and dark change over from the button you pressed. */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 .scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; visibility: hidden; transition: opacity 200ms, visibility 0s 200ms; }
 .scrim.is-on { opacity: 1; visibility: visible; transition: opacity 320ms, visibility 0s; }
+/* Three things stand in the same corner, and .goose itself has no box: the button
+   you press, the bar that opens under the goose, and the goose, which only looks
+   like the button. All at 21: a row with its menu open is at 22, and clears them.
+   --ex and --ey are how far off the corner they stand. In a narrow window that's
+   close: amounts end 64px from the edge, and the goose starts at 60. */
 .main { --gopen: min(680px, calc(var(--mw, 1000px) - 48px)); }
-.goose { position: absolute; z-index: 21; left: 50%; bottom: 22px; width: 330px; height: var(--gh, 54px); border-radius: 27px; translate: -50% 0; background: var(--glass); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); box-shadow: var(--e2); overflow: hidden; overflow: clip; transition: width var(--t-snappy) var(--snappy), height var(--t-snappy) var(--snappy), scale var(--t-bouncy) var(--bouncy), border-radius var(--t-snappy) var(--snappy), background-color 200ms, box-shadow 260ms; }
-.goose.is-open { width: var(--gopen); background: var(--card); box-shadow: var(--e3); border-radius: 30px; }
-.goose.is-tracking { transition: none; }
-.goose:not(.is-open):active { scale: 0.96; }
-.goose-idle { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: opacity 140ms; }
-.goose-idle .ic { color: var(--accent); }
-.goose-idle kbd { padding: 2px 7px; border-radius: 7px; background: var(--lift); font: 600 12.5px/1.4 var(--font); color: var(--ink-2); }
-.goose.is-open .goose-idle { opacity: 0; visibility: hidden; }
-.goose-in { position: absolute; left: 50%; bottom: 0; width: var(--gopen); translate: -50% 0; opacity: 0; visibility: hidden; transition: opacity 120ms, visibility 0s 120ms; }
+.goose { display: contents; --nest: 52px; --shrink: 0.846; --ex: clamp(8px, calc((var(--mw, 1000px) - 1060px) / 2 - 36px), 24px); --ey: 22px; --oy: 22px; }
+.goose-idle, .goose-bar, .bird { position: absolute; z-index: 21; right: var(--ex); bottom: var(--ey); }
+.goose-idle, .bird, .bird-nest { width: var(--nest); height: var(--nest); border-radius: 50%; }
+
+.goose-idle { transition: bottom var(--t-snappy) var(--snappy); }
+.goose.is-open .goose-idle { visibility: hidden; }
+/* The ring goes round the goose, so it comes home with it. */
+.goose-idle:focus-visible { outline: none; }
+.goose-idle:focus-visible:not([data-back="click"]) ~ .bird .bird-nest { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Its name, once you've stayed a moment. The strip after it bridges the gap, so
+   the pointer can go there without losing it. */
+.goose-tip { position: absolute; top: 50%; right: calc(100% + 10px); display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px 0 16px; border-radius: 20px; translate: 10px -50%; background: var(--card); box-shadow: var(--e2); font-size: 14.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity var(--t-exit), translate var(--t-exit) var(--exit), visibility 0s var(--t-exit); }
+.goose-tip::after { content: ""; position: absolute; inset: 0 -12px 0 100%; }
+.goose-tip kbd { padding: 2px 7px; border-radius: 7px; background: var(--lift); font: 600 12.5px/1.4 var(--font); }
+.goose-idle:focus-visible:not([data-back]) .goose-tip { translate: 0 -50%; opacity: 1; visibility: visible; transition: opacity 180ms, translate var(--t-snappy) var(--snappy), visibility 0s; }
+@media (hover: hover) { .goose-idle:hover .goose-tip { translate: 0 -50%; opacity: 1; visibility: visible; transition: opacity 180ms 280ms, translate var(--t-snappy) var(--snappy) 280ms, visibility 0s 280ms; } }
+
+/* Shut, the bar is hidden behind the goose. The goose pulls its left end out; the
+   right end lets go a moment later, so it stretches before it settles. */
+.goose-bar { left: calc(100% - var(--ex) - var(--nest)); height: var(--nest); border-radius: calc(var(--nest) / 2); background: var(--card); overflow: hidden; overflow: clip; visibility: hidden; transition: left var(--t-snappy) var(--snappy), right var(--t-snappy) var(--snappy), bottom var(--t-snappy) var(--snappy), height var(--t-snappy) var(--snappy), box-shadow 260ms, visibility 0s var(--t-snappy); }
+.goose.is-open .goose-bar { left: calc((100% - var(--gopen)) / 2); right: calc((100% - var(--gopen)) / 2); bottom: var(--oy); height: var(--gh, 118px); border-radius: 30px; box-shadow: var(--e3); visibility: visible; transition: left var(--t-snappy) var(--snappy), right var(--t-smooth) var(--smooth) 60ms, bottom var(--t-snappy) var(--snappy), height var(--t-snappy) var(--snappy), box-shadow 260ms, visibility 0s; }
+
+/* The goose: a round nest, and a drawing twice its size that can reach out of it.
+   Open, the nest is 44px (--shrink) and its middle 32px in from the bar's corner. */
+.bird { pointer-events: none; transition: bottom var(--t-snappy) var(--snappy); }
+.bird-nest { background: linear-gradient(150deg, var(--from), var(--accent)); box-shadow: 0 10px 20px -10px var(--accent); transition: translate var(--t-snappy) var(--snappy), scale var(--t-snappy) var(--snappy), box-shadow 260ms; }
+.goose-idle:active ~ .bird .bird-nest { scale: 0.92; transition-duration: 90ms; }
+.goose.is-open .bird-nest { translate: calc(var(--ex) + var(--nest) / 2 + 32px - (var(--mw, 1000px) + var(--gopen)) / 2) calc(var(--ey) + var(--nest) / 2 - 32px - var(--oy)); scale: var(--shrink); box-shadow: none; }
+.bird svg { position: absolute; left: calc(var(--nest) * -32 / 56); top: calc(var(--nest) * -32 / 56); width: calc(var(--nest) * 120 / 56); height: calc(var(--nest) * 120 / 56); overflow: visible; }
+.bird-line { fill: var(--goose-line); stroke: var(--goose-line); }
+.bird-shade { fill: var(--goose-shade); stroke: var(--goose-shade); }
+.bird-white { fill: var(--goose); stroke: var(--goose); }
+.bird [data-neck] { fill: none; stroke-linecap: round; }
+.bird :is([data-body], [data-head], [data-tuft], [data-ruff]) { stroke: none; }
+.bird-line :is([data-tuft], [data-ruff]) { stroke: var(--goose-line); stroke-width: 2.8; stroke-linejoin: round; }
+.bird [data-eye] { fill: var(--goose-eye); }
+.bird [data-eye] circle { fill: var(--goose); }
+.bird-bow { fill: var(--to); }
+.bird-under { fill: var(--beak-shade); }
+.bird-beak { fill: var(--beak); }
+.bird-air { fill: var(--goose); stroke: var(--goose-line); stroke-width: 1; stroke-linejoin: round; }
+
+.goose-in { position: absolute; right: 0; bottom: 0; width: var(--gopen); opacity: 0; visibility: hidden; transition: opacity 120ms, visibility 0s 120ms; }
 .goose.is-open .goose-in { opacity: 1; visibility: visible; transition: opacity 220ms 60ms, visibility 0s; }
 .goose-head { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 60px; padding: 4px 10px 0 22px; background: linear-gradient(var(--card) 76%, transparent); animation: arrive 260ms 80ms backwards; }
 .goose:not(.is-open) .goose-head { opacity: 0; visibility: hidden; transition: opacity 90ms, visibility 0s 90ms; }
 .goose-head h2 { flex: 1; font-size: 16px; font-weight: 680; letter-spacing: -0.015em; }
-.goose-head .ic { color: var(--accent); }
-.goose-head .round .ic { color: inherit; }
 .goose-body { padding: 62px 22px 4px; max-height: 58vh; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; overscroll-behavior: contain; }
 .goose-q { width: fit-content; max-width: 85%; margin: 0 0 14px auto; padding: 9px 16px; border-radius: 20px 20px 6px 20px; background: var(--accent); color: var(--accent-ink); font-weight: 580; animation: sent var(--t-snappy) var(--snappy) backwards; transform-origin: 100% 100%; }
 @keyframes sent { from { opacity: 0; scale: 0.6; translate: 0 40px; } }
@@ -55,7 +93,7 @@
 .goose.is-open .asks button { animation: land var(--t-bouncy) var(--bouncy) calc(var(--n) * 45ms + 60ms) backwards; }
 .asks button:active { scale: 0.93; }
 @media (hover: hover) { .asks button:hover { background: var(--accent-soft); color: var(--accent-text); } }
-.compose { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 10px 0 22px; }
+.compose { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 10px 0 66px; }
 .bz .compose input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; font-size: 16px; font-weight: 540; }
 .compose input:focus { outline: none; }
 .send { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--lift); color: var(--ink-3); overflow: hidden; overflow: clip; transition: scale var(--t-bouncy) var(--bouncy), background-color 200ms, color 200ms; }

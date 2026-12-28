@@ -4,7 +4,7 @@
 
    Three rules hold every stylesheet together:
    1. Motion answers a touch. Nothing moves on load, and nothing moves by itself.
-   2. Move with transform and opacity. Blur only on the four small floating bars.
+   2. Move with transform and opacity. Blur only on the two floating bars.
    3. Arrive on a spring, leave fast. Exits are 160ms, whatever came before.
 
    Status stays un-moralistic (the Prime Directive, not a style note): green is
@@ -86,6 +86,14 @@
   --r-control: 14px;
   --r-tile: 13px;
   --top: 24px;
+
+  /* Goose, and nothing else. */
+  --goose: #ffffff;
+  --goose-line: #1f5c9e;
+  --goose-shade: #cfe0f3;
+  --goose-eye: #101a28;
+  --beak: #f7a23b;
+  --beak-shade: #d9791a;
 
   /* A neutral heads-up ("worth a look"), never a grade. */
   --warn: #8f5a0a;
@@ -173,6 +181,12 @@
   --glass: rgba(24, 35, 50, 0.8);
   --scrim: rgba(2, 6, 12, 0.56);
   --shine: rgba(255, 255, 255, 0.14);
+  --goose: #f4f8fd;
+  --goose-line: #15447a;
+  --goose-shade: #bcd3ec;
+  --goose-eye: #0a1420;
+  --beak: #f2a043;
+  --beak-shade: #c86f1a;
   --warn: #efbf6b;
   --warn-soft: #3a2c12;
 }

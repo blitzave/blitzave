@@ -9,17 +9,18 @@ Read this before writing CSS or a page: almost everything you need already exist
 
 "Clarity blue, in motion." A cool blue page with white cards that sit on it, **Manrope**
 everywhere, and ONE blue accent that means action and nothing else. A sidebar on the
-left, flush with the window's edges, a large title that shrinks into a bar as the page scrolls, and Goose's pill at the foot.
-On a phone the sidebar becomes tabs and Goose a round button. Light and dark are the same
-design: every color is a token with both values, and `js/theme.js` sets `data-theme` on
+left, flush with the window's edges, a large title that shrinks into a bar as the page scrolls,
+and Goose in the bottom right corner. On a phone the sidebar becomes tabs. Light and dark are the
+same design: every color is a token with both values, and `js/theme.js` sets `data-theme` on
 `<html>` before the first paint. The choice is Light, Dark, or like the device.
 
 **Three rules of motion**
 
 1. **Motion answers a touch.** Nothing moves on load, and nothing moves by itself. `.is-still`
    holds everything until the first touch.
-2. **Move with `transform`/`translate`/`scale` and `opacity`.** Blur only on the four small
-   floating bars: a blurred page took more memory than the rest of it together (2026-12-16).
+2. **Move with `transform`/`translate`/`scale` and `opacity`.** Blur only on the two floating
+   bars, the title's and a phone's tabs: a blurred page took more memory than the rest of it
+   together (2026-12-16).
 3. **Arrive on a spring, leave fast.** `--snappy`, `--smooth` or `--bouncy` in; 160ms
    (`--t-exit`) out. With reduced motion on, things change without traveling (`css/sizes.css`).
 
@@ -51,6 +52,7 @@ Never write a hex value in a page's CSS: it would be wrong in the other theme.
 | Depth | `--e1` (cards), `--e2` (lifted), `--e3` (menus, sheets), `--float`, `--glass`, `--scrim` |
 | Radii | `--r-panel`, `--r-card`, `--r-inner`, `--r-control`, `--r-tile`, `--r-pill` |
 | Springs | `--press`, `--snappy`, `--smooth`, `--bouncy`, each with its `--t-…` |
+| Goose | `--goose`, `--goose-line`, `--goose-shade`, `--goose-eye`, `--beak`, `--beak-shade`: the drawing, and nothing else |
 | `--top` | The room above a page |
 
 The `--text-*`, `--weight-*` and `--space-*` scales are for older parts. New work sets its sizes
@@ -69,6 +71,23 @@ beside its layout, as the pages do.
 - **`js/sheet.js`:** `openSheet({ title, render(body), onClose })` and `closeSheet()`.
 
 Class names are shared by every stylesheet, so look for a name before you use it.
+
+## Goose
+
+Goose waits in the bottom right corner of every page but setup, small. Click it, or press ⌘K, and
+it runs a bar open across the foot of the page; Esc or a click outside sends it home.
+`js/components/goose-bar.js` is the bar and the answers, `goose.js` draws the goose and moves it,
+and `css/goose.css` says where each of them stands. What keeps it an ally:
+
+- **You start it, always.** It looks up when the pointer comes near, ruffles its feathers and takes
+  hold when you reach it, and lets go when you pull away. Left alone it's a still picture: no idle
+  loop, no badge, no speech bubble. It sways only over a question you asked, while the bar is open.
+- **One nod for every answer.** It never reacts to a figure. A goose that winces at a number is a
+  scorekeeper.
+- **It keeps off the amounts.** They end 64px from the window's edge and the goose starts at 60, so
+  check both if you change either. (On a phone there's no such margin, and it floats over the list.)
+- **It never takes a click that isn't meant for it.** The drawing can reach out of its nest, but
+  only the nest and its label are the button.
 
 ## Pages
 
