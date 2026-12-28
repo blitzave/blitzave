@@ -55,7 +55,6 @@
       --window: 0 0 0 1px rgba(24, 62, 112, 0.12), 0 6px 16px -4px rgba(20, 52, 96, 0.12), 0 48px 90px -36px rgba(20, 52, 96, 0.5);
       --bouncy: cubic-bezier(0.25, 1.3, 0.4, 1);
       --font: "Manrope", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
       --gutter: clamp(20px, 4vw, 48px);
       --max: 1200px;
       --gap: clamp(96px, 13vw, 184px);
@@ -205,10 +204,6 @@
     .more summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid #6fb1f2; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 300ms var(--bouncy); }
     .more [open] summary::after { rotate: 225deg; }
     .more .body { display: grid; gap: 16px; max-width: 46em; padding-bottom: 32px; color: var(--night-2); }
-    .code { position: relative; }
-    .code pre { margin: 0; padding: 16px 64px 16px 18px; border-radius: 12px; background: #071220; color: #e8eef7; font: 500 0.875rem/1.7 var(--mono); overflow-x: auto; }
-    .copy { position: absolute; top: 8px; right: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: #1b2e45; color: #dbe7f5; font: 600 0.8125rem/1 var(--font); cursor: pointer; }
-    .copy:hover { background: #26405e; }
 
     /* ---------- Forms ---------- */
     .forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 7vw, 112px); }
@@ -287,7 +282,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
             Download for Mac
           </a>
-          <p>Free and open source. macOS 13 or later, Apple silicon, 25 MB.<br><a href="#open-it">macOS will ask before it opens</a>. <a href="#terminal">On Windows or Linux?</a></p>
+          <p>Free and open source. macOS 13 or later, Apple silicon, 25 MB.<br><a href="#open-it">macOS will ask before it opens</a>.</p>
         </div>
       </div>
 
@@ -466,21 +461,6 @@
             <summary>Updating</summary>
             <div class="body"><p>The Mac app doesn't update itself. Download the new version and drag it over the old one; your data stays where it is. macOS may ask again before it opens, and before BlitZave reads its bank token from your keychain. <a href="https://github.com/blitzave/blitzave/releases">See every release</a></p></div>
           </details>
-          <details id="terminal">
-            <summary>Windows, Linux, or an Intel Mac</summary>
-            <div class="body">
-              <p>BlitZave also runs from the terminal and opens in your browser. It needs <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. Try it on made-up data first; nothing is kept.</p>
-              <div class="code"><pre><code>uvx --from git+https://github.com/blitzave/blitzave blitzave --demo</code></pre><button class="copy" type="button">Copy</button></div>
-              <p>Then install it and start it.</p>
-              <div class="code"><pre><code>uv tool install git+https://github.com/blitzave/blitzave
-blitzave</code></pre><button class="copy" type="button">Copy</button></div>
-              <p><a href="guide/#install">The guide has each step</a></p>
-            </div>
-          </details>
-          <details>
-            <summary>Moving from the terminal version to the Mac app</summary>
-            <div class="body"><p>They keep separate data. In the terminal version, choose Export. In the Mac app, choose <strong>connect your bank</strong> at the top, and bring that file in from the welcome screen. Then connect your bank again.</p></div>
-          </details>
         </div>
       </div>
     </section>
@@ -631,23 +611,6 @@ blitzave</code></pre><button class="copy" type="button">Copy</button></div>
       });
       pick(tabs[0]);
     })();
-
-    // ---- A link to #terminal opens that part
-    function openTarget() {
-      var part = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-      if (part && part.tagName === "DETAILS") { part.open = true; part.scrollIntoView(); }
-    }
-    addEventListener("hashchange", openTarget);
-    openTarget();
-
-    document.querySelectorAll(".copy").forEach(function (button) {
-      button.addEventListener("click", function () {
-        navigator.clipboard.writeText(button.parentElement.querySelector("code").textContent.trim()).then(function () {
-          button.textContent = "Copied";
-          setTimeout(function () { button.textContent = "Copy"; }, 1600);
-        });
-      });
-    });
 
     // ---- Forms: say "sent" only when Web3Forms says it was.
     document.querySelectorAll("form").forEach(function (form) {

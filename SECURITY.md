@@ -16,8 +16,8 @@ resolved. We're glad to credit you in the release notes.
 
 ## What's in scope
 
-BlitZave is a single-user app that listens only on `127.0.0.1`. The issues we
-care most about:
+BlitZave is a single-user Mac app that opens no port. Run from source, its server
+listens only on `127.0.0.1`. The issues we care most about:
 
 - Anything that lets a website, another local user, or another process read or
   change BlitZave data (for example cross-origin requests to the local API, or

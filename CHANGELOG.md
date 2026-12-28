@@ -2,21 +2,21 @@
 
 What changed in each BlitZave version, in plain words. Newest first.
 
-To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
+To update, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)
+and drag it over the old one. Your data stays.
 
 ## 0.4.0 (2026-12-28)
 
 ### New
 
 - **BlitZave is a Mac app.** Download `BlitZave.dmg` below and drag it to Applications
-  (macOS 13 or later, Apple silicon). It opens on a made-up household, with no terminal
-  and no browser. macOS stops it the first time, because BlitZave isn't in Apple's paid
-  developer program yet: choose **Done**, then **System Settings**, **Privacy &
-  Security**, **Open Anyway**. The app keeps its own data, separate from the terminal
-  version's; export from one and bring it into the other to move. It doesn't update
-  itself: download the new version and drag it over the old one, and your data stays.
-- **In the app, Settings has a Your data card:** restore a safety copy, or delete all
-  your data, in two steps, with Export first.
+  (macOS 13 or later, Apple silicon). It opens on a made-up household, so you can look
+  around before you connect a bank. macOS stops it the first time, because BlitZave isn't
+  in Apple's paid developer program yet: choose **Done**, then **System Settings**,
+  **Privacy & Security**, **Open Anyway**. It doesn't update itself: download the new
+  version and drag it over the old one, and your data stays.
+- **Settings has a Your data card:** restore a safety copy, or delete all your data, in
+  two steps, with Export first.
 - **A new look, light and dark.** Every page is redrawn, with quieter cards
   and larger titles. BlitZave follows your device's light or dark, or
   you choose in Settings. Things move when you touch them and never by themselves, and
@@ -32,13 +32,13 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **Setup takes you to your token.** "Get a setup token from SimpleFIN" opens the page that
   makes one, in your browser, and setup waits where it was.
 - **Collapse the sidebar** to a strip of icons, for more room. It stays that way until you
-  expand it. On a phone, the pages are tabs along the bottom.
+  expand it.
 - **The BlitZave mark leads back to today,** from any page: Home, on its one answer.
 - **Goose waits in the corner, and it's a goose.** It's small until you want it, at the
-  bottom right of every page. Click it or press ⌘K (Ctrl+K on Windows and Linux) and it
-  runs a bar open across the page: type a question or pick a suggestion. The answer opens
-  over the page; Esc or a click outside sends Goose home. It looks up when you come near,
-  and it may take hold of your pointer. Left alone, it keeps still.
+  bottom right of every page. Click it or press ⌘K and it runs a bar open across the page:
+  type a question or pick a suggestion. The answer opens over the page; Esc or a click
+  outside sends Goose home. It looks up when you come near, and it may take hold of your
+  pointer. Left alone, it keeps still.
 - **A Recurring page,** after Categories: the charges that come back on their own, like a
   subscription, a coffee plan or a weekly delivery, with how often and how much. It's
   anything from the same merchant at an even rhythm and a steady amount, so weekly
@@ -48,8 +48,7 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **Accounts asks about a new account's job.** BlitZave guesses checking, savings or credit
   card from the bank's name, and the guess can be wrong. Each new account now sits under
   "Not sorted yet" with a question, "Looks like checking. Is that right?" Say "That's
-  right," or change it in the account's menu, and it moves to its group. Accounts you
-  already have count as answered.
+  right," or change it in the account's menu, and it moves to its group.
 - **Accounts names what it left out.** BlitZave tracks checking, savings and credit card
   accounts, so a Roth IRA or a mortgage isn't brought in; the Accounts page now says which
   ones. Names are matched as whole words, so "Admiral Checking" and "Miranda's Savings"
@@ -74,20 +73,16 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### Changed
 
-- **BlitZave says "this device" where it said "this laptop":** in the sidebar,
-  Settings, setup, Home's footnote and Goose's model choices. Setup's bank step says
-  "your system's keychain", not "your Mac's". It runs on desktops too.
 - **A sync never deletes an account's history.** Until now, an account SimpleFIN
   stopped returning was removed at the next sync, with its transactions and balances.
   Now it stays, with everything it had, and Home says it hasn't updated. Only
-  **Remove account** on its page removes it, after a safety copy in
-  `~/BlitZave/backups/`; an account that holds a goal can't be removed until its goals
-  move. Reconnecting a bank gives its accounts new ids: an account with the same type
-  and last four now carries on under the new id, with its name, goals, categories and
-  history, and the days SimpleFIN sends again are counted once.
-- **Your browser is told never to keep a copy of your money data.** Every answer from
-  BlitZave's API now says not to store it, and SQLite keeps its scratch work in memory
-  instead of the system's temp folder.
+  **Remove account** on its page removes it, after BlitZave saves a safety copy; an
+  account that holds a goal can't be removed until its goals move. Reconnecting a bank
+  gives its accounts new ids: an account with the same type and last four now carries on
+  under the new id, with its name, goals, categories and history, and the days SimpleFIN
+  sends again are counted once.
+- **No stray copies of your money data.** BlitZave's window is now told never to store
+  any, and SQLite keeps its scratch work in memory instead of the system's temp folder.
 - **Home opens right away.** The bank catches up behind it: the Sync button spins while
   it works, and the page refreshes itself when it's done.
 - **The soft blue and teal glow behind every page is gone.** It took more memory than the
@@ -98,7 +93,7 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 - **"Was that the PS5?" can be answered when the amount is only close,** like $299.99
   for a $300 goal, or a price with tax. BlitZave asked about those but refused both
   answers, so the question never went away.
-- **A library under BlitZave's server, opentelemetry-api, is updated** to 1.45.2, which fixes
+- **A library BlitZave uses, opentelemetry-api, is updated** to 1.45.2, which fixes
   a known vulnerability (CVE-2026-126360). It comes in with FastAPI.
 - **Leaving a page while it was still loading** could put that page over the one you went
   to. Now you stay where you went.
@@ -107,13 +102,7 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   on the 30th that posts on the 2nd now counts in the month you made it. The
   posted day is kept too, and the balance check still goes by it. Fidelity and
   Bread rows showed a day early west of Eastern time; they're on the right day
-  now. This update changes how your database is laid out, so BlitZave saves a
-  safety copy in `~/BlitZave/backups/` first. An export from 0.3.0 still loads.
-- **The transactions you already have** keep everything, and move to their
-  purchase day the first time a sync brings them again. Each moves once; after
-  that its amount and dates never change. A normal sync reaches back about a
-  week. To move an older month, open it in Transactions, then **Filters**, and press
-  **Ask the bank for October again**.
+  now.
 - **Syncing one month gets all of it.** A Fidelity or Bread transaction on the 1st
   could be left out west of Eastern time.
 
