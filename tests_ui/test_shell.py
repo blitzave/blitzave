@@ -173,15 +173,19 @@ def drawn(page):
 
 
 def settled(page):
-    """Waits until the goose has stopped, and says how it's drawn then."""
-    looks = [None]
+    """Waits until the goose has stopped, and says how it's drawn then.
 
-    def same_twice():
+    It slows to a stop, so two looks alike aren't enough: the last steps are too
+    small to see, and then it takes its exact place. Six alike, over 250 ms, are.
+    """
+    looks = []
+
+    def still():
         looks.append(drawn(page))
-        return looks[-1] == looks[-2]
+        return len(looks) >= 6 and len(set(looks[-6:])) == 1
 
     page.wait_for_timeout(100)
-    eventually(page, same_twice)
+    eventually(page, still)
     return looks[-1]
 
 
