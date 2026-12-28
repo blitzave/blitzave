@@ -8,6 +8,15 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
 
 ### New
 
+- **BlitZave is a Mac app.** Download `BlitZave.dmg` below and drag it to Applications
+  (macOS 13 or later, Apple silicon). It opens on a made-up household, with no terminal
+  and no browser. macOS stops it the first time, because BlitZave isn't in Apple's paid
+  developer program yet: choose **Done**, then **System Settings**, **Privacy &
+  Security**, **Open Anyway**. The app keeps its own data, separate from the terminal
+  version's; export from one and bring it into the other to move. It doesn't update
+  itself: download the new version and drag it over the old one, and your data stays.
+- **In the app, Settings has a Your data card:** restore a safety copy, or delete all
+  your data, in two steps, with Export first.
 - **A new look, light and dark.** Every page is redrawn, with quieter cards
   and larger titles. BlitZave follows your device's light or dark, or
   you choose in Settings. Things move when you touch them and never by themselves, and

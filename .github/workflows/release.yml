@@ -7,6 +7,11 @@ name: Release
 # of CHANGELOG.md; a version with no section isn't released. A merge that
 # leaves the version alone releases nothing. Never publish releases by hand: a tag that doesn't match
 # pyproject.toml would show that line forever.
+#
+# The Mac app goes out with it, as BlitZave.dmg and its checksum. The name has no
+# version in it on purpose: the website's button always asks for
+# releases/latest/download/BlitZave.dmg. The app isn't signed by Apple's Developer
+# Program yet, so macOS warns before it first opens.
 on:
   workflow_run:
     workflows: [CI]
@@ -21,19 +26,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Publish a release for a new version
+  version:
+    name: Is there a new version?
     # Only a green CI run on a push to main, never a pull request's run.
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.look.outputs.version }}
+      new: ${{ steps.look.outputs.new }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - name: Publish v<version> unless it's already released
+          persist-credentials: false
+      - name: Compare pyproject.toml with the published releases
+        id: look
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
           # The app's update check only understands plain X.Y.Z.
@@ -41,10 +52,46 @@ jobs:
             echo "pyproject.toml version '$version' must look like 1.2.3"
             exit 1
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if gh release view "v$version" > /dev/null 2>&1; then
             echo "v$version is already released; nothing to do."
-            exit 0
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
           fi
+
+  app:
+    name: App
+    # Builds BlitZave.dmg with its real version, and checks the installed app on
+    # a clean Mac. If either fails, nothing is released: re-run the failed jobs.
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/app.yml
+    with:
+      sha: ${{ github.event.workflow_run.head_sha }}
+      version: ${{ needs.version.outputs.version }}
+      signed: false
+
+  release:
+    name: Publish the release
+    needs: [version, app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages-macos
+          path: packages
+      - name: Publish v${{ needs.version.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          version: ${{ needs.version.outputs.version }}
+        run: |
           # The release notes are this version's CHANGELOG.md section, so a user
           # who updates reads what changed in plain words. No section, no
           # release: add one to CHANGELOG.md and merge again.
@@ -57,4 +104,9 @@ jobs:
             echo "CHANGELOG.md has no '## $version' section with notes in it."
             exit 1
           fi
-          gh release create "v$version" --target "$HEAD_SHA" --title "BlitZave $version" --notes-file "$notes"
+          mkdir out
+          cp packages/dmg/*.dmg out/BlitZave.dmg # fails if there isn't exactly one
+          (cd out && sha256sum BlitZave.dmg | tee BlitZave.dmg.sha256)
+          # gh uploads the files to a draft first, then publishes it, so the
+          # website's button never finds a release without its download.
+          gh release create "v$version" --target "$HEAD_SHA" --title "BlitZave $version" --notes-file "$notes" out/*

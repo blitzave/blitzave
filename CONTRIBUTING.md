@@ -187,8 +187,10 @@ published GitHub Release, and releases come from `pyproject.toml`:
    it says in plain words what a user will notice. The heading must start with
    `## X.Y.Z`.
 3. Merge to `main`. Once CI passes there, `.github/workflows/release.yml`
-   publishes `vX.Y.Z` with that `CHANGELOG.md` section as its notes. A version
-   with no section is not released; add one and merge again.
+   builds the Mac app, checks it on a clean Mac, and publishes `vX.Y.Z` with that
+   `CHANGELOG.md` section as its notes and `BlitZave.dmg` attached. A version
+   with no section is not released; add one and merge again. If the app's build
+   fails or is cancelled, nothing is published: re-run the failed jobs.
 4. Once `vX.Y.Z` is out, run `uv run python tests/upgrades/make.py X.Y.Z` and
    merge the two files it writes. From then on, every change is tested
    upgrading a database that version wrote (`tests/test_upgrades.py`).
