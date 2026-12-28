@@ -56,6 +56,8 @@
 .ob .link { min-height: 32px; font-weight: 640; color: var(--accent-text); }
 
 .ob-form { display: grid; justify-items: center; width: 100%; max-width: 440px; }
+.ob .ob-get { gap: 6px; min-height: 44px; background: var(--card); box-shadow: var(--e1); color: var(--accent-text); }
+.ob .ob-how { margin: 8px 0 14px; font-size: 14.5px; line-height: 1.45; color: var(--ink-3); text-wrap: balance; }
 .ob-token { position: relative; width: 100%; padding: 13px 16px 10px; border-radius: 20px; background: var(--card); box-shadow: var(--e1); text-align: left; transition: box-shadow 200ms; }
 .ob-token:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft); }
 .ob-token label { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink-3); }

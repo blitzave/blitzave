@@ -44,6 +44,7 @@ export const PATHS = {
   plus: "M12 5v14M5 12h14",
   minus: "M6 12h12",
   left: "M15 5l-7 7 7 7",
+  out: "M7 17L17 7M9 7h8v8",
   right: "M9 5l7 7-7 7",
   down: "M6 9l6 6 6-6",
   search: "M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14zM20 20l-4-4",

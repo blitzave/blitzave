@@ -37,6 +37,10 @@ const DONE = `<svg class="ob-glyph is-ok" viewBox="0 0 24 24"><path d="M5 12.5l4
 
 const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
+// Where SimpleFIN asks apps to send people for a token. Someone new lands on its
+// sign-up page first.
+const TOKEN_URL = "https://bridge.simplefin.org/simplefin/create";
+
 /** The engine's reasons arrive as a bare clause ("could not reach SimpleFIN"). */
 function sentence(text) {
   const t = typeof text === "string" ? text.trim() : "";
@@ -75,6 +79,8 @@ export function render(root) {
         ${page(2, `${title(2, "Connect your bank")}
           <p class="ob-lead" data-lead>SimpleFIN lets BlitZave read your balances and transactions. It can never move money.</p>
           <form class="ob-form" novalidate>
+            <a class="btn btn-well lit ob-get" href="${TOKEN_URL}" target="_blank" rel="noopener noreferrer">Get a setup token from SimpleFIN${icon("out", "ic-s")}</a>
+            <p class="ob-how">Sign in or create an account, add your banks, then copy the setup token.</p>
             <div class="ob-token"><label for="setup-token">Setup token</label><textarea id="setup-token" rows="2" placeholder="Paste the token from SimpleFIN" spellcheck="false" autocomplete="off"></textarea>
               <button type="button" class="ob-paste" data-paste>Paste</button></div>
             <p class="ob-error" role="alert"></p>
