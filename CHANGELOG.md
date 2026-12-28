@@ -20,6 +20,8 @@ To update: `uv tool upgrade blitzave`, then start `blitzave` as usual.
   what's on your cards and what went out this month; then this month's budgets, your
   goals, and the next few charges coming up. Each line opens its page. Nothing turns red,
   and nothing is a score.
+- **Setup takes you to your token.** "Get a setup token from SimpleFIN" opens the page that
+  makes one, in your browser, and setup waits where it was.
 - **Collapse the sidebar** to a strip of icons, for more room. It stays that way until you
   expand it. On a phone, the pages are tabs along the bottom.
 - **The BlitZave mark leads back to today,** from any page: Home, on its one answer.

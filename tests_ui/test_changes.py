@@ -163,6 +163,22 @@ def answers(page, path, body, status=200):
     ) if route.request.method != "GET" else route.fallback())
 
 
+def test_setup_links_to_where_the_token_comes_from(page, watch, engine):
+    create = "https://bridge.simplefin.org/simplefin/create"
+    page.context.route("https://bridge.simplefin.org/**", lambda route: route.fulfill(
+        content_type="text/html", body="<title>SimpleFIN, stood in for</title>"))
+    start_setup(page)
+    page.locator("#setup-token").fill("half-typed")
+    with page.expect_popup() as opened:
+        page.get_by_role("link", name="Get a setup token from SimpleFIN").click()
+    assert opened.value.url == create
+    assert opened.value.evaluate("[window.opener, document.referrer]") == [None, ""]
+    # Setup waits where it was, for the token they come back with.
+    expect(page.get_by_role("heading", name="Connect your bank")).to_be_visible()
+    expect(page.locator("#setup-token")).to_have_value("half-typed")
+    watch.check()
+
+
 def test_setup_asks_for_a_token_before_it_connects(page, watch, engine):
     start_setup(page)
     page.get_by_role("button", name="Connect", exact=True).click()
