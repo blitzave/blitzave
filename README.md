@@ -10,7 +10,7 @@ A calm, open-source personal finance app that runs on your own device.
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-1072CB?style=flat-square)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-1072CB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![CI](https://img.shields.io/github/actions/workflow/status/blitzave/blitzave/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/blitzave/blitzave/actions/workflows/ci.yml)
-[![Local-first](https://img.shields.io/badge/local--first-127.0.0.1-10161F?style=flat-square)](#privacy-by-design)
+[![Local-first](https://img.shields.io/badge/local--first-your%20Mac-10161F?style=flat-square)](#privacy-by-design)
 [![Status: alpha](https://img.shields.io/badge/status-alpha-8792A3?style=flat-square)](#roadmap)
 [![Discord](https://img.shields.io/badge/discord-join%20us-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/akSZ794XxG)
 
@@ -22,7 +22,7 @@ A calm, open-source personal finance app that runs on your own device.
 
 <sub>Every screenshot uses made-up data from fictional banks. [Watch the full tour](https://blitzave.github.io/blitzave/#tour) (about two minutes).</sub>
 
-**[Download for Mac](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)** · Windows and Linux run it [from the terminal](#from-the-terminal-on-macos-windows-or-linux). Both open on a made-up household, with no bank needed.
+**[Download for Mac](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)** (macOS 13 or later, Apple silicon). It opens on a made-up household, with no bank needed.
 
 </div>
 
@@ -145,16 +145,13 @@ still reconcile.
 Also included: a **Recurring** page for the charges that come back on their own,
 a **Totals** view of Categories, pending transactions marked as such, split a
 transaction across categories, tags, an accounts overview with balances, account
-jobs that survive every sync, one-click export
-and import, light and dark, and a full local API with interactive docs at `/docs`.
+jobs that survive every sync, one-click export and import, and light and dark.
 
 ## Quick start
 
-### On a Mac
-
 **[Download BlitZave for Mac](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)** (macOS 13 or later, Apple silicon). Open the
-file and drag BlitZave to Applications. It opens on a made-up household, so you can
-look around before you connect a bank.
+file and drag BlitZave to Applications. It opens on a made-up household: a few months of
+spending, budgets, goals, and Goose to ask about it. Look around before you connect a bank.
 
 macOS stops it the first time, because BlitZave isn't in Apple's paid developer
 program yet. Choose **Done**, then open **System Settings → Privacy & Security**,
@@ -162,40 +159,13 @@ scroll down, and choose **Open Anyway**. You do this once for each version. Ever
 [release](https://github.com/blitzave/blitzave/releases/latest) is built by GitHub
 from this repo and has a checksum beside it.
 
-The app doesn't update itself: download the new version and drag it over the old one.
-Your data stays.
-
-### From the terminal, on macOS, Windows or Linux
-
-You need **[uv](https://docs.astral.sh/uv/)** (it installs Python 3.12 for you).
-
-**Try it first, on made-up data.** See whether BlitZave fits before you pay for
-SimpleFIN or connect a bank. Nothing is installed for good:
-
-```bash
-uvx --from git+https://github.com/blitzave/blitzave blitzave --demo
-```
-
-BlitZave opens at **http://127.0.0.1:8791** on a made-up household: a few
-months of spending, budgets, goals, and Goose to ask about it. Nothing there is
-yours, and `Ctrl+C` deletes all of it.
-
 **Then connect your real bank.** You'll need a
-**[SimpleFIN Bridge](https://bridge.simplefin.org/)** account.
+**[SimpleFIN Bridge](https://bridge.simplefin.org/)** account. Choose **connect your
+bank** in the line at the top, paste your SimpleFIN setup token, and BlitZave switches
+to your own money. The made-up household stays one switch away in **Settings**.
 
-```bash
-uv tool install git+https://github.com/blitzave/blitzave
-blitzave
-```
-
-BlitZave opens at **http://127.0.0.1:8742**, on the same made-up household
-until you connect. Choose **connect your bank** in the line at the top, paste
-your SimpleFIN setup token, and it switches to your own money. The made-up
-household stays one switch away in **Settings**. Run `blitzave` from any
-terminal whenever you want to open it.
-
-> BlitZave is built on macOS, and CI starts it on macOS, Linux and Windows.
-> There's nothing extra to install on any of them. Reports are welcome.
+Want to read the code or change it? [CONTRIBUTING.md](CONTRIBUTING.md#development-setup)
+runs it from source.
 
 ## Setup guide
 
@@ -204,31 +174,13 @@ ten minutes, most of it in SimpleFIN. The [online guide](https://blitzave.github
 has the same steps with a screenshot for each, plus a chapter on every page of
 the app.
 
-### 1. Install uv
+### 1. Install BlitZave
 
-uv manages Python and BlitZave's dependencies in one tool.
+[Download it](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg), drag it to Applications, and let macOS open it, as in
+[Quick start](#quick-start). Until you connect a bank, it shows a made-up household; a
+line at the top of every page says so, and it starts over each time you open it.
 
-```bash
-# macOS and Linux
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-On macOS you can also use `brew install uv`. For Windows and other options, see
-the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/).
-
-### 2. Install BlitZave
-
-Haven't tried it yet? The one-line demo in [Quick start](#quick-start) needs
-only uv, from step 1. None of the steps below.
-
-```bash
-uv tool install git+https://github.com/blitzave/blitzave
-```
-
-This installs the `blitzave` command, with its own Python and dependencies,
-so it runs from any folder. There's nothing to clone.
-
-### 3. Connect your bank in SimpleFIN
+### 2. Connect your bank in SimpleFIN
 
 BlitZave reads your accounts through [SimpleFIN Bridge](https://bridge.simplefin.org/),
 a small independent service that gives apps **read-only** access to your bank
@@ -240,27 +192,9 @@ you, not to us. SimpleFIN charges a small subscription, paid directly to them.
 3. Create a new app connection and copy the **setup token** it gives you.
 
 The setup token is one-time: BlitZave exchanges it for an access credential and
-stores that credential in your operating system's keychain. On a machine with
-no keychain (a Linux server, WSL), it goes in `~/BlitZave/credentials.json`
-instead, readable only by you, and BlitZave says so when it starts.
+stores that credential in your Mac's keychain.
 
-### 4. Start BlitZave
-
-```bash
-blitzave
-```
-
-It opens in your browser at **http://127.0.0.1:8742**. Until you connect a
-bank, the first run shows a made-up household, so you can look around first; a
-line at the top of every page says so, and it starts over each time you open
-it. Once you connect, BlitZave opens on your own money, and **Settings** (under
-**This device**, at the bottom of the sidebar) switches between the two. Your data lives in
-`~/BlitZave/`, with the made-up household in `~/BlitZave/demo/`. Keep the
-terminal open while you use it; press `Ctrl+C` to stop.
-
-### 5. Onboard
-
-If you close the tab, open http://127.0.0.1:8742 again while BlitZave is running.
+### 3. Onboard
 
 <table>
 <tr>
@@ -278,10 +212,10 @@ If you close the tab, open http://127.0.0.1:8742 again while BlitZave is running
    credit card) from its name, and asks about it under **Not sorted yet**:
    "Looks like checking. Is that right?" Choose **That's right** or
    **Change it**. Your answer survives every sync.
-4. Choose whether BlitZave may check GitHub for new versions (it's off unless
-   you say yes), then **Take me in**, or **Set my first goal**.
+4. Choose **Take me in**, or **Set my first goal**. From now on BlitZave opens on your
+   own money.
 
-### 6. Make it yours
+### 4. Make it yours
 
 - **Categories.** Create the categories you care about on the **Categories**
   page, and give the ones you spend in a budget if you like.
@@ -313,7 +247,7 @@ If you close the tab, open http://127.0.0.1:8742 again while BlitZave is running
   a new phone, can share one: its money fills them from the top. Drag them into
   the order you want, and the money moves with them.
 
-### 7. Ask Goose
+### 5. Ask Goose
 
 Goose needs a model before its first question. For one on your device, install
 [Ollama](https://ollama.com/download), open it, and download a model:
@@ -322,11 +256,10 @@ Goose needs a model before its first question. For one on your device, install
 ollama pull qwen3:8b
 ```
 
-Then click the goose in the bottom right corner of any page (or press `⌘K`,
-`Ctrl+K` on Windows and Linux), and **Choose one in Settings**. Under **Goose's
-model**, keep **On this device**, pick `qwen3:8b`, and press **Use qwen3:8b**. To
-use Claude instead, choose **Claude** and paste an API key. BlitZave lists what
-each question would send (never a transaction or an amount), and nothing goes
+Then click the goose in the bottom right corner of any page (or press `⌘K`), and
+**Choose one in Settings**. Under **Goose's model**, keep **On this device**, pick
+`qwen3:8b`, and press **Use qwen3:8b**. To use Claude instead, choose **Claude** and
+paste an API key. BlitZave lists what each question would send (never a transaction or an amount), and nothing goes
 until you tick **That's fine, send those**. The
 [guide](https://blitzave.github.io/blitzave/guide/#goose) has the rest.
 
@@ -338,91 +271,61 @@ it's done. Use the sync button at the top of any page whenever you like.
 
 A sync never deletes an account's history. If SimpleFIN stops returning an
 account, it stays with everything it had, and Home says it hasn't updated. Only
-**Remove account** on the account's page removes it, after a safety copy in
-`~/BlitZave/backups/`. If you reconnect a bank, its accounts carry on under the
-new connection: the same type and last four digits mean the same account.
+**Remove account** on the account's page removes it, after BlitZave saves a safety
+copy. If you reconnect a bank, its accounts carry on under the new connection: the
+same type and last four digits mean the same account.
 
 ### Where your data lives
 
 | What | Where |
 |---|---|
-| Your database | `~/BlitZave/blitzave.db` (one SQLite file) |
-| Your SimpleFIN credential, and a Claude API key if you add one | Your OS keychain, under the service name `blitzave`. With no keychain: `~/BlitZave/credentials.json`, readable only by you |
+| Your database | `blitzave.db`, one SQLite file in `~/Library/Application Support/io.github.blitzave.blitzave` |
+| Safety copies | The `backups` folder beside it. BlitZave makes one before each update and before it removes an account |
+| Your SimpleFIN credential, and a Claude API key if you add one | Your Mac's keychain, under `io.github.blitzave.blitzave` |
 | Everything else | Nowhere. There's no server. |
 
-Set `BLITZAVE_HOME` to keep the data folder somewhere else:
-
-```bash
-BLITZAVE_HOME=~/Documents/BlitZave blitzave
-```
-
 **Export** everything with **Export your data**, under **This device** at the
-bottom of the sidebar or in **Settings**. It saves one JSON file with every account, transaction, category, goal, rule and
-link, and nothing about your bank login. On a new device, install BlitZave and
-choose **Bring in your export** on the first screen. Import only goes into a
-fresh install, and it's all or nothing.
+bottom of the sidebar or in **Settings**. It saves one JSON file with every account,
+transaction, category, goal, rule and link, and nothing about your bank login. On a new
+Mac, install BlitZave, choose **connect your bank** at the top, then **Bring in your
+export**. Import only goes into a fresh install, and it's all or nothing.
 
-**Back up** by copying the database while BlitZave is stopped, or at any time
-with SQLite's online backup:
-
-```bash
-sqlite3 ~/BlitZave/blitzave.db ".backup ~/blitzave-backup.db"
-```
+**Go back to a safety copy** in **Settings**, under **Your data**. To keep a copy of
+your own, export, or quit BlitZave and copy that folder.
 
 ### Update
 
-Stop BlitZave, then:
+BlitZave doesn't update itself. Quit it, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg) and drag it
+over the old one. Your data stays, and BlitZave saves a safety copy before the new version
+opens it. macOS may ask again before it opens, and before BlitZave reads its bank token
+from your keychain.
 
-```bash
-uv tool upgrade blitzave
-blitzave
-```
-
-Database migrations run automatically on startup and never touch your existing
-transactions.
-
-**Hearing about new versions.** Update checks are off until you turn them on,
-either at the end of setup or with **Check for updates** in **Settings**. Once they're on, BlitZave asks GitHub for the latest release at most
-once a day, when it starts. It sends nothing about you or your money, not even
-which version you run; the comparison happens on your device. When a newer
-release exists, one line at the top of the app says so. Turn checks off the same
-way. Or skip all that and choose **Watch → Custom → Releases** on the
-[repository](https://github.com/blitzave/blitzave) to hear by email.
+To hear about new versions by email, choose **Watch → Custom → Releases** on the
+[repository](https://github.com/blitzave/blitzave).
 
 ### Uninstall
 
-Stop BlitZave, uninstall it, delete `~/BlitZave/`, then remove the keychain
-entries (the last line only if you added a Claude key). On macOS you can also
-delete the items named `blitzave` in **Keychain Access**.
-
-```bash
-uv tool uninstall blitzave
-uvx keyring del blitzave simplefin_access_url
-uvx keyring del blitzave anthropic_api_key
-```
+In **Settings**, under **Your data**, choose **Delete all my data**. Then drag BlitZave
+from Applications to the Trash.
 
 ### Troubleshooting
 
 | Symptom | What to do |
 |---|---|
-| `command not found: blitzave` | Run `uv tool update-shell`, then open a new terminal. |
-| `Git operation failed` during install | uv needs Git. On macOS, run `xcode-select --install`, then install again. |
-| `address already in use` on start | BlitZave is already running in another terminal. Use that one, or stop it first. |
-| "SimpleFIN access was revoked" | Create a new setup token in SimpleFIN. Then open http://127.0.0.1:8742/docs, expand `POST /api/connect`, choose *Try it out*, and send `{"setup_token": "<your new token>"}`. It replaces the old credential. |
+| "SimpleFIN access was revoked" | Create a new setup token in SimpleFIN and quit BlitZave. In Keychain Access, delete the `io.github.blitzave.blitzave` item with the account `simplefin_access_url`. Open BlitZave again and it asks for the new token; your data is still there. |
 | "Your SimpleFIN subscription needs payment" | Renew your SimpleFIN Bridge subscription, then sync again. |
 | An account shows the wrong type | Open the account's `⋯` menu and choose **Change what it's for**. |
 | Goose: "couldn't reach the model at 127.0.0.1:11434" | Ollama isn't running. Open the Ollama app and ask again. |
 | Goose: "the model answered 404" | Ollama doesn't have that model. Run `ollama pull` with the name you typed, or pick another under **Goose's model** in **Settings**. |
-| "No system keychain here" when it starts | Nothing's wrong: BlitZave keeps its secrets in `~/BlitZave/credentials.json`, readable only by you. To use a keychain instead, run GNOME Keyring or KWallet, then connect again. |
 
 Still stuck? Ask on [Discord](https://discord.gg/akSZ794XxG).
 
 ## Privacy by design
 
-- **Never on your network.** The Mac app opens no port at all. The terminal version listens on `127.0.0.1` only.
+- **Never on your network.** BlitZave opens no port at all, so no other device can reach it.
 - **Read-only bank access.** SimpleFIN can see balances and transactions; it can never move money.
-- **One network call by default.** Syncing with your own SimpleFIN account is the only thing that touches the internet. Two others stay off until you turn them on: a daily update check against GitHub, which sends nothing about you, and Claude, if you pick it as Goose's model, which gets your question and your category and tag names but never a transaction or an amount. No telemetry, no analytics, no remote fonts.
-- **Your keychain, not our database.** The SimpleFIN credential, and a Claude API key if you add one, live in the OS keychain (or, where there's none, a file only you can read), never in the database, logs or exports.
+- **One network call by default.** Syncing with your own SimpleFIN account is the only thing that touches the internet. One other stays off until you turn it on: Claude, if you pick it as Goose's model, which gets your question and your category and tag names but never a transaction or an amount. No telemetry, no analytics, no remote fonts.
+- **Your keychain, not our database.** The SimpleFIN credential, and a Claude API key if you add one, live in your Mac's keychain, never in the database, logs or exports.
 - **No account, no server.** We don't hold your data. We can't sell what we never have.
 
 ### What Goose sends a model, and the proof
@@ -493,16 +396,16 @@ The rest of the 5,755-byte request is the model's name, `max_tokens`, and the pl
 ```mermaid
 flowchart LR
     SF(["SimpleFIN Bridge<br/>read-only"]) -->|sync| SRC
-    subgraph device["Your device · 127.0.0.1"]
+    subgraph device["BlitZave, on your Mac"]
         SRC["sources/<br/>fetch + normalize"] --> STORE[("store/<br/>one SQLite file")]
         STORE --> REFINE["refine/<br/>categorize · budgets · goals"]
         REFINE --> API["api/<br/>FastAPI"]
         STORE --> API
-        API --> UI["web/<br/>the app in your browser"]
+        API --> UI["web/<br/>the pages in its window"]
     end
 ```
 
-One Python process, one data file, one command to start. The engine (ingestion,
+One app, one data file, and nothing else to run. The engine (ingestion,
 storage, analysis, the API) is built in small, tested steps. The UI is plain
 HTML, CSS and JavaScript modules served by the engine itself, and it can only
 show what the API has already decided:
@@ -512,14 +415,14 @@ show what the API has already decided:
 - **The bank's record is never rewritten.** A sync never changes an existing amount.
 - **Your corrections always win** over rules.
 
-Explore the full API at **http://127.0.0.1:8742/docs** while BlitZave is running.
 For the full picture, [ARCHITECTURE.md](ARCHITECTURE.md) maps every module and how
 data moves through them, and [SCHEMA.md](SCHEMA.md) describes every table in the
 database and the rules it enforces.
 
 | Stack | |
 |---|---|
-| Engine | Python 3.12, FastAPI, Pydantic v2, uvicorn |
+| App | Tauri, with Python inside it |
+| Engine | Python, FastAPI, Pydantic v2 |
 | Storage | SQLite (WAL, `STRICT` tables), numbered migrations |
 | Bank data | SimpleFIN via httpx |
 | Secrets | OS keychain via keyring |

@@ -49,7 +49,7 @@ accurate. In practice:
   folder: `keychain.py`), never in the database, logs, exports,
   issues, or screenshots.
 
-**Not now (on purpose):** hosting and user accounts, payments, native or mobile
+**Not now (on purpose):** hosting and user accounts, payments, mobile
 apps, proactive notifications, usage metrics, and gamification. If your idea
 needs one of these, open a discussion first. It's likely a "later," not a "no."
 
@@ -81,7 +81,7 @@ There are two zones, and the API is the wall between them:
 | **Engine** | `src/blitzave/`, except `web/` | Small, reviewed steps. Tested. You can explain every line. |
 | **UI** | `src/blitzave/web/` | Moves faster, but may only talk to `/api/*` over HTTP. It never imports engine code and never does money math. It shows the API's `*_display` strings. |
 
-The UI sits inside the package so `uv tool install` ships it.
+The UI sits inside the package so it ships with the engine.
 
 Never add CORS middleware. The server has no auth, so permissive CORS would let
 any website the user visits read their financial data. Same-origin serving is
@@ -178,8 +178,8 @@ the names changed.
 
 ## Releasing (maintainers)
 
-Installs track `main`, but the in-app "new version" line only appears for a
-published GitHub Release, and releases come from `pyproject.toml`:
+The Mac app people download comes from the newest GitHub Release, and releases come
+from `pyproject.toml`:
 
 1. Bump `version` in `pyproject.toml` (plain `X.Y.Z`) and run `uv lock`. CI's
    `uv sync --locked` fails without it.
@@ -196,8 +196,7 @@ published GitHub Release, and releases come from `pyproject.toml`:
    upgrading a database that version wrote (`tests/test_upgrades.py`).
 
 A merge that doesn't change the version releases nothing. Don't publish
-releases by hand: a tag ahead of `pyproject.toml` would keep showing the line
-even after everyone updates.
+releases by hand: the tag has to match `pyproject.toml`.
 
 ## Contributor License Agreement
 
