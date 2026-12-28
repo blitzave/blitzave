@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page.title | escape }} · BlitZave blog</title>
   <meta name="description" content="{{ page.description | escape }}">
-  <meta name="theme-color" content="#f7faff">
+  <meta name="theme-color" content="#ebf1f9">
   <meta property="og:type" content="article">
   <meta property="og:title" content="{{ page.title | escape }}">
   <meta property="og:description" content="{{ page.description | escape }}">
@@ -30,20 +30,18 @@
     /* The app's "Clarity blue" tokens, as on the landing page and the guide. */
     :root {
       color-scheme: light;
-      --bg-page: #f7faff;
-      --bg-raised: #fcfdff;
-      --bg-well: #eef3fa;
-      --line-faint: rgba(212, 223, 235, 0.7);
-      --line-strong: #d4dfeb;
-      --text-primary: #10161f;
-      --text-secondary: #677283;
-      --text-faint: #8792a3;
+      --bg-page: #ebf1f9;
+      --bg-raised: #ffffff;
+      --bg-well: #f1f5fb;
+      --line-faint: #d5e0ee;
+      --line-strong: #cad7e7;
+      --text-primary: #0f1620;
+      --text-secondary: #505d6e;
+      --text-faint: #5f6c7e;
       --text-body: #3b4655;
       --accent: #1072cb;
       --accent-ink: #f4f9ff;
       --accent-soft: rgba(16, 114, 203, 0.1);
-      --glow-blue: rgba(74, 128, 255, 0.2);
-      --glow-teal: rgba(45, 212, 191, 0.16);
       --font: "Manrope", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
       --radius-card: 20px;
@@ -69,15 +67,11 @@
     code { font-family: var(--mono); font-size: 0.86em; padding: 1px 6px; border-radius: 6px; background: var(--bg-well); color: var(--text-primary); }
     strong { font-weight: 650; color: var(--text-primary); }
 
-    .glows { position: absolute; inset: 0 0 auto; height: 1100px; overflow: hidden; z-index: 0; pointer-events: none; }
-    .glow { position: absolute; border-radius: 50%; filter: blur(10px); }
-    .glow-blue { width: 900px; height: 700px; left: -360px; top: -300px; background: radial-gradient(closest-side, var(--glow-blue), transparent); }
-    .glow-teal { width: 760px; height: 760px; right: -380px; top: 300px; background: radial-gradient(closest-side, var(--glow-teal), transparent); }
 
     /* ---------- Header, as on the guide ---------- */
     .top {
       position: sticky; top: 0; z-index: 10;
-      background: rgba(247, 250, 255, 0.82); border-bottom: 1px solid var(--line-faint);
+      background: rgba(235, 241, 249, 0.86); border-bottom: 1px solid var(--line-faint);
       -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
     }
     .top-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1180px; margin: 0 auto; padding: 14px var(--gutter); }
@@ -219,7 +213,6 @@
   </style>
 </head>
 <body>
-  <div class="glows" aria-hidden="true"><div class="glow glow-blue"></div><div class="glow glow-teal"></div></div>
 
   <header class="top">
     <div class="top-in">
