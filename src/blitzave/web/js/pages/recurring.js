@@ -1,186 +1,145 @@
-// BlitZave — recurring page.
-// One calm sentence, then the charges that come back on their own: what, how
-// often, how much. A price change gets one quiet line under its row. Charges
-// that have stopped sit below, quieter. Never a count, never an alarm.
+// BlitZave — Recurring (#/recurring). One calm sentence, the month ahead as a
+// line with a dot for each charge, then the charges that come back on their
+// own: what, how often, how much. A row opens in place to list every time it
+// was charged, with one quiet line when its price changed. Charges that have
+// stopped sit below, quieter. Never a count, never an alarm.
 //
 // Money rule: every figure is a *_display string straight from the API.
-// Each row opens in place to list its charges; the dates and amounts come from the API.
 
 // Versioned import: recurring() is newer than the api.js an open tab may
 // still hold (LESSONS.md 13).
 import * as api from "../api.js?v=recurring";
+import { calmName, categoryIcon, chev, esc, foldId, longDate, shortDate, tile, trouble } from "../ui.js";
 
-// "2026-09-03" → a local date, so the month and day never slip a day with the
-// time zone.
-function dateOf(iso) {
+const DAY = 24 * 60 * 60 * 1000;
+const AHEAD = 31; // days on the line
+
+const dateOf = (iso) => {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
+};
+const monthName = (iso) => dateOf(iso).toLocaleDateString(undefined, { month: "long" });
+
+/** An icon from the merchant's own words; the plain "comes back" arrows when
+ * they don't say what it is. */
+function glyph(merchant) {
+  const found = categoryIcon(merchant);
+  return found === "tag" ? "repeat" : found;
 }
 
-function monthName(iso) {
-  return dateOf(iso).toLocaleDateString(undefined, { month: "long" });
+// ------------------------------ The month ahead ------------------------------
+
+/** The charges due in the next month, soonest first. */
+function comingNext(active) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return active
+    .filter((s) => s.next_on)
+    .map((s) => ({ ...s, in: Math.round((dateOf(s.next_on) - today) / DAY) }))
+    .filter((s) => s.in >= 0 && s.in <= AHEAD)
+    .sort((a, b) => a.in - b.in);
 }
 
-function shortDate(iso) {
-  return dateOf(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-const SVG_NS = "http://www.w3.org/2000/svg";
-
-// The same chevron as the Transactions tiles; it turns when its row is open.
-function chevron() {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("class", "recurring-chevron");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", "M6 9l6 6 6-6");
-  svg.append(path);
-  return svg;
-}
-
-// "2026-12-11" → "Dec 11, 2026", in the browser's locale.
-function fullDate(iso) {
-  return dateOf(iso).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
+function ahead(next) {
+  if (!next.length) return "";
+  // Charges that land close together would write their dates over each other:
+  // the first of them says it, and picking a dot always names the day.
+  let last = -Infinity;
+  const dots = next.map((s, i) => {
+    const x = (s.in / AHEAD) * 100;
+    const date = x > 9 && x - last > 8 ? ((last = x), `<span class="ahead-date">${shortDate(s.next_on)}</span>`) : "";
+    return `<button type="button" class="ahead-dot${i ? "" : " is-on"}" style="--x: ${x.toFixed(2)}"
+      aria-label="${esc(`${calmName(s.merchant)}, ${s.amount_display}, ${longDate(s.next_on)}`)}">${date}</button>`;
   });
+  return `
+    <div class="card ahead" role="group" aria-label="The month ahead">
+      <span class="ahead-tag" aria-hidden="true"></span>
+      <span class="ahead-rail"></span><span class="ahead-now">Today</span>${dots.join("")}
+    </div>`;
 }
 
-// Every charge in the series, newest first, as the API sent them. Closed
-// until its row is opened.
-function chargeList(s, id) {
-  const list = el("ul", "recurring-charges");
-  list.id = id;
-  list.hidden = true;
-  for (const c of s.charges) {
-    const item = el("li", "recurring-charge");
-    item.append(el("span", "recurring-charge-date", fullDate(c.purchased_on)));
-    item.append(el("span", "recurring-charge-amount", c.amount_display));
-    list.append(item);
-  }
-  return list;
-}
-
-// The row's top line is a button that opens and closes the list of charges
-// under it. Each row keeps its own state.
-function disclosure(s, id, ...parts) {
-  const button = el("button", "recurring-line");
-  button.type = "button";
-  button.setAttribute("aria-expanded", "false");
-  button.setAttribute("aria-controls", id);
-  button.append(...parts, chevron());
-  const charges = chargeList(s, id);
-  button.addEventListener("click", () => {
-    const open = button.getAttribute("aria-expanded") !== "true";
-    button.setAttribute("aria-expanded", String(open));
-    charges.hidden = !open;
+function wireAhead(page, next) {
+  const box = page.querySelector(".ahead");
+  if (!box) return;
+  const tag = box.querySelector(".ahead-tag");
+  const dots = [...box.querySelectorAll(".ahead-dot")];
+  const show = (i) => {
+    const s = next[i];
+    dots.forEach((dot, n) => dot.classList.toggle("is-on", n === i));
+    tag.style.setProperty("--x", dots[i].style.getPropertyValue("--x"));
+    tag.innerHTML = `<b>${esc(calmName(s.merchant))}</b> <span class="num">${esc(s.amount_display)}</span> <span class="ahead-on">${shortDate(s.next_on)}</span>`;
+  };
+  dots.forEach((dot, i) => {
+    ["pointerenter", "focus", "click"].forEach((type) => dot.addEventListener(type, () => show(i)));
   });
-  return { button, charges };
+  show(0);
 }
 
-function activeRow(s, n) {
-  const row = el("li", "recurring-row");
-  const who = el("div", "recurring-who");
-  who.append(el("span", "recurring-merchant", s.merchant), el("span", "recurring-every", s.every_display));
-  const { button, charges } = disclosure(
-    s,
-    `recurring-charges-${n}`,
-    who,
-    el("span", "recurring-amount", s.amount_display),
-  );
-  row.append(button);
-  if (s.price_change) {
-    const c = s.price_change;
-    row.append(
-      el(
-        "p",
-        "recurring-change",
-        `Went from ${c.from_display} to ${c.to_display} in ${monthName(c.on)}.`,
-      ),
-    );
-  }
-  row.append(charges);
-  return row;
+// ---------------------------------- Rows ----------------------------------
+
+function row(s) {
+  const id = foldId();
+  const c = s.price_change;
+  const note = s.active
+    ? [s.every_display, s.next_on ? `next ${shortDate(s.next_on)}` : ""].filter(Boolean).join(", ")
+    : `Last charged ${shortDate(s.last_on)}`;
+  return `
+    <li class="budget rec${s.active ? "" : " is-stopped"}">
+      <button type="button" class="rec-line" aria-expanded="false" aria-controls="${id}" data-fold>
+        ${tile(glyph(s.merchant))}
+        <span class="name"><span class="t">${esc(calmName(s.merchant))}</span><small>${esc(note)}</small></span>
+        <span class="amt num">${s.active ? esc(s.amount_display) : ""}</span>${chev}
+      </button>
+      <div class="fold" id="${id}"><div class="in">
+        ${c ? `<p class="rec-change rise">Went from ${esc(c.from_display)} to ${esc(c.to_display)} in ${monthName(c.on)}.</p>` : ""}
+        <ul class="rec-more">${s.charges
+          .map(
+            (charge, i) =>
+              `<li class="num rise" style="--n: ${Math.min(i, 12)}"><span>${esc(chargeDate(charge.purchased_on))}</span><b>${esc(charge.amount_display)}</b></li>`,
+          )
+          .join("")}</ul>
+      </div></div>
+    </li>`;
 }
 
-function stoppedRow(s, n) {
-  const row = el("li", "recurring-row recurring-row--stopped");
-  const { button, charges } = disclosure(
-    s,
-    `recurring-charges-${n}`,
-    el("span", "recurring-merchant", s.merchant),
-    el("span", "recurring-every", `Last charged ${shortDate(s.last_on)}`),
-  );
-  row.append(button, charges);
-  return row;
+/** This year's charges by day and month; older ones say their year too. */
+function chargeDate(iso) {
+  const date = dateOf(iso);
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(thisYear ? {} : { year: "numeric" }) });
 }
+
+const list = (rows) => `<ul class="card rec-list">${rows.map(row).join("")}</ul>`;
 
 function draw(root, data) {
-  root.replaceChildren();
-  const page = el("div", "recurring-page");
   const active = data.series.filter((s) => s.active);
   const stopped = data.series.filter((s) => !s.active);
-
-  if (!active.length && !stopped.length) {
-    page.append(
-      el(
-        "p",
-        "recurring-empty",
-        "Nothing repeats yet. Charges that come at a steady rhythm show up here.",
-      ),
-    );
-    root.append(page);
+  const next = comingNext(active);
+  if (!data.series.length) {
+    root.innerHTML = `
+      <div class="card empty-state">
+        <p class="empty-state-title">Nothing repeats yet</p>
+        <p class="empty-state-body">Charges that come at a steady rhythm show up here.</p>
+      </div>`;
     return;
   }
 
-  if (active.length) {
-    page.append(
-      el("p", "recurring-lede", `About ${data.monthly_display} a month in charges that repeat.`),
-    );
-    const list = el("ul", "recurring-list card");
-    active.forEach((s, i) => list.append(activeRow(s, `a${i}`)));
-    page.append(list);
-  }
-
-  if (stopped.length) {
-    page.append(el("h2", "recurring-stopped-title", "Stopped"));
-    const list = el("ul", "recurring-list recurring-list--stopped card");
-    stopped.forEach((s, i) => list.append(stoppedRow(s, `s${i}`)));
-    page.append(list);
-  }
-
   // Less than about a year of history: yearly charges can't have shown up twice.
-  if (data.history_from) {
-    const yearAgo = new Date();
-    yearAgo.setFullYear(yearAgo.getFullYear() - 1);
-    if (dateOf(data.history_from) > yearAgo) {
-      page.append(
-        el(
-          "p",
-          "recurring-note",
-          `BlitZave has your charges since ${shortDate(data.history_from)}, so yearly ones won't show yet.`,
-        ),
-      );
-    }
-  }
-  root.append(page);
+  const yearAgo = new Date();
+  yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  const short = data.history_from && dateOf(data.history_from) > yearAgo;
+  root.innerHTML = `
+    ${active.length ? `<p class="lede">About <b class="num">${esc(data.monthly_display)}</b> a month in charges that repeat.</p>${ahead(next)}${list(active)}` : ""}
+    ${stopped.length ? `<h2 class="h2">Stopped</h2>${list(stopped)}` : ""}
+    ${short ? `<p class="fine">BlitZave has your charges since ${longDate(data.history_from)}, so yearly ones won't show yet.</p>` : ""}`;
+  wireAhead(root, next);
 }
 
-export function render(root) {
-  root.replaceChildren(el("p", "recurring-note", "Loading…"));
-  api
-    .recurring()
-    .then((data) => draw(root, data))
-    .catch((err) => {
-      root.replaceChildren(el("p", "recurring-note", err.detail || "Couldn't load this page."));
-    });
+export async function render(root) {
+  root.innerHTML = `<div class="skeleton skeleton-text" style="max-width: 420px; height: 32px"></div>`;
+  try {
+    draw(root, await api.recurring());
+  } catch (err) {
+    trouble(root, "Recurring didn't load", err, () => render(root));
+  }
 }

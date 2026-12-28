@@ -1,7 +1,7 @@
 # Contributing to BlitZave
 
 Thanks for being here. BlitZave is a personal finance app that runs on your own
-laptop and **has your back**: it reflects what you're doing with money, calmly,
+device and **has your back**: it reflects what you're doing with money, calmly,
 and never keeps score. Every contribution, from a typo fix to a new detector,
 helps more people feel in control of their money.
 
@@ -147,7 +147,7 @@ said, never a transaction or a figure.
 The tests use a scripted model. To see how a real one plans, run the eval:
 
 ```bash
-uv run python evals/run.py ollama qwen3:8b             # a model on this laptop, thinking off as in the app
+uv run python evals/run.py ollama qwen3:8b             # a model on this device, thinking off as in the app
 uv run python evals/run.py anthropic claude-haiku-5-5  # uses the key saved in Goose's settings; a few cents
 uv run python evals/run.py --report evals/runs/*.jsonl
 uv run python evals/run.py --compare BEFORE.jsonl AFTER.jsonl

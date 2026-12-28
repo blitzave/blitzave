@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@HEADLINE@</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f7faff; --text: #10161f; --quiet: #46505f; --blue: #1072cb; --on-blue: #fff; }
+  :root { color-scheme: light dark; --bg: #ebf1f9; --well: #f1f5fb; --text: #0f1620; --quiet: #505d6e; --blue: #1072cb; --on-blue: #ffffff; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #10161f; --text: #f7faff; --quiet: #aab4c3; --blue: #4a9de8; --on-blue: #10161f; }
+    :root { --bg: #0a1018; --well: #1a2636; --text: #ebf1f8; --quiet: #a9b6c7; --blue: #3e93e6; --on-blue: #04111f; }
   }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 17px/1.55 -apple-system, ui-sans-serif, sans-serif; }
   main { max-width: 34em; margin: 0 auto; padding: 18vh 1.5em 4em; }
-  h1 { font-size: 1.7em; line-height: 1.25; margin: 0 0 0.6em; font-weight: 600; }
+  h1 { font-size: 1.7em; line-height: 1.25; margin: 0 0 0.6em; font-weight: 680; letter-spacing: -0.03em; }
   p { color: var(--quiet); margin: 0 0 1.6em; }
   a { color: var(--blue); }
   .button { display: inline-block; background: var(--blue); color: var(--on-blue); border: 0;
-    border-radius: 8px; padding: 0.6em 1.2em; font: inherit; text-decoration: none; cursor: pointer; }
-  pre { background: rgba(127, 127, 127, 0.12); border-radius: 8px; padding: 1em; margin: 0 0 1.2em;
+    border-radius: 14px; padding: 0.7em 1.3em; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  pre { background: var(--well); border-radius: 16px; padding: 1em; margin: 0 0 1.2em;
     font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; user-select: text; }
   .actions { display: flex; gap: 1.5em; align-items: center; }
 </style>

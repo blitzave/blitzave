@@ -30,6 +30,19 @@ BlitZave.app
   a Copy button and a link to a new GitHub issue). The one script on the page copies the
   details.
 - `src/self_check.rs` is `--self-check` (below).
+- `src/native.js` runs before each page and takes away what gives a web page inside a Mac app
+  away: WebKit's right-click menu with Reload in it (it stays in text fields and on selected
+  text), links that drag, text in buttons that selects, the whole page bouncing. The pages
+  themselves don't change.
+- `src/title_bar.rs`: the window's header is macOS's own, so its buttons, dragging, zoom and full
+  screen are what they are in any Mac app. It has the sidebar's color. When Light or Dark is
+  picked in Settings, `native.js` says so on `blitzave://localhost/window/`, which the engine
+  never sees.
+- The window has that color from the first moment, light or dark as the Mac is, so it opens
+  without a flash.
+- `src/dev.rs` and `src/reload.py` are the development app (below). Only debug builds have them.
+- `icons/`: `app-icon.svg` is BlitZave's, `dev-icon.svg` the development app's, on Apple's icon
+  grid. `icon.icns`, `icon.png` and `dev.icns` are made from them.
 - `python/build.py` makes `payload/`: the pinned interpreter, the engine and the exact
   packages in `uv.lock`, precompiled. It leaves out uvicorn and its extras, and fails if any
   of them is in the payload.
@@ -79,6 +92,37 @@ BlitZave.app
   script injected into the page from outside the page's code; not worth it.)
 - **A self-check skips single-instance and window-state** (it must not touch the real app's
   socket or config folder) and records outside links instead of opening them.
+
+## Work on it: the development app
+
+```bash
+cd app && uvx uv@latest run --no-project python/dev.py
+```
+
+It opens "BlitZave Dev" (the blue icon), which runs the engine and its pages from `../src` and shows each change
+once it is saved. The first run also makes `payload/` and compiles everything, which takes a few
+minutes.
+
+| You change | What happens |
+|---|---|
+| a page (`src/blitzave/web/`) | The window reloads, on the same page. |
+| the engine (the rest of `src/blitzave/`) | The new engine takes over inside the open window, which then reloads. If the new code can't be imported, the one that works goes on, and the error is in the terminal. |
+| the shell (`app/src/`, `Cargo.toml`, `tauri.conf.json`) | It is rebuilt, then opens again. If it doesn't compile, the open window stays. |
+| `uv.lock` | Nothing until you run the command again, which remakes `payload/`. |
+
+- After a change to the shell it comes back as it was: in front if you were using it, otherwise behind, without
+  taking the keyboard from your editor. (With Stage Manager on, "behind" is the strip at the side.)
+  Closing BlitZave Dev, or `Ctrl+C`, ends the command too.
+- **It never meets real data.** Its app ID is `io.github.blitzave.blitzave.dev`, its data is in
+  `target/dev/data/`, and its secrets are in a file there, not in the keychain. A debug build has
+  no code that finds the real ones (`places()` in `src/lib.rs`). It opens on the made-up Demo
+  household, which starts over every time the app opens or the engine changes, so what you type
+  in it doesn't last.
+  Don't connect a real bank in it.
+- The command leaves the app at `target/dev/BlitZave Dev.app`. Opened by a double-click or from the
+  Dock, it shows page and engine changes too. Only shell changes need the command.
+- `python/dev.py` builds and opens; `src/dev.rs` watches the files. `tests_app/check.py` fails if
+  any of `src/dev.rs` is in the app people install.
 
 ## Build it
 

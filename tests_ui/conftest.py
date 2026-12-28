@@ -127,7 +127,9 @@ def context(browser, browser_context_args, watch, engine):
 
 @pytest.fixture
 def page(context):
-    return context.new_page()
+    page = context.new_page()
+    page.set_default_timeout(10_000)  # nothing here waits on a network
+    return page
 
 
 def _answer(route, watch):

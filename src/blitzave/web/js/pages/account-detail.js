@@ -1,286 +1,154 @@
-// BlitZave — single account page (#/accounts/:id). Header with the
-// account's own balance, then the shared transactions table scoped to it.
-// The name is changed right here: "Rename" turns it into a text box.
-//
-// Owned by the accounts agent.
+// BlitZave — one account (#/accounts/:id): its name, its balance, whether it
+// adds up, and its own transactions. "Rename" opens a box right here, and the
+// chip beside it says what the account is for and changes that.
 
-import * as api from "../api.js";
-import {
-  accountName,
-  accountSource,
-  nameToSend,
-} from "../components/account-name.js";
-import { renderTransactionsTable } from "../components/transactions-table.js";
+import * as api from "../api.js?v=accounts";
+import { isCard, jobName, nameError, openJobSheet } from "../components/account-job.js";
+import { nameToSend, shortName } from "../components/account-name.js";
+import { mountTransactions } from "../components/transactions-list.js";
+import { navigate } from "../router.js";
+import { askIn, chev, esc, icon, longDate, say, trouble } from "../ui.js";
 
-const ASSET_LABELS = { checking: "Checking", savings: "Savings", targeted: "Goal account" };
-const LIABILITY_LABELS = { credit_card: "Credit card", loan: "Loan" };
-
-// Real inline SVG, 16-20px, currentColor, round caps — see DESIGN.md's
-// iconography rule. Same chevron path the categories page's month-nav
-// uses, for a consistent "back" affordance across the app.
-const ICON_CHEVRON_LEFT = `
-  <svg class="account-detail-back-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M15 5l-7 7 7 7" />
-  </svg>
-`;
-
-const ICON_PENCIL = `
-  <svg class="account-detail-back-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-  </svg>
-`;
-
-function subtypeLabel(account) {
-  if (account.account_type === "asset") {
-    return ASSET_LABELS[account.asset_type] || "Account";
-  }
-  return LIABILITY_LABELS[account.liability_type] || "Account";
-}
-
-// See accounts.js for why this parses as UTC — it's date formatting, not
-// money formatting, so it's fine to do here rather than in the API.
-function formatAsOf(dateStr) {
-  if (!dateStr) return "";
-  const iso = dateStr.length === 10 ? `${dateStr}T00:00:00Z` : dateStr;
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return dateStr;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(parsed);
-}
-
-export async function render(root, params) {
-  const id = params && params.id ? params.id : "";
-  renderLoading(root);
-
-  let accounts;
+export async function render(root, params = {}) {
+  root.innerHTML = `<div class="skeleton" style="width: 260px; height: 96px"></div>`;
+  let account;
   try {
-    accounts = await api.listAccounts();
+    account = (await api.listAccounts()).find((a) => a.id === params.id);
   } catch (err) {
-    renderError(root, err, () => render(root, params));
+    trouble(root, "Couldn't load this account", err, () => render(root, params));
     return;
   }
-
-  const account = accounts.find((a) => a.id === id);
   if (!account) {
-    renderNotFound(root);
+    root.innerHTML = `
+      <div class="card empty-state"><p class="empty-state-title">We couldn't find that account</p>
+        <p class="empty-state-body">It may have been removed. Your other accounts are a step back.</p>
+        <a class="btn btn-soft lit" href="#/accounts">Back to Accounts</a></div>`;
     return;
   }
-
-  renderDetail(root, account);
+  draw(root, account);
 }
 
-function renderLoading(root) {
+function draw(root, account) {
+  const id = esc(account.id);
   root.innerHTML = `
-    <div class="account-detail-page">
-      <a class="link account-detail-back" href="#/accounts">${ICON_CHEVRON_LEFT}Accounts</a>
-      <div class="skeleton skeleton-text" style="width: 220px; height: 1.4em;"></div>
-      <div class="skeleton skeleton-text" style="width: 140px; height: 0.9em; margin-top: 10px;"></div>
-      <div class="skeleton" style="width: 200px; height: 2.6em; margin-top: 20px;"></div>
-    </div>
-  `;
-}
-
-function renderError(root, err, retry) {
-  root.innerHTML = `
-    <div class="empty-state">
-      <p class="empty-state-title">Couldn't load this account</p>
-      <p class="empty-state-body"></p>
-      <button class="btn btn-ghost accounts-state-action" type="button" id="account-detail-retry">Try again</button>
-      <a class="link account-detail-back" href="#/accounts">${ICON_CHEVRON_LEFT}Back to accounts</a>
-    </div>
-  `;
-  root.querySelector(".empty-state-body").textContent =
-    (err && err.detail) || "Something went wrong reaching BlitZave.";
-  root.querySelector("#account-detail-retry").addEventListener("click", retry);
-}
-
-function renderNotFound(root) {
-  root.innerHTML = `
-    <div class="empty-state">
-      <p class="empty-state-title">We couldn't find that account</p>
-      <p class="empty-state-body">It may have been recategorized or removed. Head back and pick another one.</p>
-      <a class="link account-detail-back" href="#/accounts">${ICON_CHEVRON_LEFT}Back to accounts</a>
-    </div>
-  `;
-}
-
-function renderDetail(root, account) {
-  root.innerHTML = `
-    <div class="account-detail-page">
-      <a class="link account-detail-back" href="#/accounts">${ICON_CHEVRON_LEFT}Accounts</a>
-      <header class="account-detail-header"></header>
-      <p class="account-detail-sync" id="account-detail-sync" hidden></p>
-      <p class="account-detail-balance figure-hero u-tabular"></p>
-      <p class="account-detail-asof"></p>
-      <p class="account-detail-reconciliation"></p>
-      <div class="account-detail-transactions" id="account-detail-transactions"></div>
-      <div class="account-detail-remove" id="account-detail-remove"></div>
-    </div>
-  `;
-
-  drawName(root, account);
-  const health = account.sync_health || {};
-  const syncLine = root.querySelector("#account-detail-sync");
-  syncLine.textContent = health.note || "";
-  syncLine.hidden = !health.note;
-  root.querySelector(".account-detail-balance").textContent = account.balance_display;
-  root.querySelector(".account-detail-asof").textContent = account.balance_as_of
-    ? `as of ${formatAsOf(account.balance_as_of)}`
-    : "";
-  // The engine's own sentence: does the balance add up? Plain text, no color
-  // or icon: a gap is never a failure state (TODOS.md P0.11).
-  root.querySelector(".account-detail-reconciliation").textContent =
-    account.reconciliation ? account.reconciliation.sentence : "";
-
-  renderTransactionsTable(root.querySelector("#account-detail-transactions"), {
-    accountId: account.id,
-  });
+    <h2 class="detail-name" data-flip="name-${id}" data-flip-size></h2>
+    <div class="detail-bal num" data-flip="bal-${id}" data-flip-size></div>
+    <div data-arrive>
+      <div data-about></div>
+      <div data-rows></div>
+      <div data-remove></div>
+    </div>`;
+  about(root, account);
+  mountTransactions(root.querySelector("[data-rows]"), { account });
   // Only an account SimpleFIN no longer returns can be removed here; one it
   // still tracks is removed in SimpleFIN. A sync never deletes an account: it
   // stays, with its history, until this button removes it (a bank linked again
   // takes its old account over instead).
-  if (account.tracked === false) {
-    renderRemove(root.querySelector("#account-detail-remove"), account);
-  }
+  if (account.tracked === false) removal(root.querySelector("[data-remove]"), account);
 }
 
-// Your name leads; the bank and SimpleFIN's own name stay under it.
-function drawName(root, account) {
-  const header = root.querySelector(".account-detail-header");
-  header.innerHTML = `
-    <div>
-      <h1 class="account-detail-name"></h1>
-      <p class="account-detail-institution"></p>
-    </div>
-    <div class="account-detail-actions">
-      <span class="badge"></span>
-      <button type="button" class="btn btn-ghost">${ICON_PENCIL}Rename</button>
-    </div>
-  `;
-  header.querySelector(".account-detail-name").textContent = accountName(account);
-  header.querySelector(".account-detail-institution").textContent = accountSource(account);
-  header.querySelector(".badge").textContent = subtypeLabel(account);
-  const renameBtn = header.querySelector(".btn");
-  renameBtn.setAttribute("aria-label", `Rename ${accountName(account)}`);
-  renameBtn.addEventListener("click", () => drawRename(root, account));
+/** Everything above the transactions, so a new name redraws only this. */
+function about(root, account) {
+  const name = shortName(account);
+  root.querySelector(".detail-name").textContent = name;
+  root.querySelector(".detail-bal").textContent = account.balance_display;
+  // The engine's own sentence: does the balance add up? A gap is never a
+  // failure, so it gets a plain mark, never a color.
+  const adds = account.reconciliation;
+  const asOf = account.balance_as_of ? `As of ${longDate(account.balance_as_of.slice(0, 10))}.` : "";
+  const box = root.querySelector("[data-about]");
+  box.innerHTML = `
+    <p class="ok">${icon(adds?.status === "matches" ? "check" : "info", `ic-s${adds?.status === "matches" ? "" : " is-plain"}`)}<span>${esc([adds?.sentence, asOf].filter(Boolean).join(" "))}</span></p>
+    ${account.sync_health?.note ? `<p class="fine detail-note">${esc(account.sync_health.note)}</p>` : ""}
+    <div class="detail-tools">
+      <button type="button" class="btn btn-soft lit" data-rename aria-label="Rename ${esc(name)}">Rename</button>
+      <button type="button" class="pick-chip" data-job aria-label="What it's for: ${esc(jobName(account))}">${esc(jobName(account))}${chev}</button>
+    </div>`;
+  box.querySelector("[data-rename]").addEventListener("click", () => rename(root, account));
+  box.querySelector("[data-job]").addEventListener("click", async () => {
+    // What lives here decides whether its job can change.
+    const goals = isCard(account) ? [] : (await api.listGoals().catch(() => ({ accounts: [] }))).accounts.find((home) => home.id === account.id)?.goals;
+    openJobSheet(account, { goals: goals || [], changed: () => render(root, { id: account.id }) });
+  });
 }
 
 // Enter saves, Escape leaves the name as it was. Emptied, the box shows
 // SimpleFIN's name, which is what saving would use.
-function drawRename(root, account) {
-  const header = root.querySelector(".account-detail-header");
-  header.innerHTML = `
-    <form class="account-rename" novalidate>
-      <label class="field-label" for="account-rename-input">Name</label>
-      <div class="account-rename-row">
-        <input class="input" id="account-rename-input" autocomplete="off" maxlength="80"
-               aria-describedby="account-rename-hint" />
-        <button type="submit" class="btn btn-primary">Save</button>
-        <button type="button" class="btn btn-quiet">Cancel</button>
-      </div>
-      <p class="account-edit-hint" id="account-rename-hint"></p>
-      <p class="field-error" role="alert" hidden></p>
-    </form>
-  `;
-  const input = header.querySelector("input");
-  input.value = accountName(account);
-  input.placeholder = account.simplefin_name || "";
-  header.querySelector(".account-edit-hint").textContent =
-    `SimpleFIN calls it ${account.simplefin_name}. Leave this empty to use that.`;
-
+function rename(root, account) {
+  const tools = root.querySelector(".detail-tools");
+  const form = document.createElement("form");
+  form.className = "detail-rename";
+  form.noValidate = true;
+  form.innerHTML = `
+    <div><input class="input" id="account-rename-input" aria-label="Name" aria-describedby="account-rename-hint" autocomplete="off" maxlength="80"
+      value="${esc(shortName(account))}" placeholder="${esc(account.simplefin_name || "")}">
+      <button type="submit" class="btn btn-main lit">Save</button><button type="button" class="btn btn-quiet" data-cancel>Cancel</button></div>
+    <p class="fine" id="account-rename-hint">SimpleFIN calls it ${esc(account.simplefin_name)}. Leave this empty to use that.</p>
+    <p class="field-error" role="alert" hidden></p>`;
+  tools.replaceWith(form);
+  const input = form.querySelector("input");
   const close = () => {
-    drawName(root, account);
-    header.querySelector(".btn").focus();
+    about(root, account);
+    root.querySelector("[data-rename]").focus({ preventScroll: true });
   };
-  header.querySelector(".btn-quiet").addEventListener("click", close);
-  const form = header.querySelector("form");
-  form.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") close();
+  form.querySelector("[data-cancel]").addEventListener("click", close);
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    close();
   });
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
     const name = nameToSend(account, input.value);
-    if (name === undefined) {
-      close();
-      return;
-    }
-    const saveBtn = header.querySelector(".btn-primary");
-    saveBtn.disabled = true;
-    saveBtn.textContent = "Saving…";
+    if (name === undefined) return close();
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
     try {
-      // The answer is the whole account, so the page redraws from it: the
-      // balance check's sentence and the rows below use the name too.
-      renderDetail(root, await api.patchAccount(account.id, { name }));
-      root.querySelector(".account-detail-actions .btn").focus();
+      // The answer is the whole account: the balance check's sentence uses the name too.
+      account = await api.patchAccount(account.id, { name });
+      say(`Now called ${shortName(account)}`);
+      close();
     } catch (err) {
-      const error = header.querySelector(".field-error");
-      error.textContent =
-        err && err.status === 422
-          ? "That name is a bit long. Try one under 80 characters."
-          : (err && err.detail) || "Couldn't save that name. Try again.";
+      button.disabled = false;
+      const error = form.querySelector(".field-error");
+      error.textContent = nameError(err);
       error.hidden = false;
-      saveBtn.disabled = false;
-      saveBtn.textContent = "Save";
     }
   });
-  input.focus();
+  input.focus({ preventScroll: true });
   input.select();
 }
 
-// Power underneath: removing is a quiet text button at the very bottom, and
-// it asks once, inline, before anything goes.
-function renderRemove(el, account, state = "idle", message = "") {
-  if (state === "confirm" || state === "removing") {
-    el.innerHTML = `
-      <p class="account-detail-remove-text">
-        Remove this account and all its transactions? A backup copy is saved first.
-      </p>
-      <span class="account-detail-remove-actions">
-        <button type="button" class="btn btn-danger" data-action="remove">Remove account</button>
-        <button type="button" class="btn btn-quiet" data-action="cancel">Cancel</button>
-      </span>
-    `;
-    const removeBtn = el.querySelector('[data-action="remove"]');
-    removeBtn.disabled = state === "removing";
-    removeBtn.addEventListener("click", () => handleRemove(el, account));
-    el.querySelector('[data-action="cancel"]').addEventListener("click", () =>
-      renderRemove(el, account)
-    );
-    return;
-  }
-  el.innerHTML = `
-    <p class="account-detail-remove-text">SimpleFIN no longer returns this account.</p>
-    <button type="button" class="btn btn-quiet" data-action="ask">Remove account</button>
-    <p class="account-detail-remove-note" hidden></p>
-  `;
-  if (message) {
-    const note = el.querySelector(".account-detail-remove-note");
-    note.textContent = message;
-    note.hidden = false;
-  }
-  el.querySelector('[data-action="ask"]').addEventListener("click", () =>
-    renderRemove(el, account, "confirm")
+// Power underneath: removing is a quiet button at the very bottom, and it
+// asks once, in place, before anything goes.
+function removal(box, account) {
+  box.innerHTML = `
+    <div class="card detail-remove"><p>SimpleFIN no longer returns this account. Its history stays until you remove it.</p>
+      <div class="tx-acts"><button type="button" class="btn btn-well lit" data-remove-account>Remove account</button></div></div>`;
+  const button = box.querySelector("[data-remove-account]");
+  button.addEventListener("click", () =>
+    askIn(button.parentElement, {
+      text: "Remove this account and all its transactions? A safety copy is saved first.",
+      yes: "Remove account",
+      run: async () => {
+        try {
+          await api.removeAccount(account.id);
+        } catch (err) {
+          const detail = err.detail || "";
+          say(
+            err.status !== 409
+              ? detail || "Couldn't remove it. Try again."
+              : detail.includes("goals")
+                ? "A goal lives in this account. Move or delete it first, then remove the account."
+                : "SimpleFIN is returning this account again, so it stays.",
+            { kind: "problem" },
+          );
+          return false;
+        }
+        say(`${shortName(account)} is gone. A safety copy was saved first`);
+        navigate("/accounts");
+        return true;
+      },
+    }),
   );
-}
-
-async function handleRemove(el, account) {
-  renderRemove(el, account, "removing");
-  try {
-    await api.removeAccount(account.id);
-  } catch (err) {
-    const detail = (err && err.detail) || "";
-    const message =
-      err && err.status === 409
-        ? detail.includes("goals")
-          ? "This account is home to a goal. Move or delete its goals first, then remove it."
-          : "SimpleFIN is returning this account again, so it stays."
-        : detail || "Couldn't remove it. Try again.";
-    renderRemove(el, account, "idle", message);
-    return;
-  }
-  window.location.hash = "#/accounts";
 }
