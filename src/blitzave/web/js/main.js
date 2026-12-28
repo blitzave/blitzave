@@ -5,10 +5,11 @@
 // the router. Page modules never see any of this: they get the element the
 // router renders them into, and the shared parts in ui.js.
 
-import * as api from "./api.js";
+import * as api from "./api.js?v=reconnect";
 import { startRouter, navigate } from "./router.js";
 import { mountGoose, close as closeGoose, isOpen as gooseIsOpen } from "./components/goose-bar.js";
-import { calm, closeMenus, escapeMenu, icon, say, wireUi } from "./ui.js";
+import { openReconnect } from "./components/reconnect.js";
+import { calm, closeMenus, escapeMenu, hush, icon, say, wireUi } from "./ui.js";
 import { closeSheet, sheetIsOpen, sheetMarkup, wireSheet } from "./sheet.js";
 
 // The how-to guide lives on the public site, not in the app: a link goes
@@ -323,15 +324,36 @@ async function handleSync() {
     const result = await api.sync();
     window.__bz.lastSyncedAt = result.last_synced_at;
     say("Everything is up to date");
+    bankAnswered(null);
   } catch (err) {
     if (err.status === 409) {
       waitForSync(); // one is already running: wait for it, no error
+      return;
+    }
+    if (err.problem) {
+      // The link itself, not a failure of theirs: said calmly, with the way back.
+      // A payment is between them and SimpleFIN, so a new token wouldn't help.
+      const act = err.problem === "payment" ? null : { label: "Reconnect", run: () => reconnect() };
+      say(err.detail, { kind: "info", act });
+      bankAnswered(err.problem);
       return;
     }
     say(err.detail || "Couldn't sync right now. Try again in a moment.", { kind: "problem" });
   } finally {
     if (!waitingForSync) showSync(false);
   }
+}
+
+/** A sync someone asked for got its answer: Home's line and the row in Settings
+ * catch up. `problem` is what's wrong with the link, or null. */
+function bankAnswered(problem) {
+  window.dispatchEvent(new CustomEvent("bz-bank", { detail: { problem } }));
+}
+
+/** The Reconnect sheet, from anywhere. Once the new link is in, it syncs. */
+function reconnect({ linked = false } = {}) {
+  hush();
+  openReconnect({ linked, done: handleSync });
 }
 
 // ------------------------------- Updates -------------------------------
@@ -478,10 +500,12 @@ async function boot() {
   wireShell();
 
   let connected = false;
+  let lost = false;
   let demo = false;
   try {
     const [profile, connect] = await Promise.all([api.profile(), api.connectStatus()]);
     connected = Boolean(connect.connected);
+    lost = connect.problem === "missing"; // connected once: Home says so, with Reconnect
     demo = profile.name === "demo";
     showProfile(profile, connect);
     if (profile.syncing) waitForSync();
@@ -492,7 +516,7 @@ async function boot() {
   const onboarded = localStorage.getItem("bz.onboarded") === "1";
 
   // Demo opens straight on Home: the point is to see it working first.
-  if (!demo && (!connected || !onboarded)) {
+  if (!demo && ((!connected && !lost) || !onboarded)) {
     root.classList.add("is-onboarding");
     navigate("/onboarding");
   }
@@ -501,6 +525,6 @@ async function boot() {
   loadUpdates();
 }
 
-window.__bz = { refreshShell, leftDemo, startOnboarding, loadUpdates, paint, demo: false, syncs: true, lastSyncedAt: null };
+window.__bz = { refreshShell, leftDemo, startOnboarding, reconnect, loadUpdates, paint, demo: false, syncs: true, lastSyncedAt: null };
 
 boot();

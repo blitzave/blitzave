@@ -5,6 +5,19 @@ What changed in each BlitZave version, in plain words. Newest first.
 To update, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)
 and drag it over the old one. Your data stays.
 
+## Unreleased
+
+### New
+
+- **Reconnect to SimpleFIN from the app.** If the link is gone, Home says so in one line,
+  with **Reconnect** beside it: get a new setup token, paste it, and BlitZave syncs. Your
+  history, categories and goals stay as they are. Settings has it too, for when you want a
+  new link. If SimpleFIN is waiting on a payment, the line says that instead and takes you there.
+
+### Fixed
+
+- A link that went missing no longer opens setup, as if you had never connected.
+
 ## 0.4.0 (2026-12-28)
 
 ### New

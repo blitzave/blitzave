@@ -107,7 +107,8 @@ def test_a_refused_sync_is_remembered_until_one_goes_through(
 ):
     _bank_answers(monkeypatch, status)
     refused = client.post("/api/sync")
-    assert (refused.status_code, refused.json()["detail"]) == (400, reason)
+    assert refused.status_code == 400
+    assert refused.json() == {"detail": reason, "problem": problem}
     assert _problem(client) == (problem, problem)
     assert client.get("/api/home").json()["sync_note"] == line
 
@@ -128,7 +129,8 @@ def test_being_offline_says_nothing_new_about_the_connection(client, monkeypatch
         raise httpx.ConnectError("no network")
 
     monkeypatch.setattr(httpx, "get", offline)
-    assert client.post("/api/sync").status_code == 400
+    refused = client.post("/api/sync")
+    assert (refused.status_code, refused.json()["problem"]) == (400, None)
     assert _problem(client) == (None, None)
 
     _bank_answers(monkeypatch, 403)

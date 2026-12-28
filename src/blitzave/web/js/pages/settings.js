@@ -12,7 +12,8 @@
 // Versioned import: profiles and the model list are newer than the api.js an
 // open tab may still hold (LESSONS.md 13).
 import * as api from "../api.js?v=your-data";
-import { esc, foldId, onSegments, pickSegment, say, segments, setFold } from "../ui.js";
+import { SIMPLEFIN_URL } from "../components/reconnect.js";
+import { esc, foldId, icon, onSegments, pickSegment, say, segments, setFold } from "../ui.js";
 
 const OTHER = "__other";
 const OLLAMA_URL = "http://127.0.0.1:11434";
@@ -60,16 +61,41 @@ async function renderYou(card) {
       ? `<div class="set-row"><div><strong>Your bank</strong><p>Read-only, through SimpleFIN. BlitZave can never move money.</p></div>
           <button type="button" class="btn btn-main lit" data-connect>Connect your bank</button></div>`
       : ""}
+    ${demo || connects ? "" : bankRow(connect)}
     <div class="set-row">
       <div><strong>Appearance</strong></div>
       ${segments("look", "Appearance", [["light", "Light"], ["dark", "Dark"], ["auto", "Like this device"]], window.__bzTheme.chosen)}
     </div>
     <div class="set-row" data-updates hidden></div>`;
   card.querySelector("[data-connect]")?.addEventListener("click", () => window.__bz.startOnboarding());
+  card.querySelector("[data-reconnect]")?.addEventListener("click", () =>
+    window.__bz.reconnect({ linked: connect.connected && !connect.problem }),
+  );
   onSegments(card, "profile", (name) => choose(card, name));
   onSegments(card, "look", (theme, button) => window.__bz.paint(theme, button));
   renderUpdates(card.querySelector("[data-updates]"));
 }
+
+/** The link to SimpleFIN, and the way to a new one. Blue only when it's needed. */
+function bankRow({ connected, problem }) {
+  if (problem === "payment") {
+    return `<div class="set-row"><div><strong>Bank connection</strong><p>SimpleFIN is waiting on a payment. Syncing picks up again after that.</p></div>
+      <a class="btn btn-well lit" href="${SIMPLEFIN_URL}" target="_blank" rel="noopener noreferrer">Open SimpleFIN${icon("out", "ic-s")}</a></div>`;
+  }
+  const lost = !connected || Boolean(problem);
+  return `<div class="set-row"><div><strong>Bank connection</strong>
+      <p>${lost ? "Not linked right now. Reconnect to bring in what is new." : "Linked through SimpleFIN. Read-only: BlitZave can never move money."}</p></div>
+    <button type="button" class="btn ${lost ? "btn-main" : "btn-well"} lit" data-reconnect>Reconnect</button></div>`;
+}
+
+// A sync just found the link gone, or working again: the row catches up.
+window.addEventListener("bz-bank", async () => {
+  const card = document.querySelector("[data-you]");
+  if (!card) return;
+  const held = card.contains(document.activeElement);
+  await renderYou(card);
+  if (held) card.querySelector("[data-reconnect]")?.focus({ preventScroll: true });
+});
 
 // The sidebar's menu can turn dark on too; the segments here follow it.
 window.addEventListener("bz-theme", () => {

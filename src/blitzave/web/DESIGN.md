@@ -69,6 +69,9 @@ beside its layout, as the pages do.
   slide), `orb`, `meter`, `segments`, `setFold`, `flip` (things that travel when the page
   changes: give them the same `data-flip`), `say`, `askIn`, `trouble`, dates, `calmName`.
 - **`js/sheet.js`:** `openSheet({ title, render(body), onClose })` and `closeSheet()`.
+- **`window.__bz.reconnect({ linked })`** (`js/components/reconnect.js`): the sheet for a new SimpleFIN
+  link. After a sync someone asked for, `main.js` sends `bz-bank` with `detail.problem`, and Home and
+  Settings catch up.
 
 Class names are shared by every stylesheet, so look for a name before you use it.
 

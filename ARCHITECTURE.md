@@ -567,7 +567,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | POST | `/connect` | Exchanges a setup token for an access URL and stores it in the keychain. Connected already, it replaces the saved one and changes nothing else; a refused token leaves the old one working. 409 while a sync runs, before the token is used. |
 | GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, whether it has a bank to sync, `last_synced_at` (unix seconds of the last full sync, or null), and `in_app` (true only inside the app: the UI's one signal for showing Settings' "Your data"). |
 | PUT | `/profile` | Opens Live or Demo. Demo starts over; Live is 409 until there's a token or a database, and always in `--demo`. |
-| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. |
+| POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. A 400 carries `problem` beside `detail`: `missing`, `revoked` or `payment` when it's the connection, else null. |
 | POST | `/sync/month` | Re-fetches one calendar month. |
 | GET | `/updates` | What the update check last stored. Never goes online. Inside the app, `handled_by_app` is true and there's never a newer version: the app updates itself. |
 | PUT | `/updates` | Turns the daily update check on or off. 409 inside the app, where the check stays off. |

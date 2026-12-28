@@ -312,8 +312,8 @@ from Applications to the Trash.
 
 | Symptom | What to do |
 |---|---|
-| "SimpleFIN access was revoked" | Create a new setup token in SimpleFIN and quit BlitZave. In Keychain Access, delete the `io.github.blitzave.blitzave` item with the account `simplefin_access_url`. Open BlitZave again and it asks for the new token; your data is still there. |
-| "Your SimpleFIN subscription needs payment" | Renew your SimpleFIN Bridge subscription, then sync again. |
+| "BlitZave isn't linked to SimpleFIN right now" | Choose **Reconnect**, get a new setup token from SimpleFIN and paste it. Your history, categories and goals stay as they are. |
+| "SimpleFIN is waiting on a payment" | Renew your SimpleFIN Bridge subscription, then sync again. |
 | An account shows the wrong type | Open the account's `⋯` menu and choose **Change what it's for**. |
 | Goose: "couldn't reach the model at 127.0.0.1:11434" | Ollama isn't running. Open the Ollama app and ask again. |
 | Goose: "the model answered 404" | Ollama doesn't have that model. Run `ollama pull` with the name you typed, or pick another under **Goose's model** in **Settings**. |

@@ -485,14 +485,19 @@ def choose_profile(choice: ProfileChoice, request: Request) -> dict:
     return _profile_status(request)
 
 
-@router.post("/sync")
-def sync() -> dict:
+@router.post("/sync", response_model=None)
+def sync() -> dict | JSONResponse:
     try:
         result = jobs.sync()
     except jobs.SyncRunning as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except jobs.SyncError as e:
-        raise HTTPException(status_code=400, detail=connection_reason(e.problem) or str(e)) from e
+        # `problem` ("missing", "revoked", "payment", or None) is this sync's own
+        # answer: what the UI offers next to the words.
+        return JSONResponse(
+            status_code=400,
+            content={"detail": connection_reason(e.problem) or str(e), "problem": e.problem},
+        )
     conn = db.connect()
     try:
         return {**result, "last_synced_at": ingest.last_ok_at(conn, jobs.SYNC_JOB)}

@@ -88,6 +88,11 @@
 .when b { font-size: 15.5px; font-weight: 700; }
 .when i { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
 .say-note { margin-top: 6px; font-size: 14.5px; color: var(--ink-3); }
+/* The link to SimpleFIN is gone: the line, and the way back at its end. */
+.bz .say p.say-note { max-width: 30em; margin-top: 14px; font-size: 14.5px; line-height: 1.5; letter-spacing: 0; color: var(--ink-3); text-wrap: balance; }
+.bz .home.is-open .say p.say-note { grid-column: 1 / -1; max-width: none; }
+.bz .note-act { display: inline-flex; align-items: center; gap: 2px; min-height: 0; margin: -12px -8px; padding: 12px 8px; border-radius: 12px; font-size: inherit; font-weight: 660; color: var(--accent-text); }
+.bz .note-act:focus-visible { outline: 2px solid var(--accent); outline-offset: -6px; }
 .disc-star { width: 1.5em; height: 1.5em; margin-bottom: -0.2em; fill: var(--to); }
 .home.is-open .disc-star { display: none; }
 .line-btn .name { overflow-wrap: break-word; }
