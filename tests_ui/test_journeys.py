@@ -172,7 +172,9 @@ def test_6_quit_and_reopen_keeps_the_change(page, watch, engine, new_engine, tmp
 
     folder.reopen()
     reload(page)
-    # A Live folder with no bank connected opens on setup, so the page is one hash away.
+    # A Live folder with no bank connected opens on setup, so the page is one hash
+    # away. Until setup shows, the app would take the page back there.
+    expect(page.get_by_role("button", name="Get started")).to_be_visible()
     first_transaction(page)
     expect(category_of(page, tx_id)).to_contain_text(new)
     watch.check()
