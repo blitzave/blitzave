@@ -7,6 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 import keyring
+from keyring.errors import KeyringError
 
 from blitzave import keychain
 from blitzave.api.money import parse_amount
@@ -56,6 +57,10 @@ class ClaimAlreadyUsedError(SimpleFinError):
 
 class NotConnectedError(SimpleFinError):
     """No SimpleFIN access URL is stored yet; call connect() first."""
+
+
+class NotSavedError(SimpleFinError):
+    """The token was claimed, but the keychain didn't keep what it bought."""
 
 
 class AccessRevokedError(SimpleFinError):
@@ -129,7 +134,15 @@ def connect(setup_token: str) -> str:
     """Claim a setup token, store the access URL in the keychain, and return
     its hash (the only part of this that's safe to persist elsewhere)."""
     access_url = claim_access_url(setup_token)
-    store_access_url(access_url)
+    try:
+        store_access_url(access_url)
+    except (KeyringError, OSError) as e:  # OSError: the file, with no keychain
+        # The token is spent, so trying it again can't work. Never e's words:
+        # they can name the store.
+        raise NotSavedError(
+            "This device's keychain didn't save the connection. That setup token is "
+            "used up now, so make a new one at SimpleFIN and try again."
+        ) from e
     return access_url_hash(access_url)
 
 
