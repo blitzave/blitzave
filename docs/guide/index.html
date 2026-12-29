@@ -334,7 +334,7 @@
         <ol class="steps">
           <li><b><a href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg">Download BlitZave for Mac</a>.</b> Open the file and drag BlitZave onto the Applications folder.</li>
           <li><b>Open it once.</b> macOS says it can't verify BlitZave, because it isn't in Apple's paid developer program yet. Choose <span class="ui">Done</span>, not <span class="ui">Move to Trash</span>.</li>
-          <li><b>Allow it.</b> In <span class="ui">System Settings</span>, open <span class="ui">Privacy &amp; Security</span>, scroll down to Security, and choose <span class="ui">Open Anyway</span>. macOS asks for your password. You do this once for each version you install.</li>
+          <li><b>Allow it.</b> In <span class="ui">System Settings</span>, open <span class="ui">Privacy &amp; Security</span>, scroll down to Security, and choose <span class="ui">Open Anyway</span>. macOS asks for your password. You do this once for each version you download, and not for the updates BlitZave installs itself.</li>
         </ol>
         <div class="note"><b>Want to check the download?</b> Each <a href="https://github.com/blitzave/blitzave/releases/latest">release</a> has a <code>BlitZave.dmg.sha256</code> beside it. Run <code>shasum -a 256 ~/Downloads/BlitZave.dmg</code> and compare the two.</div>
 
@@ -356,7 +356,9 @@
 
         <h3>Updating</h3>
         <div class="prose">
-          <p>BlitZave doesn't update itself. Quit it, <a href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg">download the new version</a> and drag it over the old one. Your data stays, and BlitZave saves a safety copy before the new version opens it. macOS may ask again before it opens, and before BlitZave reads its bank token from your keychain.</p>
+          <p>From version 0.4.1, BlitZave updates itself. Once a day it asks GitHub for a newer version, downloads it, and puts it in when you quit. To have it sooner, choose <span class="ui">Restart now</span> in <span class="ui">Settings</span>, or <span class="ui">Restart to Update</span> in the BlitZave menu. To turn it off, use <span class="ui">Keep BlitZave up to date</span> in <span class="ui">Settings</span>.</p>
+          <p>On 0.4.0 or older, do it by hand once: quit BlitZave, <a href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg">download the new version</a> and drag it over the old one. macOS asks you to choose <span class="ui">Open Anyway</span> again, and may ask before BlitZave reads its bank token from your keychain.</p>
+          <p>Either way your data stays, and BlitZave saves a safety copy before a new version opens it.</p>
           <p>To hear about new versions by email, choose <strong>Watch</strong>, <strong>Custom</strong>, <strong>Releases</strong> on <a href="https://github.com/blitzave/blitzave" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
         </div>
 
@@ -917,7 +919,8 @@
         <h3>What leaves your device</h3>
         <div class="prose">
           <ul>
-            <li><strong>The bank sync,</strong> to your own SimpleFIN account. That's the only call BlitZave makes by default.</li>
+            <li><strong>The bank sync,</strong> to your own SimpleFIN account.</li>
+            <li><strong>The update check,</strong> from version 0.4.1: once a day, BlitZave asks GitHub for a newer version. It sends nothing about you or your money, starts only after BlitZave has told you about it, and turns off in <span class="ui">Settings</span>.</li>
             <li><strong>Goose's questions,</strong> only if you chose Claude: your question, today's date, your category and tag names, and your accounts as types. Never a transaction or an amount. With Ollama on your device, nothing leaves.</li>
             <li><strong>Nothing else.</strong> BlitZave opens no port at all, so other devices on your network can't reach it. No analytics, no telemetry, no remote fonts.</li>
           </ul>
