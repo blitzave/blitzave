@@ -197,8 +197,9 @@ Uvicorn and its extras are no longer in the payload (about 9 MB less).
 ## Still true from the spike, for the next tasks
 
 - **Signing:** with the hardened runtime on, macOS refuses a `libpython` signed differently
-  from the app ("different Team IDs"). `tauri.conf.json` has it off, which is only right for
-  an unsigned build. A Developer ID build must sign `libpython` and every `.so` in `Resources/`
+  from the app ("different Team IDs"). It's on, so no other program can load itself into
+  BlitZave and read its keychain entries, and `entitlements.plist` lifts only that one rule.
+  A Developer ID build should drop the exception, and must sign `libpython` and every `.so` in `Resources/`
   with the same identity.
 - **Rust 1.93 on macOS 27:** a release build fails unless `Cargo.toml` leaves build-time
   tools unstripped (the `build-override`). Re-check on each Rust upgrade.

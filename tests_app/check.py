@@ -16,12 +16,15 @@ It proves, in order:
      every changed file; locally only ours and the temp folders, never other apps' files.
   5. No development parts: the program holds none of app/src/dev.rs, which runs the engine from
      a source folder. Only debug builds have it.
+  6. Hardened: macOS keeps other programs' code out of the app (the hardened runtime), with
+     only the one exception in app/entitlements.plist.
 Run it against a throwaway --dest, never your own /Applications. Never prints file contents.
 """
 
 import argparse
 import json
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -95,6 +98,17 @@ def install(dmg, dest):
         run("hdiutil", "detach", mount)
         os.rmdir(mount)
     return app
+
+
+def hardened(app):
+    """What's wrong with the app's hardened runtime, or None."""
+    signature = run("codesign", "-dv", str(app)).stderr
+    if not re.search(r"flags=\S*\bruntime\b", signature):
+        return "the hardened runtime is off"
+    asked = run("codesign", "-d", "--entitlements", "-", "--xml", str(app)).stdout
+    allowed = {"com.apple.security.cs.disable-library-validation": True}
+    found = plistlib.loads(asked.encode()) if asked else {}
+    return None if found == allowed else f"its exceptions are {found}"
 
 
 def open_ports(pid):
@@ -173,6 +187,10 @@ def main():
         failures.append("Development parts: this is a debug build (app/src/dev.rs is in it)")
     else:
         print("no development parts: ok")
+    if wrong := hardened(app):
+        failures.append(f"Hardened: {wrong}")
+    else:
+        print("hardened: ok")
 
     home = Path.home()
     temp = os.environ.get("TMPDIR", "/private/tmp")

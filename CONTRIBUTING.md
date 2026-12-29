@@ -116,7 +116,7 @@ needed.
 git clone https://github.com/blitzave/blitzave.git
 cd blitzave
 uv sync                  # install, including dev tools
-uv run blitzave          # http://127.0.0.1:8742 (API docs at /docs)
+uv run blitzave          # http://127.0.0.1:8742 (the API: /openapi.json)
 uv run blitzave --demo   # a made-up household on :8791; Ctrl+C deletes it
 uv run pytest            # tests
 uv run --group ui pytest -q tests_ui --browser webkit --browser chromium  # pages and journeys; see tests_ui/README.md
@@ -198,7 +198,9 @@ from `pyproject.toml`:
 
 Installed apps update themselves from `latest.json` and `BlitZave.app.tar.gz`, which the
 release signs with BlitZave's updater key: the secrets `TAURI_SIGNING_PRIVATE_KEY` and
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and its public half in `app/tauri.conf.json`. Keep a
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the GitHub environment `release`, which only `main`
+may use, and its public half in `app/tauri.conf.json`. Only the `sign` job sees them, and it
+builds nothing: a build runs every package's own code. Never give them to another job. Keep a
 copy of the private key offline: without it, installed apps can never update again.
 
 A merge that doesn't change the version releases nothing. Don't publish

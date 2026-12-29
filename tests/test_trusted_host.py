@@ -13,9 +13,9 @@ FOREIGN_HOST = "evil.example:8742"
 # The CLI's two names, and the name the app's window asks with on Windows.
 LOCAL_HOSTS = ["127.0.0.1:8742", "localhost:8742", "blitzave.localhost"]
 
-# One of each kind of thing the server answers: the API, the docs page, the
+# One of each kind of thing the server answers: the API, its description, the
 # debug page and the UI. The check wraps the whole app, mounts included.
-SERVED_PATHS = ["/api/health", "/api/transactions", "/docs", "/dev/", "/"]
+SERVED_PATHS = ["/api/health", "/api/transactions", "/openapi.json", "/dev/", "/"]
 
 
 @pytest.fixture(autouse=True)
@@ -62,3 +62,9 @@ def test_a_request_with_no_host_header_is_refused(client):
     # HTTP/1.1 requires Host, and a browser always sends one.
     response = client.get("/api/health", headers={"Host": ""})
     assert response.status_code == 400
+
+
+def test_no_page_runs_another_sites_script(client):
+    """FastAPI's own /docs and /redoc do, right beside the money data."""
+    for path in ("/docs", "/redoc", "/docs/oauth2-redirect"):
+        assert client.get(path).status_code == 404

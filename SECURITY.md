@@ -30,6 +30,9 @@ listens only on `127.0.0.1`. The issues we care most about:
   sent): on in the Mac app once it has said so, opt-in elsewhere.
 - The Mac app installing an update that isn't signed with BlitZave's updater key, or an
   older version (`app/src/updates.rs`).
+- Another program getting inside the running Mac app (it has macOS's hardened runtime). A
+  program that already runs as you can still read your files, BlitZave's data included, and
+  change the app itself; only macOS can guard against that.
 - Paths outside `src/blitzave/web/` being served by the static file server.
 - Money integrity bugs: amounts that are rounded, duplicated, or changed
   silently.
