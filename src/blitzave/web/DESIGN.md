@@ -12,7 +12,7 @@ everywhere, and ONE blue accent that means action and nothing else. A sidebar on
 left, flush with the window's edges, a large title that shrinks into a bar as the page scrolls,
 and Goose in the bottom right corner. On a phone the sidebar becomes tabs. Light and dark are the
 same design: every color is a token with both values, and `js/theme.js` sets `data-theme` on
-`<html>` before the first paint. The choice is Light, Dark, or like the device.
+`<html>` before the first paint. It opens in Light; Settings also has Dark, and like the device.
 
 **Three rules of motion**
 

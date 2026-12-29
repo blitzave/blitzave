@@ -155,7 +155,7 @@ def test_demo_never_touches_the_network(home, monkeypatch):
     jobs.set_update_check(True)  # even with the update check on
     with _client() as client:  # a startup: the sync and the update check
         assert client.get("/api/connect").json() == {
-            "connected": False, "demo": True, "can_connect": True
+            "connected": False, "problem": None, "demo": True, "can_connect": True
         }
 
 
@@ -212,7 +212,7 @@ def test_connecting_from_demo_opens_live_and_keeps_demo(home, monkeypatch, fake_
         assert client.post("/api/connect", json={"setup_token": CLAIM_TOKEN}).status_code == 200
         after = client.get("/api/connect").json()
 
-    assert after == {"connected": True, "demo": False, "can_connect": True}
+    assert after == {"connected": True, "problem": None, "demo": False, "can_connect": True}
     assert jobs.PROFILE is jobs.LIVE
     assert db.home_dir() == home
     assert (home / "blitzave.db").exists()

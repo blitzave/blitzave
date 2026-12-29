@@ -5,10 +5,13 @@ What changed in each BlitZave version, in plain words. Newest first.
 To update, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)
 and drag it over the old one. Your data stays.
 
-## Not released yet
+## Unreleased
 
-### New
-
+- **BlitZave opens in light mode,** whatever your Mac is set to. Dark, and following your
+  Mac, are in Settings, under Appearance. If you had it following your Mac, choose **Like
+  this device** once more.
+- **The download opens a proper install window:** drag BlitZave onto Applications, with the
+  steps for the first time you open it.
 - **Categories has a Tags view.** What each tag adds up to over its own dates, such as a
   whole trip. Open one to see which categories it went to, and its months. In Totals, a
   category now lists the tags inside it. The Demo household has two tags to try it on.
@@ -20,6 +23,7 @@ and drag it over the old one. Your data stays.
 - **Transactions keep going.** Scroll past the first of the month and the month before
   follows on. The month at the top stays in view and changes as you scroll. Search and
   filters run on into earlier months too.
+
 
 ## 0.4.0 (2026-12-28)
 

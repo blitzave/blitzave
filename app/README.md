@@ -131,10 +131,12 @@ cd app
 uvx uv@latest run --no-project python/build.py             # the payload (needs a uv that knows Python 3.15.3)
 cargo fmt --check && cargo clippy --all-targets -- -D warnings
 npx --yes @tauri-apps/cli@2.13.1 build --bundles app        # target/release/bundle/macos/BlitZave.app
-CI=true npx --yes @tauri-apps/cli@2.13.1 build --bundles dmg   # the .dmg (CI=true skips a Finder prompt)
+mkdir -p target/release/bundle/dmg
+uvx dmgbuild==1.6.7 -s dmg/settings.py -D settings=dmg/settings.py -D app=target/release/bundle/macos/BlitZave.app BlitZave target/release/bundle/dmg/BlitZave.dmg
 ```
 
-The `.dmg` build clears the `macos/` folder, so build the `.app` again after it if you need both.
+`dmg/settings.py` lays out the window the `.dmg` opens, and `dmg/background.svg` is its picture. After
+changing the picture, draw it again as `background.png` (640 by 400) and `background@2x.png`.
 Never open the built app normally on a machine with real data: it creates its data folder
 and reads the keychain. Use `--self-check`.
 

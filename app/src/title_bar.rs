@@ -2,7 +2,7 @@
 //! and moves, zooms and fills the screen as in any Mac app. BlitZave gives it the
 //! sidebar's color, so the two read as one frame around the page.
 //!
-//! Light or dark is the Mac's choice until one is picked in Settings. That choice
+//! It's light until dark, or the Mac's own choice, is picked in Settings. That choice
 //! lives in the page, so native.js says it here, on blitzave://localhost/window/…,
 //! which the engine never sees. The page gets no other power over the window, and
 //! no Tauri command is open to it.

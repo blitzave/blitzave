@@ -564,8 +564,8 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/health` | Liveness. |
-| GET | `/connect` | Whether a SimpleFIN access URL is in the keychain, whether Demo is showing, and whether this run can connect (not `--demo`). |
-| POST | `/connect` | Exchanges a setup token for an access URL and stores it in the keychain. |
+| GET | `/connect` | Whether a SimpleFIN access URL is in the keychain, whether Demo is showing, and whether this run can connect (not `--demo`). `problem` is `missing` (connected once, but the token is gone), `revoked`, `payment` or null. |
+| POST | `/connect` | Exchanges a setup token for an access URL and stores it in the keychain. Connected already, it replaces the saved one and changes nothing else; a refused token leaves the old one working. 409 while a sync runs, before the token is used. |
 | GET | `/profile` | Which profile is showing (`live` or `demo`), whether Live can open, whether it has a bank to sync, `last_synced_at` (unix seconds of the last full sync, or null), and `in_app` (true only inside the app: the UI's one signal for showing Settings' "Your data"). |
 | PUT | `/profile` | Opens Live or Demo. Demo starts over; Live is 409 until there's a token or a database, and always in `--demo`. |
 | POST | `/sync` | Runs the sync pipeline now. 400 in Demo, which has no bank. Also returns `last_synced_at`. |
@@ -584,7 +584,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/categories/{id}/trend` | A spending or income category's last 12 months, ready to draw: heights from 0 to 1, the scale, its budget as a monthly amount, and its usual pace over 3, 6, 12 and 60 months (`ready` once there's that much history). 409 for a savings category. |
 | PATCH | `/categories/{id}` | Edits name, kind, plan, goal home, `completed_on`, `is_milestone`, or `milestone_id` (a critical goal joins a milestone; null leaves it). Completing a milestone completes its goals. |
 | DELETE | `/categories/{id}` | Deletes it. 409 while transactions use it, or while goals belong to a milestone. |
-| GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), three figures (spent so far, set aside this month, goals underway), the overview's `cash_display`, `owed_display` and `saved_for_goals_display` (null when there's no account of that kind), plus `sync_note`: the one line about banks that didn't update, or SimpleFIN's note when it named no bank, or null. Read-only. |
+| GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), three figures (spent so far, set aside this month, goals underway), the overview's `cash_display`, `owed_display` and `saved_for_goals_display` (null when there's no account of that kind), plus `sync_note`: the one line about the connection when SimpleFIN can't be used, else about banks that didn't update, or SimpleFIN's note when it named no bank, or null. `connection_problem` says when it's the connection (`missing`, `revoked`, `payment`). Read-only. |
 | GET | `/recurring` | The series found among debits in `activity` (merchant, `every_days`, `every_display`, amount, any one `price_change`, first and last charge, `active`, `next_on` (when the next charge is due: the same day next month for a monthly bill, else the usual gap after the last; null once lapsed), and `charges`: every charge in it, newest first, as id, date and amount), the monthly cost of the active ones, and `history_from`, the date the data starts. Computed on every request; no table. |
 | GET | `/goals` | Goal accounts with their goals filled in line (each with a `pace_line`), the total, open `milestones` with their accounts, completed goals and milestones, and any "was that the goal?" questions. |
 | PUT | `/accounts/{id}/goal-order` | Reorders an account's goals; returns the new split. |
