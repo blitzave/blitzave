@@ -44,7 +44,8 @@ accurate. In practice:
 - **Local-first.** The server binds to `127.0.0.1` only. The only network call
   on by default is the user's own bank sync. The one optional call, a daily
   update check, stays off until the user turns it on and sends nothing about
-  them. No telemetry, no analytics, no remote fonts or CDNs in the UI.
+  them. The Mac app is the exception: it says that it updates itself, then does,
+  until Settings turns it off (`app/src/updates.rs`). No telemetry, no analytics, no remote fonts or CDNs in the UI.
 - **Secrets live in the OS keychain** (or, with none, a 0600 file in the data
   folder: `keychain.py`), never in the database, logs, exports,
   issues, or screenshots.
@@ -194,6 +195,11 @@ from `pyproject.toml`:
 4. Once `vX.Y.Z` is out, run `uv run python tests/upgrades/make.py X.Y.Z` and
    merge the two files it writes. From then on, every change is tested
    upgrading a database that version wrote (`tests/test_upgrades.py`).
+
+Installed apps update themselves from `latest.json` and `BlitZave.app.tar.gz`, which the
+release signs with BlitZave's updater key: the secrets `TAURI_SIGNING_PRIVATE_KEY` and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and its public half in `app/tauri.conf.json`. Keep a
+copy of the private key offline: without it, installed apps can never update again.
 
 A merge that doesn't change the version releases nothing. Don't publish
 releases by hand: the tag has to match `pyproject.toml`.

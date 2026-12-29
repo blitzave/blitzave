@@ -91,6 +91,7 @@ export function render(root) {
           <div class="card ob-ask" data-updates hidden><strong>Check for updates?</strong>
             <p>Once a day, BlitZave can ask GitHub if there's a newer version. It sends nothing about you or your money.</p>
             <div class="fold is-open" data-choices><div class="in"><div class="ob-two"><button type="button" class="btn btn-well lit" data-check="yes">Yes, check</button><button type="button" class="btn btn-well lit" data-check="no">No thanks</button></div></div></div></div>
+          <p class="ob-small" data-app-updates hidden>BlitZave keeps itself up to date: once a day it asks GitHub for a newer version, and sends nothing about you. Settings can turn that off.</p>
           <button type="button" class="btn btn-main lit ob-cta" data-enter>Take me in</button>
           <button type="button" class="btn btn-quiet ob-goal" data-goal>Set my first goal</button>`)}
       </div>
@@ -360,11 +361,16 @@ export function render(root) {
 
   // --------------------------------- 5 ---------------------------------
   // Neither answer is chosen for them. Skipping it, or setup, leaves checks
-  // off. Inside the app the app keeps itself up to date, so it isn't asked.
+  // off. The app keeps itself up to date: it says so here, and looks only after that.
 
   async function askUpdates() {
     const status = await api.updateStatus().catch(() => null);
     if (alive()) $("[data-updates]").hidden = !status || status.handled_by_app || status.enabled !== null;
+    if (!status?.handled_by_app) return;
+    const app = await api.appUpdates().catch(() => null);
+    if (!alive() || !app?.works || !app.automatic) return;
+    $("[data-app-updates]").hidden = false;
+    if (!app.told) api.appUpdates("told").catch(() => {});
   }
 
   async function answerUpdates(yes) {

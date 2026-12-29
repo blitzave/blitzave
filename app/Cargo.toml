@@ -30,6 +30,11 @@ tauri-plugin-opener = "2.7.3"
 # The Mac's Save window (files.rs): the crate tauri-plugin-dialog is
 # built on, used directly because the plugin cannot be used unregistered.
 rfd = { version = "0.17", default-features = false }
+# Keeps the app up to date (updates.rs), and passes the keychain entries on
+# to the new version (handover.rs).
+tauri-plugin-updater = "2.14.1"
+security-framework = "3"
+libc = "0.2"
 
 # Still needed with Rust 1.93.1 (checked 2026-12-17, macOS 27): a release build
 # strips the proc-macro libraries it has just built, and macOS 27's loader then

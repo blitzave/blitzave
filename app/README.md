@@ -38,6 +38,15 @@ BlitZave.app
   screen are what they are in any Mac app. It has the sidebar's color. When Light or Dark is
   picked in Settings, `native.js` says so on `blitzave://localhost/window/`, which the engine
   never sees.
+- `src/updates.rs` keeps the app up to date with Tauri's updater: it asks GitHub's newest
+  release for `latest.json` as the app opens and once a day, once the page has said so, and
+  puts the new version in as the app quits. The page asks and chooses on
+  `blitzave://localhost/app/updates`, which the engine never sees; the choice is in
+  `updates.json` in the data folder. A copy that can't be replaced without an administrator's
+  password (on the disk image, say) never tries. Neither do debug builds and self-checks.
+- `src/handover.rs`: without Apple's signature macOS takes each version for another app, and
+  would ask for the Mac's password before it read the last one's keychain entries. So the old
+  version passes them through a pipe to the new one (`blitzave-app --adopt`).
 - The window has that color from the first moment, light or dark as the Mac is, so it opens
   without a flash.
 - `src/dev.rs` and `src/reload.py` are the development app (below). Only debug builds have them.

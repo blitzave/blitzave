@@ -26,7 +26,10 @@ listens only on `127.0.0.1`. The issues we care most about:
   `credentials.json` used where there's no keychain) into the
   database, logs, exports, or error messages.
 - Data leaving the machine other than the user's own SimpleFIN sync and the
-  opt-in update check (a single request for the latest release, nothing sent).
+  update check (requests to GitHub for the latest release, nothing about the user
+  sent): on in the Mac app once it has said so, opt-in elsewhere.
+- The Mac app installing an update that isn't signed with BlitZave's updater key, or an
+  older version (`app/src/updates.rs`).
 - Paths outside `src/blitzave/web/` being served by the static file server.
 - Money integrity bugs: amounts that are rounded, duplicated, or changed
   silently.

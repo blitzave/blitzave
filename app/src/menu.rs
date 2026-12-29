@@ -1,9 +1,10 @@
 //! The Mac menu bar, written out in full so it reads like the menu itself.
-//! Only two items are BlitZave's own: Settings… (⌘,) and Sync (⌘R). The rest
+//! Three items are BlitZave's own: Check for Updates… (updates.rs), Settings… (⌘,)
+//! and Sync (⌘R). The rest
 //! are macOS's standard items: Edit's Cut/Copy/Paste/Undo/Select All are what
 //! make those shortcuts work in the page's text fields.
 //!
-//! Both of BlitZave's items reach the page the same way: a one-line script,
+//! Settings and Sync reach the page the same way: a one-line script,
 //! run with `eval`. The page's code isn't touched and gets no IPC.
 
 use tauri::menu::{
@@ -13,6 +14,7 @@ use tauri::{AppHandle, Manager, Wry};
 
 const SETTINGS: &str = "settings";
 const SYNC: &str = "sync";
+const UPDATE: &str = "update";
 
 /// Shows the page's Settings.
 const SHOW_SETTINGS: &str = r##"location.hash = "#/settings";"##;
@@ -26,12 +28,15 @@ const PRESS_SYNC: &str = r#"document.getElementById("sync-btn")?.click();"#;
 /// No Help menu until there's help to put in it.
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let name = app.package_info().name.clone();
+    let update = MenuItem::with_id(app, UPDATE, crate::updates::MENU_CHECK, true, None::<&str>)?;
+    crate::updates::keep_menu_item(update.clone());
     let app_menu = Submenu::with_items(
         app,
         name,
         true,
         &[
             &Standard::about(app, None, None)?,
+            &update,
             &Standard::separator(app)?,
             &MenuItem::with_id(app, SETTINGS, "Settings…", true, Some("CmdOrCtrl+,"))?,
             &Standard::separator(app)?,
@@ -91,6 +96,7 @@ pub fn on_event(app: &AppHandle, event: MenuEvent) {
     let script = match event.id().as_ref() {
         SETTINGS => SHOW_SETTINGS,
         SYNC => PRESS_SYNC,
+        UPDATE => return crate::updates::asked(app),
         _ => return,
     };
     if let Some(window) = app.get_webview_window("main") {

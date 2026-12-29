@@ -127,6 +127,14 @@ export function setUpdateCheck(enabled) {
   });
 }
 
+// Inside the app the shell answers these itself (app/src/updates.rs), never the engine:
+// { works, automatic, told, news, ready: version|null }. works is false for a copy that
+// can't replace itself, like one still on the disk image. choice: "on" | "off" | "told"
+// (the page has said that BlitZave updates itself) | "seen" (and that it just did) | "restart".
+export function appUpdates(choice) {
+  return choice ? request(`/app/updates/${choice}`, { method: "POST" }) : request("/app/updates");
+}
+
 // ----------------------------- Your data (the app only) -----------------------------
 // Safety copies, restoring one, and deleting everything. Anywhere but the app
 // the engine answers 409; the UI asks profile().in_app before showing any of it.

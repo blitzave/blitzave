@@ -17,6 +17,16 @@ on:
       signed:
         type: boolean
         required: true
+      updates:
+        # Also pack the file that installed apps update themselves with, signed with
+        # BlitZave's own updater key (not Apple's). Releases only.
+        type: boolean
+        default: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
 
 permissions:
   contents: read
@@ -63,7 +73,18 @@ jobs:
       - name: Package, unsigned
         env:
           APPLE_SIGNING_IDENTITY: "-" # ad hoc, so it still runs on Apple silicon
-        run: npx --yes @tauri-apps/cli@2.13.1 build --bundles app --config "{\"version\":\"$VERSION\"}"
+          UPDATES: ${{ inputs.updates }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.updates && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.updates && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          if [ "$UPDATES" = true ]; then
+            if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || ! jq -e '.plugins.updater.pubkey != ""' tauri.conf.json > /dev/null; then
+              echo "::error::The updater key is missing: the secret TAURI_SIGNING_PRIVATE_KEY, or its public half in tauri.conf.json."
+              exit 1
+            fi
+          fi
+          npx --yes @tauri-apps/cli@2.13.1 build --bundles app \
+            --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":$UPDATES}}"
       - name: Install window
         # Not Tauri's own .dmg: it has Finder arrange the window, and skips that here.
         run: |

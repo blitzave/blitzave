@@ -237,6 +237,16 @@ pub fn handle(request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     }
 }
 
+/// What the engine keeps in the keychain, for a new version to take over
+/// (handover.rs). Empty if it can't be read without asking.
+pub fn secrets() -> crate::handover::Secrets {
+    let _no_prompts =
+        security_framework::os::macos::keychain::SecKeychain::disable_user_interaction();
+    let host = HOST.read().unwrap();
+    Python::attach(|py| running(&host)?.bind(py).call_method0("secrets")?.extract())
+        .unwrap_or_default()
+}
+
 /// The engine's shutdown.
 pub fn stop() {
     let host = HOST.read().unwrap();

@@ -11,7 +11,8 @@ name: Release
 # The Mac app goes out with it, as BlitZave.dmg and its checksum. The name has no
 # version in it on purpose: the website's button always asks for
 # releases/latest/download/BlitZave.dmg. The app isn't signed by Apple's Developer
-# Program yet, so macOS warns before it first opens.
+# Program yet, so macOS warns before it first opens. Beside it go BlitZave.app.tar.gz
+# and latest.json, which installed apps update themselves with.
 on:
   workflow_run:
     workflows: [CI]
@@ -73,6 +74,10 @@ jobs:
       sha: ${{ github.event.workflow_run.head_sha }}
       version: ${{ needs.version.outputs.version }}
       signed: false
+      updates: true
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   release:
     name: Publish the release
@@ -107,6 +112,12 @@ jobs:
           mkdir out
           cp packages/dmg/*.dmg out/BlitZave.dmg # fails if there isn't exactly one
           (cd out && sha256sum BlitZave.dmg | tee BlitZave.dmg.sha256)
+          # What installed apps ask for (app/src/updates.rs): the newest version, where
+          # it is, and its signature. They refuse a file the signature doesn't match.
+          cp packages/macos/BlitZave.app.tar.gz out/
+          jq -n --arg version "$version" --rawfile signature packages/macos/BlitZave.app.tar.gz.sig \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/BlitZave.app.tar.gz" \
+            '{version: $version, platforms: {"darwin-aarch64": {url: $url, signature: $signature}}}' > out/latest.json
           # gh uploads the files to a draft first, then publishes it, so the
           # website's button never finds a release without its download.
           gh release create "v$version" --target "$HEAD_SHA" --title "BlitZave $version" --notes-file "$notes" out/*
