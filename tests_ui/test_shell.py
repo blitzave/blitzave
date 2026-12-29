@@ -533,3 +533,28 @@ def test_without_a_model_the_layer_says_so(page, engine, watch):
     expect(bar(page)).to_be_hidden()
     expect(page).to_have_url(re.compile("#/settings"))
     watch.check()
+
+
+FEEDBACK = "https://blitzave.github.io/blitzave/#feedback"
+
+
+def opens_the_sites_form(link):
+    """A link out, in the browser. The app has no form of its own to send from."""
+    expect(link).to_be_visible()
+    expect(link).to_have_attribute("href", FEEDBACK)
+    expect(link).to_have_attribute("target", "_blank")
+    expect(link).to_have_attribute("rel", "noopener noreferrer")
+
+
+@pytest.mark.parametrize(
+    "browser_context_args",
+    [{"viewport": {"width": 1280, "height": 800}}, {"viewport": {"width": 390, "height": 844}}],
+    ids=["laptop", "phone"],
+    indirect=True,
+)
+def test_feedback_is_in_the_menu_and_in_settings(page, watch):
+    page.goto("/#/settings")
+    opens_the_sites_form(page.get_by_role("link", name="Contact the developer"))
+    page.get_by_role("button", name="This device").click()
+    opens_the_sites_form(page.get_by_role("menuitem", name="Send feedback"))
+    watch.check()  # which also fails on any request that left the app
