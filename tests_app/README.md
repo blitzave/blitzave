@@ -6,7 +6,7 @@ every pull request (`.github/workflows/app.yml`). It uses only Python's standard
 
 | Check | What it proves |
 |---|---|
-| Install | The `.dmg` opens and `BlitZave.app` copies out of it, as dragging it to Applications would. |
+| Install | The `.dmg` opens and `BlitZave.app` copies out of it, as dragging it to Applications would. Its window is laid out, with Applications to drag it onto. |
 | No development parts | The program holds none of `app/src/dev.rs`, which runs the engine from a source folder. Only debug builds have it. |
 | It opens | `blitzave-app --self-check` exits 0 and Home, save, storage and certs are all true (`app/src/self_check.rs`). It runs on a throwaway data folder and never reads the keychain. |
 | It doesn't open, calmly | `--self-check=newer` plants a database left by a newer BlitZave, and `--self-check=broken` plants a file that isn't a database. Each must exit 0 with `screen` (the right calm screen), `untouched` (the planted file byte for byte as it was, no `-wal` or `-shm`) and `private` (the page holds no folder path, home folder or login name) true. |
@@ -20,12 +20,11 @@ if it is harmless and the app's own, add it to `ALLOWED` with a comment saying w
 ## Run it on your Mac
 
 ```bash
-# 1. Build the .dmg (app/README.md, "Build it"): CI=true skips a Finder prompt.
-cd app && CI=true npx --yes @tauri-apps/cli@2.13.1 build --bundles app,dmg && cd ..
+# 1. Build the .dmg (app/README.md, "Build it").
 
 # 2. Check it. Install into a throwaway folder, never your own /Applications.
 mkdir -p /tmp/blitzave-check
-uv run --no-project tests_app/check.py --dmg app/target/release/bundle/dmg/BlitZave_*.dmg --dest /tmp/blitzave-check
+uv run --no-project tests_app/check.py --dmg app/target/release/bundle/dmg/BlitZave.dmg --dest /tmp/blitzave-check
 ```
 
 Close BlitZave Dev first, or its own files count as loose ones. It looks at every file under `~/Library` before and after, which takes about a minute. On a

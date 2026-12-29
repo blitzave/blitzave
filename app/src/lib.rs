@@ -19,7 +19,8 @@ use python::StartError;
 use tauri::http::{Request, Response};
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{
-    AppHandle, Manager, RunEvent, TitleBarStyle, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Manager, RunEvent, Theme, TitleBarStyle, WebviewUrl, WebviewWindowBuilder,
+    WindowEvent,
 };
 use tauri_plugin_window_state::StateFlags;
 
@@ -120,6 +121,7 @@ pub fn run() {
                 .focused(in_front)
                 // macOS's own header, in the sidebar's color (title_bar.rs).
                 .title_bar_style(TitleBarStyle::Transparent)
+                .theme(Some(Theme::Light)) // until the page says what was picked
                 .initialization_script(include_str!("native.js"))
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(900.0, 600.0)

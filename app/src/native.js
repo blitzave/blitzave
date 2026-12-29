@@ -20,7 +20,7 @@
   document.adoptedStyleSheets = [look];
 
   // The window's header is macOS's own, so it is told which look was picked (title_bar.rs).
-  const tellHeader = () => fetch(`/window/${localStorage.getItem("bz.theme") || "auto"}`, { method: "POST" });
+  const tellHeader = () => fetch(`/window/${localStorage.getItem("bz.theme") || "light"}`, { method: "POST" });
   tellHeader();
   addEventListener("bz-theme", tellHeader);
 }

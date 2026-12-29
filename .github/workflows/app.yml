@@ -63,7 +63,12 @@ jobs:
       - name: Package, unsigned
         env:
           APPLE_SIGNING_IDENTITY: "-" # ad hoc, so it still runs on Apple silicon
-        run: npx --yes @tauri-apps/cli@2.13.1 build --bundles app,dmg --config "{\"version\":\"$VERSION\"}"
+        run: npx --yes @tauri-apps/cli@2.13.1 build --bundles app --config "{\"version\":\"$VERSION\"}"
+      - name: Install window
+        # Not Tauri's own .dmg: it has Finder arrange the window, and skips that here.
+        run: |
+          mkdir -p target/release/bundle/dmg
+          uvx dmgbuild==1.6.7 -s dmg/settings.py -D settings=dmg/settings.py -D app=target/release/bundle/macos/BlitZave.app BlitZave "target/release/bundle/dmg/BlitZave_${VERSION}_aarch64.dmg"
       - uses: actions/upload-artifact@v7
         with:
           name: packages-macos
