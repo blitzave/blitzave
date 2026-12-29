@@ -87,6 +87,22 @@
   --r-tile: 13px;
   --top: 24px;
 
+  /* Charts, and nothing else: which is which, never good or bad. All shades of
+     the brand's blue and teal, dark beside light so neighbors stay apart (also
+     for color blindness), so don't reorder them. The pale ones carry a texture
+     drawn in --hatch. */
+  --chart-1: #1d4f8c;
+  --chart-2: #7fb4ee;
+  --chart-3: #1c8f8a;
+  --chart-4: #a8d8d4;
+  --chart-5: #4f97e6;
+  --chart-rest: #c3d0e0;
+  --hatch: rgba(16, 58, 108, 0.34);
+  --pace-3: #1c9d97;
+  --pace-6: #4f97e6;
+  --pace-12: #1d4f8c;
+  --pace-60: var(--ink-3);
+
   /* Goose, and nothing else. */
   --goose: #ffffff;
   --goose-line: #1f5c9e;
@@ -169,6 +185,16 @@
   --from: #6cb0f6;
   --to: #4cc4b9;
   --ahead: #2a3a50;
+  --chart-1: #6cb0f6;
+  --chart-2: #2a5f9e;
+  --chart-3: #4cc4b9;
+  --chart-4: #1f6f6c;
+  --chart-5: #a9cdf5;
+  --chart-rest: #4a5b73;
+  --hatch: rgba(214, 232, 252, 0.3);
+  --pace-3: #4cc4b9;
+  --pace-6: #4f97e6;
+  --pace-12: #cfe3fa;
   --good: #4fcf9f;
   --good-soft: #12362b;
   --bad: #ff8088;

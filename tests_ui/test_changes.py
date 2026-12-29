@@ -4,8 +4,10 @@ The journeys (test_journeys.py) cover filing one transaction, goals and restorin
 import json
 import re
 
-from conftest import ask
+from conftest import ORIGIN, ask
 from playwright.sync_api import expect
+
+from blitzave import host
 
 
 def posted(page):
@@ -317,5 +319,190 @@ def test_delete_everything_takes_two_steps_and_a_held_button(page, watch, engine
     assert ask("/api/transactions?limit=1")["transactions"]
     card.get_by_role("button", name="Cancel").click()
     expect(hold).to_be_hidden()
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_the_tags_tab_shows_where_each_tag_was_filed(page, watch, engine):
+    page.goto("/#/categories")
+    page.get_by_role("radio", name="Tags").click()
+    assert page.url.endswith("#/categories?view=tags")
+    treats = page.locator(".total-row", has_text="Treats")
+    fold = treats.locator("[data-fold]")
+    expect(fold).to_have_attribute("aria-expanded", "false")
+    fold.click()
+    [api] = [t for t in ask("/api/tags/summary") if t["name"] == "Treats"]
+    for part in api["categories"]:
+        line = treats.locator("li", has_text=part["name"])
+        expect(line).to_contain_text(part["total_display"])
+    treats.get_by_role("link").first.click()
+    expect(page.locator("#page-title")).to_have_text("Transactions")
+    expect(page.locator(".tx").first).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_a_category_in_totals_lists_its_tags(page, watch, engine):
+    page.goto("/#/categories?view=totals")
+    dining = page.locator(".total-row", has_text="Dining out")
+    dining.locator("[data-fold]").click()
+    expect(dining).to_contain_text("Tags in here")
+    expect(dining.locator("li", has_text="Treats")).to_be_visible()
+    transport = page.locator(".total-row", has_text="Transport")
+    transport.locator("[data-fold]").click()
+    expect(transport.get_by_role("link").first).to_be_visible()
+    expect(transport).not_to_contain_text("Tags in here")
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_with_no_tags_the_tab_says_what_they_are_for(page, watch, engine):
+    for tag in ask("/api/tags"):
+        status, _, _ = host.handle("DELETE", f"{ORIGIN}/api/tags/{tag['id']}", [("origin", ORIGIN)], b"")
+        assert status == 204
+    page.goto("/#/categories?view=tags")
+    expect(page.locator(".empty-state")).to_contain_text("Tags group things your way")
+    page.get_by_role("link", name="Open Transactions").click()
+    expect(page.locator(".tx").first).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def open_row(page, view, name):
+    page.goto(f"/#/categories?view={view}")
+    row = page.locator(".total-row", has_text=name)
+    row.locator("[data-fold]").click()
+    expect(row.locator(".trend svg path").first).to_be_attached()
+    return row
+
+
+def test_a_category_draws_its_months_budget_and_usual_pace(page, watch, engine):
+    row = open_row(page, "totals", "Dining out")
+    [dining] = [c for c in ask("/api/categories") if c["name"] == "Dining out"]
+    trend = ask(f"/api/categories/{dining['id']}/trend")
+    read = row.locator(".trend-read")
+    expect(read).to_contain_text(f"so far: {trend['months'][-1]['total_display']}")
+    expect(row.locator(".trend path.budget")).to_have_count(1)
+    expect(row.locator(".trend-budget")).to_contain_text(trend["budget"]["monthly_display"])
+
+    three, five = (row.get_by_role("button", name=n, exact=True) for n in ("3 months", "5 years"))
+    average = trend["paces"][0]["usual"][-1]["display"]
+    expect(three).to_have_attribute("aria-pressed", "true")
+    expect(read).to_contain_text(f"3-month average {average}")
+    three.click()
+    expect(row.locator(".trend path.pace")).to_have_count(0)
+    expect(read).not_to_contain_text("average")
+    three.click()
+    expect(row.locator(".trend path.pace")).to_have_count(1)
+    expect(five).to_be_disabled()  # the household has months of history, not years
+
+    # The arrow keys walk the months, and the line above says each one.
+    row.locator(".trend-col").last.focus()
+    page.keyboard.press("ArrowLeft")
+    expect(read).to_contain_text(trend["months"][-2]["total_display"])
+
+    # A new period changes the row's figures; the chart keeps its own months.
+    page.get_by_role("radio", name="This year").click()
+    expect(row.locator(".trend svg path").first).to_be_attached()
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_a_tag_stacks_its_categories_or_shows_its_total(page, watch, engine):
+    row = open_row(page, "tags", "Treats")
+    [treats] = [t for t in ask("/api/tags/summary") if t["name"] == "Treats"]
+    expect(row.locator(".trend path.band")).to_have_count(len(treats["categories"]))
+    expect(row.locator(".total-in .key").first).to_be_visible()
+    row.get_by_role("radio", name="Total").click()
+    expect(row.locator(".trend path.band")).to_have_count(0)
+    expect(row.locator(".trend path.line").first).to_be_attached()
+    expect(row.get_by_role("button", name="3 months", exact=True)).to_be_visible()
+    expect(row.locator(".total-in .key").first).to_be_hidden()
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+# ---- Months that run on ----
+
+def month_of(page):
+    return page.locator(".months-name").inner_text()
+
+
+def scroll_to(page, el):
+    el.evaluate("""(el) => { const s = document.getElementById("scroller");
+        s.scrollTop += el.getBoundingClientRect().top - s.getBoundingClientRect().top - 90; }""")
+
+
+def test_transactions_scroll_on_into_the_month_before(page, watch, engine):
+    posted(page)
+    this_month = month_of(page)
+    blocks = page.locator("[data-month]")
+    page.locator("#scroller").evaluate("(s) => { s.scrollTop = s.scrollHeight; }")
+    expect(blocks.nth(1).locator(".tx").first).to_be_attached()
+    days = [d.get_attribute("data-day") for d in page.locator("[data-day]").all()]
+    assert days == sorted(set(days), reverse=True)  # one run of days, none twice
+
+    scroll_to(page, blocks.nth(1))
+    eventually(page, lambda: month_of(page) != this_month)
+    expect(page.locator(".months")).to_be_in_viewport(ratio=1)  # it stays in reach
+    scroll_to(page, blocks.nth(0))
+    eventually(page, lambda: month_of(page) == this_month)
+
+    # An arrow opens the month at the top, and it runs on from there.
+    page.get_by_role("button", name="Month before").click()
+    eventually(page, lambda: month_of(page) != this_month)
+    expect(blocks.first.locator(".tx").first).to_be_in_viewport()
+    page.get_by_role("button", name="Month after").click()
+    eventually(page, lambda: month_of(page) == this_month)
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_an_arrow_opens_a_month_beside_its_filters(page, watch, engine):
+    posted(page)
+    this_month = month_of(page)
+    page.get_by_role("button", name="Month before").click()
+    eventually(page, lambda: month_of(page) != this_month)
+    reading = month_of(page)
+    page.get_by_role("button", name="Filters").click()
+    expect(page.locator("[data-ask-bank]")).to_contain_text(reading.split()[0])
+    expect(page.locator("[data-month]").first).to_have_attribute("data-month", re.compile(r"^\d{4}-\d{2}$"))
+    assert month_of(page) == reading
+    # Another order is about one month, so the list stops at its end.
+    page.locator('[data-filter="sort"]').select_option("amount")
+    expect(page.locator("[data-month]")).to_have_count(1)
+    page.wait_for_load_state("networkidle")
+    watch.check()
+
+
+def test_the_list_ends_once_and_every_row_came(page, watch, engine):
+    posted(page)
+    end = page.locator("[data-end]")
+    for _ in range(40):
+        page.locator("#scroller").evaluate("(s) => { s.scrollTop = s.scrollHeight; }")
+        page.wait_for_timeout(100)
+        if "as far back" in end.inner_text():
+            break
+    expect(end).to_have_text("That's as far back as your transactions go.")
+    ids = page.locator("[data-tx]").evaluate_all("(all) => all.map((el) => el.dataset.tx)")
+    assert len(ids) == len(set(ids)) == ask("/api/transactions?limit=1&group_pairs=true")["total"]
+    # A row far down files like any other, and nothing jumps.
+    old = page.locator(".tx").filter(has=page.locator(".pick-chip")).last
+    old.locator(".pick-chip").click()
+    old.get_by_role("menuitemradio", name="Shopping").click()
+    expect(old.locator(".pick-chip")).to_contain_text("Shopping")
+    watch.check()
+
+
+def test_a_month_box_opens_its_transactions(page, watch, engine):
+    row = open_row(page, "tags", "Treats")
+    boxes = row.locator(".cal-month")
+    [treats] = [t for t in ask("/api/tags/summary") if t["name"] == "Treats"]
+    expect(boxes).to_have_count(len(treats["months"]))
+    expect(boxes.first).to_contain_text(treats["months"][-1]["total_display"])  # oldest first
+    boxes.nth(-2).click()
+    expect(page.locator("#page-title")).to_have_text("Transactions")
+    expect(page.locator("[data-chosen]")).to_contain_text("Treats")
+    expect(page.locator(".tx").first).to_be_visible()
     page.wait_for_load_state("networkidle")
     watch.check()

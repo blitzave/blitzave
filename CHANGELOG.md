@@ -13,6 +13,22 @@ and drag it over the old one. Your data stays.
   with **Reconnect** beside it: get a new setup token, paste it, and BlitZave syncs. Your
   history, categories and goals stay as they are. Settings has it too, for when you want a
   new link. If SimpleFIN is waiting on a payment, the line says that instead and takes you there.
+- **BlitZave opens in light mode,** whatever your Mac is set to. Dark, and following your
+  Mac, are in Settings, under Appearance. If you had it following your Mac, choose **Like
+  this device** once more.
+- **The download opens a proper install window:** drag BlitZave onto Applications, with the
+  steps for the first time you open it.
+- **Categories has a Tags view.** What each tag adds up to over its own dates, such as a
+  whole trip. Open one to see which categories it went to, and its months. In Totals, a
+  category now lists the tags inside it. The Demo household has two tags to try it on.
+- **Categories and tags have a chart of their months.** Open one in Totals or Tags. A
+  category shows its budget as a dotted line, and its average month over the last 3 months,
+  6 months, year or 5 years, each of which you can turn on and off. A tag can also be
+  split into the categories it went to. A longer average turns on once your history
+  goes back that far. Under it, each month is a box that opens its transactions.
+- **Transactions keep going.** Scroll past the first of the month and the month before
+  follows on. The month at the top stays in view and changes as you scroll. Search and
+  filters run on into earlier months too.
 
 ### Fixed
 

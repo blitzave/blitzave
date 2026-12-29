@@ -134,7 +134,7 @@ flowchart TB
 | `store/transfers.py` | Matched pairs: list, link, unlink, and the unlinked legs the matcher looks at. |
 | `store/export.py` | Export every table to one JSON document; import one into an empty database, all or nothing. Leaves out the connection hash and generated columns. |
 | `store/settings.py` | `settings.json` in Live's folder (0600): what Live and Demo share, today Goose's model. Never a secret, and not in exports. A file, not a table, since every table lives in one profile's database (maintainer call, 2026-11-20). |
-| `store/tags.py`, `store/users.py` | Tags (with Goose's additive `tag_transactions`, its undo, a tag's monthly totals, and every tag's total over its own dates), and the single local user (with its `meta` settings). |
+| `store/tags.py`, `store/users.py` | Tags (with Goose's additive `tag_transactions`, its undo, a tag's monthly totals, every tag's total over its own dates, the categories each is made of, and the tags inside each category), and the single local user (with its `meta` settings). |
 | `store/migrations/` | `001` … `013`, numbered SQL files. The only way the schema changes. |
 | `refine/splits.py` | Splits one transaction across categories in whole cents: shares in, parts out, signed like the amount and adding up to it. `whole_shares` turns the API's numbers into whole shares; `percents` gives the editor's percentages back. |
 | `refine/categorize.py` | `match_key()` normalizes a description; `is_match()` compares keys. |
@@ -146,6 +146,7 @@ flowchart TB
 | `words/` | The fixed words: `words/home.py` (Home's headline and sentence per rule, with variants so every sentence is true), `words/savings.py` (each goal's pace line), `words/reconcile.py` (the balance check's one line), `words/sync.py` (the one calm line when a bank hasn't updated, and SimpleFIN's note) and `words/goose.py` (every word on a Goose card, the summary sentence, and the disclosure). Numbers come in as engine figures and go out through `format_cents()`. |
 | `refine/totals.py` | What each goal, category and tag adds up to, largest first, and how long its bar is. Goals and spending share one scale, so their bars compare. |
 | `refine/recurring.py` | Charges that repeat: `find_series()` and `monthly_cents()`. Pure; the rules are below, under [Recurring charges](#recurring-charges). |
+| `refine/trends.py` | A category's or tag's months beside its usual pace: the average month over the 3, 6, 12 and 60 before it. `monthly_trend()` is the facts in cents; `drawn()` gives every line and band a height, so the page only draws. The first piece of trend analytics. |
 | `refine/spending.py` | One scope's money by whole month, for Goose's summaries: total, average, highest and lowest month, and how the latest compares. A month the data starts partway through is left out. |
 | `refine/rounds.py` | Rounds for a recurring amount: the calendar-aligned stretch it covers (Oct–Dec for every 3 months), spending and pace in the current round, and what each closed round of the year came to. |
 | `refine/goals.py` | Splits a goal account's balance across its goals, top first, and gives each goal its state; adds up each milestone from its accounts, with how far each one is toward its own amount and its part of the whole. |
@@ -162,7 +163,7 @@ flowchart TB
 | `js/router.js` | Hash routes → page modules. Each visit gets an element of its own, so a page left while it loads can't paint over the next one. |
 | `js/api.js` | The only file that knows API URLs. Passes `*_display` strings through untouched. Pages that use calls added after a release import it as `api.js?v=…`, so a tab left open across an update loads the new one (LESSONS.md 13). |
 | `js/pages/*.js` | One module per page: `onboarding`, `home`, `savings`, `goal-form`, `accounts`, `account-detail`, `transactions`, `categories`, `recurring`, `settings`. `goal-form` hands a milestone to `milestone-detail` (its page) or `milestone-form`. |
-| `js/components/*.js` | The shared list of transactions (`transactions-list`, with `transaction-more` for an opened row, `linked-pairs` and `months`), `account-job` (what an account is for), Goose (`goose-bar`: small in the bottom right corner of every page until it opens into an input bar, the answer in a layer over the page; it calls `/goose`, `/goose/proposals/{id}/apply` and `/undo`, `/goose/settings`; `goose` draws the goose and moves it), `category-totals` (the Totals view of Categories), `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
+| `js/components/*.js` | The shared list of transactions (`transactions-list`, with `transaction-more` for an opened row, `linked-pairs` and `months`), `account-job` (what an account is for), Goose (`goose-bar`: small in the bottom right corner of every page until it opens into an input bar, the answer in a layer over the page; it calls `/goose`, `/goose/proposals/{id}/apply` and `/undo`, `/goose/settings`; `goose` draws the goose and moves it), `category-totals` (the Totals and Tags views of Categories), `trend-chart` (the chart in an opened row), `account-name` (how every page says an account's names) and `goal-parts` (the bars, chips and rows goals are drawn with). |
 
 ### Outside the package
 
@@ -549,8 +550,8 @@ rewritten with made-up names: the repo is public.
 | `#/savings/:id` (a milestone) | Its page: one bar made of its accounts, then each account's progress, and the ones already completed. `?edit=1` is its form | `GET /goals`, `PATCH/DELETE /categories` |
 | `#/accounts` | Accounts grouped by job; rename one; job picker; goal accounts locked while they hold goals. A card whose bank hasn't updated says so in one line | `GET /accounts`, `GET /goals`, `PATCH /accounts/{id}` |
 | `#/accounts/:id` | One account, its names (and Rename), whether its balance adds up, and its transactions. Says when its bank hasn't updated | `/accounts`, `PATCH /accounts/{id}`, `/transactions` |
-| `#/transactions` | The ledger: a month at a time, filters, categorize, tag, link pairs | `/transactions`, `/categories`, `/tags`, `/transfers`, `/sync/month` |
-| `#/categories` | Goals and savings first, then expenses: budgets every 1–12 months, pace for the month or round, and this year's closed rounds | `/categories`, `/categories/summary` |
+| `#/transactions` | The ledger: months that run on as you scroll, filters, categorize, tag, link pairs | `/transactions`, `/categories`, `/tags`, `/transfers`, `/sync/month` |
+| `#/categories` | Goals and savings first, then expenses: budgets every 1–12 months, pace for the month or round, and this year's closed rounds | `/categories`, `/categories/summary`, `/categories/totals`, `/tags/summary` |
 
 The UI holds no money logic. Amounts are typed as text and sent as typed; the engine
 parses them. Everything shown is a `*_display` string. Raw cents are used only for
@@ -579,6 +580,8 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/categories` | Every category with its plan and goal fields. |
 | POST | `/categories` | Creates a category; with `goal_level` and `account_id`, a goal (with `milestone_id`, one that belongs to a milestone and may have no amount); with `is_milestone: true`, a milestone. |
 | GET | `/categories/summary` | Totals per category for a date range, with monthly pace, and `rounds` for recurring expense budgets (the current round and this year's closed results). |
+| GET | `/categories/totals` | What each goal, category and income adds up to from `start` to `end`, with its months. A spending or income category carries its `tags`: only the part filed there, in those dates, so they needn't add up to it. |
+| GET | `/categories/{id}/trend` | A spending or income category's last 12 months, ready to draw: heights from 0 to 1, the scale, its budget as a monthly amount, and its usual pace over 3, 6, 12 and 60 months (`ready` once there's that much history). 409 for a savings category. |
 | PATCH | `/categories/{id}` | Edits name, kind, plan, goal home, `completed_on`, `is_milestone`, or `milestone_id` (a critical goal joins a milestone; null leaves it). Completing a milestone completes its goals. |
 | DELETE | `/categories/{id}` | Deletes it. 409 while transactions use it, or while goals belong to a milestone. |
 | GET | `/home` | Home's one card: `rule`, `headline`, `support`, the month ring (`day`, `days_in_month`), three figures (spent so far, set aside this month, goals underway), the overview's `cash_display`, `owed_display` and `saved_for_goals_display` (null when there's no account of that kind), plus `sync_note`: the one line about the connection when SimpleFIN can't be used, else about banks that didn't update, or SimpleFIN's note when it named no bank, or null. `connection_problem` says when it's the connection (`missing`, `revoked`, `payment`). Read-only. |
@@ -589,7 +592,9 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 | GET | `/export` | Every table as one JSON file (a download). No credential, no connection hash. |
 | POST | `/import` | Loads an export into a fresh install, all or nothing. 409 if the install has data; 422 for another schema version or a row the database refuses. |
 | GET / POST / DELETE | `/tags`, `/tags/{id}` | Tags. |
-| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. Each row's `splits` (category, cents, percent). |
+| GET | `/tags/summary` | What each tag adds up to over its own dates: count, first and last day, months, and the `categories` it was filed under, which add up to its total to the cent. |
+| GET | `/tags/{id}/trend` | The same for a tag, over its own months, with its categories stacked in `parts` (the largest five and the rest). `months` is empty for a tag inside one month. |
+| GET | `/transactions` | The ledger: account, dates, search, category, tag, kind, sort, paging, pair grouping. With a `start`, `earlier_on` is the date of the newest earlier row that matches the same filters. Each row's `splits` (category, cents, percent). |
 | PATCH | `/transactions/{id}` | Sets split categories as shares (`categories`), stored as cents; sets tags; `apply_to_all` saves a rule. |
 | GET | `/transactions/{id}/transfer-candidates` | Exactly opposite legs that could pair with it. |
 | GET | `/transfers` | Matched pairs; `?kind=transfer\|refund\|credit`. |

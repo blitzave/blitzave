@@ -128,6 +128,7 @@ def list_transactions(
     account_external_ids: Sequence[str] = (),
     start: str | None = None,
     end: str | None = None,
+    before: str | None = None,
     q: str | None = None,
     category_ids: Sequence[int] = (),
     not_category_ids: Sequence[int] = (),
@@ -168,6 +169,9 @@ def list_transactions(
     if end:
         where.append("a.purchased_on <= ?")
         params.append(end)
+    if before:  # the day itself left out
+        where.append("a.purchased_on < ?")
+        params.append(before)
     if q:
         where.append("(a.description LIKE ? OR COALESCE(a.merchant_name, '') LIKE ?)")
         like = f"%{q}%"

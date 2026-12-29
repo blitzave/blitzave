@@ -60,12 +60,80 @@
 
 .totals { padding-bottom: 12px; }
 .total { grid-template-columns: 148px minmax(0, 1fr) 120px 18px; width: 100%; border-radius: 16px; text-align: left; transition: background-color 160ms; }
-.total.is-tag { grid-template-columns: minmax(0, 1fr) 120px 18px; }
+.total.is-tag { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 120px 18px; min-height: 62px; }
 .total .name small { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-3); }
 .bz .total .chev { opacity: 0; transition: opacity 160ms, rotate var(--t-snappy) var(--snappy); }
 .bz .total:is([aria-expanded="true"], :focus-visible) .chev { opacity: 1; }
 @media (hover: hover) { .total:hover { background: color-mix(in srgb, var(--well) 55%, transparent); } .bz .total:hover .chev { opacity: 1; } }
 .total-note { padding: 0 20px 6px; font-size: 14px; color: var(--ink-3); }
-.total-months { padding: 2px 58px 12px 188px; }
-.total-months li { display: flex; justify-content: space-between; gap: 16px; min-height: 36px; align-items: center; font-size: 14.5px; }
-.total-months .num { color: var(--ink-2); }
+.total-in { padding: 2px 20px 16px; }
+.total-lines { padding-right: 38px; }
+.total-in h3 { padding-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink-3); }
+.total-lines .made-of { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.total-lines li { display: flex; justify-content: space-between; gap: 16px; min-height: 36px; align-items: center; font-size: 14.5px; }
+.total-lines .num { color: var(--ink-2); }
+
+/* The chart in an opened row (js/components/trend-chart.js). */
+.trend { padding: 10px 20px 6px; }
+.trend[hidden], .trend-lines[hidden] { display: none; }
+.trend .seg { margin-bottom: 10px; }
+.trend-read { min-height: 44px; font-size: 14px; color: var(--ink-2); }
+.trend-read b { display: block; font-weight: 660; color: var(--ink); }
+.trend-plot { position: relative; height: 176px; margin: 10px 14px 0 58px; }
+.trend-tick { position: absolute; right: calc(100% + 12px); translate: 0 -50%; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+.trend-area { position: relative; height: 100%; }
+.trend-area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.trend-area path { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.trend-area path:not([fill]) { fill: none; }
+.trend-area .grid { stroke: var(--line); stroke-width: 1; }
+.trend-area .is-wash { --key: var(--from); }
+.trend-area stop { stop-color: var(--key); }
+.trend-area .hatch { stroke: var(--hatch); stroke-width: 1.5; }
+.trend-area .line { stroke: var(--progress); stroke-width: 2.5; }
+.trend-area .is-so-far { stroke-dasharray: 5 6; }
+.trend-area .budget { stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 0.1 6; }
+.trend-area .band { stroke: var(--card); stroke-width: 1.5; }
+.trend-area .pace { stroke: var(--key); }
+.trend .is-1, .total-in .is-1 { --key: var(--chart-1); }
+.trend .is-2, .total-in .is-2 { --key: var(--chart-2); }
+.trend .is-3, .total-in .is-3 { --key: var(--chart-3); }
+.trend .is-4, .total-in .is-4 { --key: var(--chart-4); }
+.trend .is-5, .total-in .is-5 { --key: var(--chart-5); }
+.trend .is-6, .total-in .is-6 { --key: var(--chart-rest); }
+/* Averages differ in how they're drawn as well as in shade. */
+.trend-area .is-pace-6 { stroke-dasharray: 9 6; }
+.trend-area .is-pace-12 { stroke-dasharray: 12 5 1 5; }
+.trend .is-pace-3 { --key: var(--pace-3); }
+.trend .is-pace-6 { --key: var(--pace-6); }
+.trend .is-pace-12 { --key: var(--pace-12); }
+.trend .is-pace-60 { --key: var(--pace-60); }
+.trend-at { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--ink-3); opacity: 0.55; pointer-events: none; }
+.trend-col { position: absolute; top: 0; bottom: 0; translate: -50% 0; border-radius: 8px; }
+.trend-months { position: relative; height: 26px; margin: 6px 14px 0 58px; font-size: 12.5px; color: var(--ink-3); }
+.trend-months span { position: absolute; translate: -50% 0; white-space: nowrap; }
+.trend-lines { display: grid; gap: 8px; margin-top: 8px; }
+.trend-budget { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.trend-paces { display: flex; flex-wrap: wrap; gap: 8px; }
+.trend-paces .tag { display: inline-flex; align-items: center; gap: 8px; }
+.trend-paces .tag:disabled { opacity: 0.45; cursor: default; }
+.trend-note { font-size: 13.5px; color: var(--ink-3); }
+.key { flex: none; width: 14px; height: 14px; border-radius: 4px; background-color: var(--key); }
+.key.is-2, .key.is-4, .key.is-6 { background-image: repeating-linear-gradient(var(--turn), var(--hatch) 0 1.5px, transparent 1.5px 4px); }
+.key.is-2 { --turn: 45deg; }
+.key.is-4 { --turn: 135deg; }
+.key.is-6 { --turn: 0deg; }
+.trend-lines .key { width: 20px; height: 3px; border-radius: 2px; }
+.trend-lines .is-pace-6 { background: linear-gradient(90deg, var(--key) 0 8px, transparent 8px 12px, var(--key) 12px); }
+.trend-lines .is-pace-12 { background: linear-gradient(90deg, var(--key) 0 9px, transparent 9px 12px, var(--key) 12px 14px, transparent 14px 17px, var(--key) 17px); }
+.trend-lines .key.is-budget { height: 0; border-top: 2px dotted var(--ink-2); border-radius: 0; background: none; }
+/* The list below names the stack's colors, while there's a stack to name. */
+.total-in .key { display: none; }
+.trend[data-view="stack"] ~ .total-in .key { display: block; }
+
+/* An opened row's months, as a calendar: a box each, that opens its transactions. */
+.cal { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 8px 0 4px; }
+.cal-month { display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--well); transition: background-color 160ms, scale var(--t-snappy) var(--snappy); }
+.cal-month:active { scale: 0.96; }
+.cal-month span { font-size: 13.5px; font-weight: 600; color: var(--ink-3); }
+.cal-month b { font-size: 15px; font-weight: 660; overflow-wrap: anywhere; }
+@media (hover: hover) { .cal-month:hover { background: var(--lift); } }

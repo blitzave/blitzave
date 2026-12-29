@@ -55,6 +55,16 @@ def _spent(totals: dict[str, int], start: date, end: date) -> int:
     return -sum(totals.get(key, 0) for key in _months(start, end))
 
 
+def monthly_share(category: dict, today: date) -> int | None:
+    """A recurring budget as a monthly amount, so months can be drawn beside
+    it: $300 every 3 months is $100. None without one, or once it has ended."""
+    if category["kind"] != "expense" or category["schedule"] != "recurring":
+        return None
+    if category["ends_on"] and date.fromisoformat(category["ends_on"]) < today:
+        return None
+    return round(category["budget_cents"] / category["period_months"])
+
+
 def category_rounds(category: dict, totals: dict[str, int], today: date) -> dict | None:
     """Round facts for one recurring expense category, or None if it has no
     recurring amount. totals: the category's net amount_cents per "YYYY-MM"

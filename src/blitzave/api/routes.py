@@ -27,7 +27,7 @@ from blitzave.refine.goals import (
 from blitzave.refine.home import balances, newly_reached, pick
 from blitzave.refine.reconcile import reconcile
 from blitzave.refine.recurring import find_series, monthly_cents
-from blitzave.refine.rounds import category_rounds
+from blitzave.refine.rounds import category_rounds, monthly_share
 from blitzave.refine.savings import (
     account_pace,
     add_months,
@@ -41,8 +41,21 @@ from blitzave.refine.savings import (
 )
 from blitzave.refine.splits import percents, split_cents, whole_shares
 from blitzave.refine.sync_health import label, quiet
-from blitzave.refine.totals import set_aside_by_account, total_row, with_bars
+from blitzave.refine.totals import (
+    largest_first,
+    set_aside_by_account,
+    total_row,
+    with_bars,
+)
 from blitzave.refine.transfers import kind_of
+from blitzave.refine.trends import (
+    CHART_MONTHS,
+    drawn,
+    first_whole_month,
+    monthly_trend,
+    months_between,
+    stack_parts,
+)
 from blitzave.store import (
     accounts,
     categories,
@@ -841,6 +854,8 @@ def _totals_with_display(rows: list[dict]) -> list[dict]:
         row["total_display"] = format_cents(row["total_cents"])
         for month in row["months"]:
             month["total_display"] = format_cents(month["total_cents"])
+        for part in row.get("categories", []) + row.get("tags", []):
+            part["total_display"] = format_cents(part["total_cents"])
     return rows
 
 
@@ -848,7 +863,8 @@ def _totals_with_display(rows: list[dict]) -> list[dict]:
 def category_totals(start: date, end: date) -> dict:
     """What everything adds up to from start to end: goals first, then where
     the rest went, then what came in. Goals and spending share one scale for
-    their bars (refine/totals.py)."""
+    their bars (refine/totals.py). A spending or income category carries the
+    `tags` inside it: only the part filed there, in these dates."""
     if end < start:
         raise HTTPException(status_code=422, detail="end must be on or after start")
     first, last = start.isoformat(), end.isoformat()
@@ -857,6 +873,7 @@ def category_totals(start: date, end: date) -> dict:
         kinds = {c["id"]: c for c in categories.list_categories(conn)}
         by_month = categories.monthly_totals(conn, first, last)
         elsewhere = categories.saved_elsewhere(conn, first, last)
+        inside = tags.in_categories(conn, first, last)
         loose_out, loose_in = categories.uncategorized_by_month(conn, first, last)
         deposits = set_aside_by_account(transactions.goal_account_rows(conn, first), last)
         names = {a["id"]: a["name"] for a in accounts.list_accounts(conn)}
@@ -870,9 +887,11 @@ def category_totals(start: date, end: date) -> dict:
         kind, name = kinds[id]["kind"], kinds[id]["name"]
         if kind == "expense":
             out = {month: -cents for month, cents in months.items()}
-            spending.append(total_row(name, out, category_id=id))
+            tagged = [{**t, "total_cents": -t["total_cents"]} for t in inside.get(id, [])]
+            spending.append(total_row(name, out, category_id=id, tags=largest_first(tagged)))
         elif kind == "income":
-            income.append(total_row(name, months, category_id=id))
+            tagged = largest_first(inside.get(id, []))
+            income.append(total_row(name, months, category_id=id, tags=tagged))
     for rows, group in ((goals, "goals"), (spending, "spending")):
         for row in rows:
             row["group"] = group
@@ -893,6 +912,88 @@ def category_totals(start: date, end: date) -> dict:
             "rows": came_in,
         },
     }
+
+
+def _trend_with_display(chart: dict) -> dict:
+    for month in chart["months"]:
+        month["total_display"] = format_cents(month["total_cents"])
+    for line in chart["scale"]:
+        line["display"] = format_cents(line["cents"]).removesuffix(".00")
+    if chart["budget"]:
+        chart["budget"]["monthly_display"] = format_cents(chart["budget"]["monthly_cents"])
+    for pace in chart["paces"]:
+        for usual in filter(None, pace["usual"]):
+            usual["display"] = format_cents(usual["cents"])
+    for part in chart["parts"]:
+        for month in part["months"]:
+            month["total_display"] = format_cents(month["total_cents"])
+    return chart
+
+
+@router.get("/categories/{category_id}/trend")
+def category_trend(category_id: int) -> dict:
+    """A spending or income category's last 12 months, beside its budget and
+    its usual pace (refine/trends.py). It starts at the first whole month of
+    data, and `months` is empty until there are two to draw."""
+    today = date.today()
+    conn = db.connect()
+    try:
+        try:
+            category = categories.get_category(conn, category_id)
+        except categories.CategoryNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+        first = transactions.first_purchased_on(conn)
+        by_month = categories.monthly_totals(conn, first or "", today.isoformat())
+    finally:
+        conn.close()
+    if category["kind"] == "savings":
+        raise HTTPException(status_code=409, detail="Savings has its own page for this")
+    sign = -1 if category["kind"] == "expense" else 1
+    amounts = {month: sign * cents for month, cents in by_month.get(category_id, {}).items()}
+    this_month = month_key(today)
+    since = first_whole_month(date.fromisoformat(first)) if first else this_month
+    months = months_between(since, this_month)[-CHART_MONTHS:]
+    if len(months) < 2:
+        months = []
+    return _trend(category["name"], amounts, months, since, monthly_share(category, today))
+
+
+@router.get("/tags/{tag_id}/trend")
+def tag_trend(tag_id: int) -> dict:
+    """A tag's months, first to last, with the categories they're made of
+    stacked in `parts` (refine/trends.py). Like its total, it runs over the
+    tag's own dates; `months` is empty for a tag inside one month."""
+    conn = db.connect()
+    try:
+        try:
+            name, parts = tags.months_by_category(conn, tag_id)
+        except tags.TagNotFoundError as e:
+            raise HTTPException(status_code=404, detail=str(e)) from e
+    finally:
+        conn.close()
+    amounts: dict[str, int] = {}
+    for part in parts:
+        for month, cents in part["amounts"].items():
+            amounts[month] = amounts.get(month, 0) + cents
+    # The same order as the tag's `categories` in /tags/summary.
+    parts = largest_first([{**p, "total_cents": sum(p["amounts"].values())} for p in parts])
+    months = months_between(min(amounts), max(amounts)) if len(amounts) > 1 else []
+    since = months[0] if months else ""
+    return _trend(name, amounts, months, since, None, stack_parts(parts))
+
+
+def _trend(
+    name: str,
+    amounts: dict[str, int],
+    months: list[str],
+    since: str,
+    budget_cents: int | None,
+    parts: list[dict] | None = None,
+) -> dict:
+    if not months:
+        return {"name": name, "months": [], "scale": [], "budget": None, "paces": [], "parts": []}
+    facts = monthly_trend(amounts, months, since, date.today())
+    return {"name": name, **_trend_with_display(drawn(facts, budget_cents, parts))}
 
 
 def _signed(cents: int) -> str:
@@ -1273,13 +1374,18 @@ def list_tags() -> list[dict]:
 
 @router.get("/tags/summary")
 def tag_summary() -> list[dict]:
-    """What each tag adds up to over its own dates, largest first."""
+    """What each tag adds up to over its own dates, largest first, and the
+    `categories` that total is made of."""
     conn = db.connect()
     try:
         found = {t["id"]: t for t in tags.summary(conn)}
+        filed = tags.by_category(conn)
     finally:
         conn.close()
-    rows = with_bars([total_row(t["name"], t["months"], tag_id=id) for id, t in found.items()])
+    rows = with_bars([
+        total_row(t["name"], t["months"], tag_id=id, categories=largest_first(filed.get(id, [])))
+        for id, t in found.items()
+    ])
     for row in _totals_with_display(rows):
         row.update({k: found[row["tag_id"]][k] for k in ("count", "first_on", "last_on")})
     return rows
@@ -1357,16 +1463,22 @@ def list_transactions(
     kind: Literal["transaction", "transfer", "refund", "credit"] | None = None,
     group_pairs: bool = False,
 ) -> dict:
+    """The ledger. With a `start`, `earlier_on` is the date of the newest row
+    before it that matches the same filters (null when there's none), so a
+    page can scroll on into an earlier month without trying empty ones."""
+    filters = {
+        "account_external_ids": [account_id] if account_id else [],
+        "q": q,
+        "category_ids": [] if category_id is None else [category_id],
+        "tag_id": tag_id,
+    }
     conn = db.connect()
     try:
         total, rows = transactions.list_transactions(
             conn,
-            account_external_ids=[account_id] if account_id else [],
+            **filters,
             start=start,
             end=end,
-            q=q,
-            category_ids=[] if category_id is None else [category_id],
-            tag_id=tag_id,
             sort=sort,
             order=order,
             limit=limit,
@@ -1374,6 +1486,11 @@ def list_transactions(
             kind=kind,
             group_pairs=group_pairs,
         )
+        earlier = []
+        if start:
+            _, earlier = transactions.list_transactions(
+                conn, **filters, before=start, kind=kind, limit=1
+            )
     finally:
         conn.close()
     for row in rows:
@@ -1383,7 +1500,13 @@ def list_transactions(
                 _transaction_out(leg)
         else:
             _transaction_out(row)
-    return {"total": total, "limit": limit, "offset": offset, "transactions": rows}
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "transactions": rows,
+        "earlier_on": earlier[0]["purchased_on"] if earlier else None,
+    }
 
 
 @router.patch("/transactions/{transaction_id}")
