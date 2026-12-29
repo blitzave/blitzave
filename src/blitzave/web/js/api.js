@@ -44,6 +44,7 @@ async function request(path, options = {}) {
     const err = new Error(detail);
     err.status = res.status;
     err.detail = detail;
+    err.problem = body?.problem ?? null; // a sync's: "missing", "revoked" or "payment"
     throw err;
   }
 

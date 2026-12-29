@@ -13,6 +13,8 @@ Chromium (WebView2 on Windows), and click through the journeys a person takes. T
 - `test_changes.py`: changing things in place, and what the engine holds afterwards. Filing and
   undoing, splitting, tagging, linking, a budget's steps, goals moved by drag and by keyboard,
   deletes that ask first, and setup.
+- `test_reconnect.py`: the link to SimpleFIN gone, revoked or unpaid, in Live, and the way back. Only
+  SimpleFIN's answers are made up.
 - `test_shell.py`, `test_home_overview.py`: the sidebar, light and dark, phone tabs and Goose; and
   Home, at rest and opened.
 

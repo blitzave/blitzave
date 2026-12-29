@@ -13,7 +13,8 @@
 // Versioned import: a tab left open across an update still holds the old
 // api.js, which lacks the goal and export calls (LESSONS.md 13).
 import * as api from "../api.js?v=goals";
-import { calm, calmName, chev, dateTile, esc, fig, flip, foldId, meter, monthOf, orb, roll, setRoll, trouble } from "../ui.js";
+import { SIMPLEFIN_URL } from "../components/reconnect.js";
+import { calm, calmName, chev, dateTile, esc, fig, flip, foldId, icon, meter, monthOf, orb, roll, setRoll, trouble } from "../ui.js";
 
 // Kept while the page is open, so coming back from one of the details finds
 // them the way they were left.
@@ -260,6 +261,24 @@ window.addEventListener("bz-today", () => {
   else playRing();
 });
 
+/** The one quiet line about the last sync. A bank that didn't update leads to
+ * Accounts; the link itself leads to what puts it right. */
+function syncNote({ sync_note: note, connection_problem: problem }) {
+  if (!note) return "";
+  if (!problem) return `<a class="say-note link" href="#/accounts">${esc(note)}</a>`;
+  const act =
+    problem === "payment"
+      ? `<a class="note-act" href="${SIMPLEFIN_URL}" target="_blank" rel="noopener noreferrer">Open SimpleFIN${icon("out", "ic-s")}</a>`
+      : `<button type="button" class="note-act" data-reconnect>Reconnect</button>`;
+  return `<p class="say-note" data-link-note>${esc(note)} ${act}</p>`;
+}
+
+// A sync just found the link gone, or working again: Home says so, or stops saying so.
+window.addEventListener("bz-bank", (event) => {
+  const page = document.querySelector(".home");
+  if (page && (event.detail.problem || page.querySelector("[data-link-note]"))) render(page.parentElement);
+});
+
 export async function render(root) {
   root.innerHTML = `
     <div class="home"><div class="stage">
@@ -299,7 +318,7 @@ export async function render(root) {
         <div class="say">
           ${lines.map((line) => `<p data-arrive>${esc(line)}</p>`).join("")}
           <button type="button" class="btn btn-soft lit" data-flip="more" data-details aria-expanded="${detailsOpen}">${detailsOpen ? "Hide the details" : "Show the details"}${chev}</button>
-          ${home.sync_note ? `<a class="say-note link" href="#/accounts">${esc(home.sync_note)}</a>` : ""}
+          ${syncNote(home)}
         </div>
       </div>
       ${strip(home)}
@@ -310,6 +329,7 @@ export async function render(root) {
   playRing = wireRing(page.querySelector(".ring"), home);
   page.querySelector("[data-details]").addEventListener("click", () => toggleDetails(page));
   page.querySelector(".disc-press").addEventListener("click", () => toggleDetails(page));
+  page.querySelector("[data-reconnect]")?.addEventListener("click", () => window.__bz.reconnect());
   page.addEventListener("fold", (event) => {
     const { panel: title } = event.target.closest("[data-panel]").dataset;
     if (event.detail.open) shut.delete(title);

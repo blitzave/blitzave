@@ -16,6 +16,7 @@
 import * as api from "../api.js?v=goals";
 import { isCard, jobBody, jobName } from "../components/account-job.js";
 import { bankLine, shortName } from "../components/account-name.js";
+import { TOKEN_URL } from "../components/reconnect.js";
 import { calm, esc, icon, roll, say, setRoll, tile } from "../ui.js";
 
 const STEPS = [1, 2, 3, 4, 5];
@@ -36,10 +37,6 @@ const LOCK = `<svg class="ob-glyph" viewBox="0 0 24 24"><rect x="5" y="11" width
 const DONE = `<svg class="ob-glyph is-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>`;
 
 const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
-
-// Where SimpleFIN asks apps to send people for a token. Someone new lands on its
-// sign-up page first.
-const TOKEN_URL = "https://bridge.simplefin.org/simplefin/create";
 
 /** The engine's reasons arrive as a bare clause ("could not reach SimpleFIN"). */
 function sentence(text) {

@@ -7,6 +7,12 @@ and drag it over the old one. Your data stays.
 
 ## Unreleased
 
+### New
+
+- **Reconnect to SimpleFIN from the app.** If the link is gone, Home says so in one line,
+  with **Reconnect** beside it: get a new setup token, paste it, and BlitZave syncs. Your
+  history, categories and goals stay as they are. Settings has it too, for when you want a
+  new link. If SimpleFIN is waiting on a payment, the line says that instead and takes you there.
 - **BlitZave opens in light mode,** whatever your Mac is set to. Dark, and following your
   Mac, are in Settings, under Appearance. If you had it following your Mac, choose **Like
   this device** once more.
@@ -24,6 +30,9 @@ and drag it over the old one. Your data stays.
   follows on. The month at the top stays in view and changes as you scroll. Search and
   filters run on into earlier months too.
 
+### Fixed
+
+- A link that went missing no longer opens setup, as if you had never connected.
 
 ## 0.4.0 (2026-12-28)
 
