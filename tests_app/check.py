@@ -87,6 +87,10 @@ def install(dmg, dest):
         if app.exists():
             shutil.rmtree(app)
         run("ditto", f"{mount}/BlitZave.app", str(app))
+        # The window that says to drag it: 0.4.0 shipped without its layout.
+        for part in (".DS_Store", ".background.tiff", "Applications"):
+            if not os.path.lexists(f"{mount}/{part}"):
+                sys.exit(f"FAILED: the .dmg has no {part}, so its install window is plain")
     finally:
         run("hdiutil", "detach", mount)
         os.rmdir(mount)

@@ -405,6 +405,22 @@ def test_on_a_phone_the_places_are_tabs_and_goose_is_a_round_button(page, watch)
     watch.check()
 
 
+@pytest.mark.parametrize("browser_context_args", [{"color_scheme": "dark"}], ids=["dark-device"], indirect=True)
+def test_it_opens_light_and_follows_the_device_only_when_asked(page, watch):
+    html = page.locator("html")
+    page.goto("/#/settings")
+    expect(html).to_have_attribute("data-theme", "light")
+    expect(page.get_by_role("radio", name="Light")).to_be_checked()
+    page.get_by_role("radio", name="Like this device").click()
+    expect(html).to_have_attribute("data-theme", "dark")
+    page.wait_for_load_state("networkidle")
+    page.reload()
+    expect(html).to_have_attribute("data-theme", "dark")
+    page.emulate_media(color_scheme="light")
+    expect(html).to_have_attribute("data-theme", "light")
+    watch.check()
+
+
 def test_dark_is_one_choice_away_and_remembered(page, watch):
     page.goto("/#/home")
     page.locator(".side .me").click()

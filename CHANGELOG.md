@@ -5,6 +5,14 @@ What changed in each BlitZave version, in plain words. Newest first.
 To update, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)
 and drag it over the old one. Your data stays.
 
+## Unreleased
+
+- **BlitZave opens in light mode,** whatever your Mac is set to. Dark, and following your
+  Mac, are in Settings, under Appearance. If you had it following your Mac, choose **Like
+  this device** once more.
+- **The download opens a proper install window:** drag BlitZave onto Applications, with the
+  steps for the first time you open it.
+
 ## 0.4.0 (2026-12-28)
 
 ### New

@@ -36,12 +36,14 @@ PAGES = {
 
 @pytest.mark.parametrize("browser_context_args", LOOKS.values(), ids=LOOKS, indirect=True)
 @pytest.mark.parametrize("route", PAGES)
-def test_the_page_draws(page, watch, engine, route):
+def test_the_page_draws(page, watch, engine, route, browser_context_args):
     path = route.format(
         account=ask("/api/accounts")[0]["id"],
         goal=ask("/api/goals")["accounts"][0]["goals"][0]["id"],
     )
+    page.add_init_script("localStorage.setItem('bz.theme', 'auto')")  # light unless asked
     page.goto("/#" + path)
+    expect(page.locator("html")).to_have_attribute("data-theme", browser_context_args["color_scheme"])
     expect(page.locator(PAGES[route]).first).to_be_visible()
     page.wait_for_load_state("networkidle")
     watch.check()
