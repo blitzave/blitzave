@@ -108,8 +108,8 @@ window.addEventListener("bz-theme", () => {
   pickSegment(seg, window.__bzTheme.chosen);
 });
 
-// The engine checks GitHub only once this is on, at most once a day. Inside the
-// app, which looks after its own updates, there's nothing to switch.
+// The engine checks GitHub only once this is on, at most once a day. The app
+// looks after its own updates instead, so there the switch is the app's.
 async function renderUpdates(row) {
   let status;
   try {
@@ -117,7 +117,7 @@ async function renderUpdates(row) {
   } catch {
     return; // nothing here is urgent
   }
-  if (status.handled_by_app) return;
+  if (status.handled_by_app) return renderAppUpdates(row, status.installed_version);
   row.innerHTML = `
     <div><strong id="updates-title">Check for updates</strong>
       <p>BlitZave can ask GitHub once a day whether a newer version exists. It sends nothing about you or your money. You have ${esc(status.installed_version)}.</p></div>
@@ -136,6 +136,41 @@ async function renderUpdates(row) {
     }
     window.__bz.loadUpdates();
     say(on ? "On. The first check is the next time BlitZave starts." : "Off. BlitZave won't ask GitHub.");
+  });
+}
+
+async function renderAppUpdates(row, version) {
+  let state;
+  try {
+    state = await api.appUpdates();
+  } catch {
+    return;
+  }
+  row.hidden = false;
+  if (!state.works) {
+    row.innerHTML = `<div><strong>Updates</strong>
+      <p>This copy of BlitZave can't update itself from where it is. Move it to your Applications folder and open it there. You have ${esc(version)}.</p></div>`;
+    return;
+  }
+  const line = state.ready
+    ? `${esc(state.ready)} is ready, and goes in when you quit. You have ${esc(version)}.`
+    : `BlitZave asks GitHub once a day for a newer version, and puts it in when you quit. It sends nothing about you or your money. You have ${esc(version)}.`;
+  row.innerHTML = `
+    <div><strong id="updates-title">Keep BlitZave up to date</strong><p>${line}</p></div>
+    ${state.ready ? `<button type="button" class="btn btn-well lit" data-restart>Restart now</button>` : ""}
+    <button type="button" class="switch" role="switch" aria-checked="${state.automatic}" aria-labelledby="updates-title"></button>`;
+  row.querySelector("[data-restart]")?.addEventListener("click", () => api.appUpdates("restart").catch(() => {}));
+  row.querySelector(".switch").addEventListener("click", async () => {
+    const on = !state.automatic;
+    try {
+      await api.appUpdates(on ? "on" : "off");
+    } catch {
+      say("Couldn't save that just now. Try again in a moment.", { kind: "problem" });
+      return;
+    }
+    await renderAppUpdates(row, version);
+    row.querySelector(".switch")?.focus({ preventScroll: true });
+    say(on ? "On. BlitZave keeps itself up to date." : "Off. You can still check from the BlitZave menu.");
   });
 }
 

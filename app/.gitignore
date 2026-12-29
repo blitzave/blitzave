@@ -3,3 +3,4 @@
 /payload/
 # Tauri writes these on every build
 /gen/schemas/
+node_modules/

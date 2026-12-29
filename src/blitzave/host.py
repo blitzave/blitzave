@@ -6,11 +6,12 @@ shell hands each request here, and handle() runs it through the same FastAPI
 app as the CLI's (api/app.py), as a direct call. Nothing listens on a port,
 so no other program and no web page can reach the user's data.
 
-The shell calls three functions (DESIGN-app.md, engine change 1):
+The shell calls four functions (DESIGN-app.md, engine change 1):
 
     start(folder, service)                         once, as the app opens
     handle(method, url, headers, body)             each request from the window
         -> (status, headers, body)
+    secrets()                                      before an update goes in
     stop()                                         once, as the app quits
 """
 
@@ -26,10 +27,12 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import keyring
+from keyring.errors import KeyringError
 
 from blitzave import backup, errorlog, jobs, keychain
 from blitzave.api.app import create_app
 from blitzave.store import db
+from blitzave.your_data import KEYCHAIN_USERNAMES
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +161,25 @@ def handle(
     if _loop is None:
         raise RuntimeError("the engine isn't started: call host.start() first")
     return _run(_answer(method, url, headers, body))
+
+
+def secrets() -> list[tuple[str, str]]:
+    """Every secret this app has in the system keychain, as (name, secret).
+    Only for the shell, which passes them to a new version as it takes over
+    (app/src/handover.rs); no API route returns them. Empty where they're
+    kept in a file: any version can read that. One that can't be read is
+    left out, and macOS asks about it later."""
+    if isinstance(keyring.get_keyring(), keychain.FileKeyring):
+        return []
+    found = []
+    for name in KEYCHAIN_USERNAMES:
+        try:
+            secret = keyring.get_password(keychain.SERVICE, name)
+        except KeyringError:
+            continue
+        if secret is not None:
+            found.append((name, secret))
+    return found
 
 
 def stop() -> None:

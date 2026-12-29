@@ -16,12 +16,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import keyring
+import keyring.errors
 import pytest
 
 from blitzave import host, jobs, keychain
 from blitzave.api import app as api_app
 from blitzave.demo import MemoryKeyring
-from blitzave.sources import models
+from blitzave.sources import models, simplefin
 from blitzave.store import db
 
 SERVICE = "io.example.blitzave"
@@ -162,6 +163,38 @@ def test_keychain_in_folder_keeps_secrets_in_the_folders_file(tmp_path):
     backend.set_password(SERVICE, "user", "secret")
     assert json.loads((tmp_path / keychain.FILE_NAME).read_text()) == {SERVICE: {"user": "secret"}}
     assert ring.get_password(SERVICE, "user") is None
+
+
+def test_secrets_are_every_one_the_app_saved_and_nobody_elses(tmp_path, fake_keyring):
+    host.start(tmp_path, SERVICE)
+    assert host.secrets() == []
+    fake_keyring[("blitzave", simplefin.KEYRING_USERNAME)] = "the command line's"
+    fake_keyring[(SERVICE, simplefin.KEYRING_USERNAME)] = "https://made-up"
+    models.save_api_key("sk-test")
+    assert host.secrets() == [
+        (simplefin.KEYRING_USERNAME, "https://made-up"),
+        (models.KEYRING_USERNAME, "sk-test"),
+    ]
+
+
+def test_a_secret_that_cant_be_read_is_left_out(tmp_path, fake_keyring, monkeypatch):
+    host.start(tmp_path, SERVICE)
+    models.save_api_key("sk-test")
+    read = keyring.get_password
+
+    def refuses_the_bank(service, name):
+        if name == simplefin.KEYRING_USERNAME:
+            raise keyring.errors.KeyringLocked("not without asking")
+        return read(service, name)
+
+    monkeypatch.setattr(keyring, "get_password", refuses_the_bank)
+    assert host.secrets() == [(models.KEYRING_USERNAME, "sk-test")]
+
+
+def test_secrets_in_the_folders_file_need_no_passing_on(tmp_path):
+    host.start(tmp_path, SERVICE, keychain_in_folder=True)
+    models.save_api_key("sk-test")
+    assert host.secrets() == []
 
 
 def test_the_app_has_its_own_update_rule(tmp_path):

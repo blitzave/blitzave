@@ -10,8 +10,13 @@ import { FEEDBACK_URL, GUIDE_URL } from "./links.js";
 import { startRouter, navigate } from "./router.js";
 import { mountGoose, close as closeGoose, isOpen as gooseIsOpen } from "./components/goose-bar.js";
 import { openReconnect } from "./components/reconnect.js";
-import { calm, closeMenus, escapeMenu, hush, icon, say, wireUi } from "./ui.js";
+import { calm, closeMenus, esc, escapeMenu, hush, icon, say, wireUi } from "./ui.js";
 import { closeSheet, sheetIsOpen, sheetMarkup, wireSheet } from "./sheet.js";
+
+// The how-to guide lives on the public site, not in the app: a link goes
+// online only when it's clicked, in a new tab, and is never framed in here.
+const GUIDE_URL = "https://blitzave.github.io/blitzave/guide/";
+const RELEASES_URL = "https://github.com/blitzave/blitzave/releases";
 
 // Kept in this browser: "folded", or absent when the sidebar is open.
 const SIDEBAR_KEY = "bz.sidebar";
@@ -101,6 +106,8 @@ function shellMarkup() {
                 Stop it, run <code>uv tool upgrade blitzave</code>, and start it again.</p>
               <button type="button" class="round" data-update-dismiss aria-label="Dismiss">${icon("close")}</button>
             </div>
+            <div class="note-strip" id="app-update-note" role="status" hidden><p></p>
+              <button type="button" class="round" aria-label="Dismiss">${icon("close")}</button></div>
             <div id="app-content"></div>
           </div>
         </div>
@@ -357,8 +364,9 @@ function reconnect({ linked = false } = {}) {
 // ------------------------------- Updates -------------------------------
 // The engine checks GitHub only if the user opted in, at most once a day.
 // This page just reads what it stored (GET /api/updates never goes online).
-// The switch is in Settings. Inside the BlitZave app, which looks after its
-// own updates, the menu shows just the version.
+// The switch is in Settings. The BlitZave app looks after its own updates: the
+// menu shows just the version, and one line says, once, that it does so, and
+// once after each update which version this is.
 
 function showUpdates() {
   const { installed_version: installed, handled_by_app: byApp, available_version: version } = updateStatus;
@@ -390,6 +398,21 @@ async function loadUpdates() {
     return;
   }
   showUpdates();
+  if (updateStatus.handled_by_app) sayAppUpdates(updateStatus.installed_version);
+}
+
+async function sayAppUpdates(version) {
+  const state = await api.appUpdates().catch(() => null);
+  // Setup covers the page, and says it itself.
+  if (!state?.works || root.classList.contains("is-onboarding")) return;
+  const strip = $("app-update-note");
+  if (state.news) {
+    strip.querySelector("p").innerHTML = `BlitZave is now ${esc(version)}. <a class="link" href="${RELEASES_URL}/tag/v${esc(version)}" target="_blank" rel="noopener noreferrer">See what's new</a>.`;
+  } else if (!state.told) {
+    strip.querySelector("p").innerHTML = `BlitZave now keeps itself up to date. It asks GitHub once a day, and sends nothing about you. <a class="link" href="#/settings">Settings</a> can turn that off.`;
+  } else return;
+  strip.hidden = false;
+  api.appUpdates(state.news ? "seen" : "told").catch(() => {});
 }
 
 // ------------------------------- Profiles -------------------------------
@@ -475,6 +498,7 @@ function wireShell() {
       localStorage.setItem("bz.updateDismissed", updateStatus.available_version);
       $("update-note").hidden = true;
     });
+  $("app-update-note").querySelector("button").addEventListener("click", () => ($("app-update-note").hidden = true));
   // Goose: in the bottom right corner, not offered during setup.
   mountGoose($("main"), () => !root.classList.contains("is-onboarding") && !sheetIsOpen());
   // Esc closes the top thing that's open. With nothing open, it isn't ours.

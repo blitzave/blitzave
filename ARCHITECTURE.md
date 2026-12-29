@@ -560,7 +560,8 @@ geometry, such as how far a bar or ring is filled.
 
 ## API endpoints
 
-All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZave runs.
+All under `/api`. `http://127.0.0.1:8742/openapi.json` describes them while BlitZave runs. FastAPI's
+`/docs` pages are off: they run a script from another site, beside the money data.
 
 | Method | Path | What it does |
 |---|---|---|
@@ -615,7 +616,7 @@ All under `/api`. Interactive docs at `http://127.0.0.1:8742/docs` while BlitZav
 - **One origin, no CORS.** The UI is served by the engine itself.
 - **Only our own name gets an answer.** `TrustedHostMiddleware` in `create_app()`
   refuses (400) any request whose `Host` header isn't `127.0.0.1` or `localhost` (or
-  `blitzave.localhost`, the app's window on Windows), on every path: the API, `/docs`,
+  `blitzave.localhost`, the app's window on Windows), on every path: the API,
   `/dev` and the UI. Without it, DNS rebinding (a site pointing its own name at
   127.0.0.1) would let any web page read and change the user's data. Only the name is
   checked, not the port. `tests/test_trusted_host.py`.

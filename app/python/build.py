@@ -124,7 +124,6 @@ def install_packages(python: Path, target: Path) -> None:
             "--locked",
             "--no-dev",
             "--no-emit-project",
-            "--no-hashes",
             *skip,
             "--output-file",
             requirements,
@@ -142,6 +141,7 @@ def install_packages(python: Path, target: Path) -> None:
             "--target",
             target,
             "--no-deps",
+            "--require-hashes",  # the files uv.lock names, not only the versions
             "-r",
             requirements,
         ]

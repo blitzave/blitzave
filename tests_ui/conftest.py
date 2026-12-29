@@ -138,6 +138,11 @@ def _answer(route, watch):
         watch.problems.append(f"left the app: {request.method} {request.url}")
         route.abort()
         return
+    if request.url == ORIGIN + "/app/updates":
+        # The shell's own answer (app/src/updates.rs), from a copy that can't
+        # update itself. test_updates.py stands in for one that can.
+        route.fulfill(status=200, content_type="application/json", body='{"works": false}')
+        return
     headers = [(name, value) for name, value in request.headers.items()]
     status, out, body = host.handle(
         request.method, request.url, headers, request.post_data_buffer or b""

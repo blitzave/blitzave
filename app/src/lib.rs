@@ -5,12 +5,14 @@
 #[cfg(debug_assertions)]
 mod dev;
 mod files;
+mod handover;
 mod links;
 mod menu;
 mod python;
 mod screens;
 mod self_check;
 mod title_bar;
+mod updates;
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -45,8 +47,12 @@ pub struct Places {
 }
 
 /// The app, started from main.rs. `blitzave-app --self-check` runs the
-/// self-check instead of being used (self_check.rs).
+/// self-check instead of being used (self_check.rs), and `--adopt` only takes
+/// over the last version's keychain entries (handover.rs).
 pub fn run() {
+    if std::env::args().any(|arg| arg == handover::ADOPT) {
+        handover::adopt();
+    }
     let checking = std::env::args().any(|arg| arg.starts_with("--self-check"));
     if checking {
         self_check::begin();
@@ -79,6 +85,10 @@ pub fn run() {
                     .with_state_flags(remembered)
                     .build(),
             );
+        // The development app is built from this folder, and never updates itself.
+        if !cfg!(debug_assertions) {
+            builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+        }
     }
     let app = builder
         .menu(menu::build)
@@ -100,6 +110,9 @@ pub fn run() {
             #[cfg(debug_assertions)]
             if !checking {
                 dev::watch(handle.clone());
+            }
+            if !checking && !cfg!(debug_assertions) {
+                updates::start(handle.clone(), places.data.clone());
             }
             // Python starts on its own thread, so the window opens meanwhile.
             std::thread::spawn(move || {
@@ -152,11 +165,16 @@ pub fn run() {
         })
         .build(context)
         .expect("the app should build");
-    app.run(move |_, event| {
+    app.run(move |app, event| {
         if let RunEvent::Exit = event {
+            let mut secrets = handover::Secrets::new();
             if let Some(Ok(())) = ENGINE.get() {
+                if updates::waiting() {
+                    secrets = python::secrets();
+                }
                 python::stop();
             }
+            updates::install(&app.config().identifier, secrets);
             if checking {
                 self_check::cleanup();
             }
@@ -200,8 +218,9 @@ fn show_window(app: &AppHandle) {
 /// config: Tauri's doesn't apply to answers to custom schemes, and the engine
 /// sends its own CSP header with every page.
 fn answer(app: &AppHandle, request: Request<Vec<u8>>) -> Response<Vec<u8>> {
-    if let Some(reply) =
-        self_check::answer(app, &request).or_else(|| title_bar::answer(app, &request))
+    if let Some(reply) = self_check::answer(app, &request)
+        .or_else(|| title_bar::answer(app, &request))
+        .or_else(|| updates::answer(app, &request))
     {
         return reply;
     }
