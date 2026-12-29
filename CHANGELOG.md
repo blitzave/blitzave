@@ -29,6 +29,8 @@ and drag it over the old one. Your data stays.
 - **Transactions keep going.** Scroll past the first of the month and the month before
   follows on. The month at the top stays in view and changes as you scroll. Search and
   filters run on into earlier months too.
+- **Send feedback, or contact the developer,** from the menu under **This device** or from
+  Settings. Both open a short form on the website, in your browser. The app sends nothing itself.
 
 ### Fixed
 

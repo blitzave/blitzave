@@ -1,7 +1,7 @@
 // BlitZave — Settings (#/settings): which profile is showing (Live, your own
 // money, or Demo, a made-up household that starts over each time it opens),
-// light or dark, the model Goose uses, whether to check for updates, and your
-// data. Inside the app only, "Your data" also restores a safety copy and
+// light or dark, the model Goose uses, whether to check for updates, your data,
+// and a way to write to the developer. Inside the app only, "Your data" also restores a safety copy and
 // deletes everything BlitZave keeps.
 //
 // Vibecoded (AGENTS.md "Two zones"): the engine decides what's allowed
@@ -13,6 +13,7 @@
 // open tab may still hold (LESSONS.md 13).
 import * as api from "../api.js?v=your-data";
 import { SIMPLEFIN_URL } from "../components/reconnect.js";
+import { FEEDBACK_URL } from "../links.js";
 import { esc, foldId, icon, onSegments, pickSegment, say, segments, setFold } from "../ui.js";
 
 const OTHER = "__other";
@@ -23,7 +24,10 @@ export async function render(root) {
   root.innerHTML = `
     <section class="card set" data-you><div class="set-row"><p>One moment…</p></div></section>
     <section class="card set" data-goose data-lift><div class="set-row"><p>One moment…</p></div></section>
-    <section class="card set" data-your-data></section>`;
+    <section class="card set" data-your-data></section>
+    <section class="card set" data-contact><div class="set-row">
+      <div><strong>Feedback and contact</strong><p>A question, an idea, or something that isn't working. This opens a short form on BlitZave's website, in your browser. Nothing from the app goes with it.</p></div>
+      <a class="btn btn-well lit" href="${FEEDBACK_URL}" target="_blank" rel="noopener noreferrer">Contact the developer${icon("out", "ic-s")}</a></div></section>`;
   renderYou(root.querySelector("[data-you]"));
   renderGoose(root.querySelector("[data-goose]"));
   renderYourData(root.querySelector("[data-your-data]"));

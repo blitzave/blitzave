@@ -160,6 +160,7 @@ flowchart TB
 | `js/main.js` | The sidebar (with "Export your data"; it folds to icons, remembered in this browser), the page titles, Sync button (its "Synced 2h ago" hint comes from `/profile`, not the browser), update note, and the onboarding gate. |
 | `js/theme.js` | Light, dark, or like the device, set before the first paint. |
 | `js/ui.js`, `js/sheet.js` | What every page is drawn with: icons, figures whose digits slide, folds, menus, the "what just happened" pill with its Undo, and the sheet that forms open in. Nothing in them knows about money. |
+| `js/links.js` | The public site's pages the app links to: the guide, and the feedback form (Web3Forms, on the site only). They open in the browser; the app sends nothing. |
 | `js/router.js` | Hash routes → page modules. Each visit gets an element of its own, so a page left while it loads can't paint over the next one. |
 | `js/api.js` | The only file that knows API URLs. Passes `*_display` strings through untouched. Pages that use calls added after a release import it as `api.js?v=…`, so a tab left open across an update loads the new one (LESSONS.md 13). |
 | `js/pages/*.js` | One module per page: `onboarding`, `home`, `savings`, `goal-form`, `accounts`, `account-detail`, `transactions`, `categories`, `recurring`, `settings`. `goal-form` hands a milestone to `milestone-detail` (its page) or `milestone-form`. |

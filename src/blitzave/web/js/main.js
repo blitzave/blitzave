@@ -6,15 +6,12 @@
 // router renders them into, and the shared parts in ui.js.
 
 import * as api from "./api.js?v=reconnect";
+import { FEEDBACK_URL, GUIDE_URL } from "./links.js";
 import { startRouter, navigate } from "./router.js";
 import { mountGoose, close as closeGoose, isOpen as gooseIsOpen } from "./components/goose-bar.js";
 import { openReconnect } from "./components/reconnect.js";
 import { calm, closeMenus, escapeMenu, hush, icon, say, wireUi } from "./ui.js";
 import { closeSheet, sheetIsOpen, sheetMarkup, wireSheet } from "./sheet.js";
-
-// The how-to guide lives on the public site, not in the app: a link goes
-// online only when it's clicked, in a new tab, and is never framed in here.
-const GUIDE_URL = "https://blitzave.github.io/blitzave/guide/";
 
 // Kept in this browser: "folded", or absent when the sidebar is open.
 const SIDEBAR_KEY = "bz.sidebar";
@@ -49,6 +46,7 @@ function deviceMenu({ phone = false } = {}) {
       <button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="false" data-dark>${icon("moon")}Dark appearance${icon("check", "ic-s tick-mark")}</button>
       <a class="menu-item" role="menuitem" href="${api.exportUrl()}" download>${icon("export")}Export your data</a>
       <a class="menu-item" role="menuitem" href="${GUIDE_URL}" target="_blank" rel="noopener noreferrer">${icon("book")}Guide</a>
+      <a class="menu-item" role="menuitem" href="${FEEDBACK_URL}" target="_blank" rel="noopener noreferrer">${icon("mail")}Send feedback</a>
       <a class="menu-item" role="menuitem" href="#/settings" data-update-item hidden>${icon("sync")}Check for updates<span class="end" data-version></span></a>
       <hr>
       <p class="menu-note">Runs on this device. Bank access is read-only.</p>
