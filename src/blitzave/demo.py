@@ -347,6 +347,13 @@ EXPENSES = [
 ]
 
 
+TAGS = [
+    # name, merchants whose charges carry it, wherever they're filed
+    ("Treats", ["LANTERN BISTRO", "PIXEL PLAZA ELECTRONICS", "BOOKSHOP CORNER"]),
+    ("Presents", ["MAKERS GIFT SHOP"]),
+]
+
+
 def set_up() -> None:
     """Make the household (already loaded from build()) look like a few
     months of use: goal accounts, categories the user taught, budgets and
@@ -412,6 +419,12 @@ def set_up() -> None:
             created = ok(client.post("/api/categories", json=body))
             for merchant in merchants:
                 teach(merchant, created["id"])
+
+        for name, merchants in TAGS:
+            tag = ok(client.post("/api/tags", json={"name": name}))
+            for row in rows:
+                if row["description"] in merchants:
+                    ok(client.patch(f"/api/transactions/{row['id']}", json={"tags": [tag["id"]]}))
 
         def goal(name, amount, level, account, **plan):
             return ok(

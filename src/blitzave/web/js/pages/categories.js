@@ -1,5 +1,5 @@
-// BlitZave — Categories (#/categories): this month's budgets, and Totals
-// (?view=totals, components/category-totals.js).
+// BlitZave — Categories (#/categories): this month's budgets, Totals
+// (?view=totals) and Tags (?view=tags), both in components/category-totals.js.
 //
 // A budget row says what's left; opened, it says how the month is going, what
 // each closed month came to, and lets the budget move: a tap at a time, or
@@ -10,7 +10,7 @@
 // done here are a bar's height, and the budget a person is choosing.
 
 import * as api from "../api.js?v=totals";
-import { mountTotals } from "../components/category-totals.js";
+import { mountTags, mountTotals } from "../components/category-totals.js?v=trends";
 import { monthBeside, monthName, monthStepper, showMonth, thisMonth } from "../components/months.js";
 import { unsorted } from "../components/transactions-list.js";
 import { closeSheet, openSheet } from "../sheet.js";
@@ -28,21 +28,29 @@ const STEP = 1000; // ten dollars at a tap
 const plain = (cents) => (cents / 100).toFixed(2);
 const shown = (cents) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 
+const VIEWS = [
+  ["budgets", "Budgets"],
+  ["totals", "Totals"],
+  ["tags", "Tags"],
+];
+
 export function render(root, params = {}) {
   let stop = () => {};
   const show = (view) => {
     stop();
     root.innerHTML = `
-      <div class="tools">${segments("view", "View", [["budgets", "Budgets"], ["totals", "Totals"]], view)}${view === "totals" ? "" : monthStepper()}</div>
+      <div class="tools">${segments("view", "View", VIEWS, view)}${view === "budgets" ? monthStepper() : ""}</div>
       <div data-view></div>`;
     onSegments(root, "view", (next) => {
-      history.replaceState(null, "", next === "totals" ? "#/categories?view=totals" : "#/categories");
+      history.replaceState(null, "", next === "budgets" ? "#/categories" : `#/categories?view=${next}`);
       show(next);
     });
+    stop = () => {};
     if (view === "totals") mountTotals(root, params);
+    else if (view === "tags") mountTags(root);
     else stop = mountBudgets(root);
   };
-  show(params.view === "totals" ? "totals" : "budgets");
+  show(VIEWS.some(([key]) => key === params.view) ? params.view : "budgets");
 }
 
 // -------------------------------- Budgets --------------------------------

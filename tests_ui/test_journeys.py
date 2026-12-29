@@ -207,7 +207,7 @@ def choose_a_model():
 def tagged():
     """What the engine says is tagged: one id for each transaction."""
     rows = ask("/api/transactions?limit=500")["transactions"]
-    return [t["id"] for t in rows if t["tags"]]
+    return [t["id"] for t in rows if "Goose test" in [tag["name"] for tag in t["tags"]]]
 
 
 def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, monkeypatch):
@@ -251,7 +251,7 @@ def test_7_ask_goose_and_apply_what_it_proposes(page, context, watch, engine, mo
     other.goto("/#/transactions")
     row = other.locator(f'.tx[data-tx="{described["id"]}"]')
     row.locator(".tx-open").click()
-    expect(row.locator(".tag[aria-pressed=true]")).to_have_text("Goose test")
+    expect(row.locator(".tag[aria-pressed=true]", has_text="Goose test")).to_be_visible()
 
     goose.get_by_role("button", name="Undo").click()
     expect(goose.locator(".goose-actions")).to_contain_text("Undone")

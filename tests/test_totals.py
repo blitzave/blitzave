@@ -6,7 +6,12 @@ from fastapi.testclient import TestClient
 
 from blitzave.__main__ import URL
 from blitzave.api.app import create_app
-from blitzave.refine.totals import set_aside_by_account, total_row, with_bars
+from blitzave.refine.totals import (
+    largest_first,
+    set_aside_by_account,
+    total_row,
+    with_bars,
+)
 from blitzave.sources.base import AccountRow, TxRow
 from blitzave.store import db, ingest, transfers, users
 
@@ -37,6 +42,11 @@ def test_set_aside_counts_deposits_not_interest_or_withdrawals():
         row("2026-10-01", 5000), row("2026-10-20", 2500), row("2026-11-01", 4000),
         row("2026-10-31", 12, "Interest paid"), row("2026-10-15", -3000), row("2026-12-01", 9900),
     ], "2026-11-30") == {"A": {"2026-10": 7500, "2026-11": 4000}}
+
+
+def test_parts_go_largest_first_without_the_ones_that_came_to_nothing():
+    parts = [{"name": n, "total_cents": c} for n, c in [("b", 5), ("Returned", 0), ("a", 5), ("Big", 9), ("Back", -2)]]
+    assert [p["name"] for p in largest_first(parts)] == ["Big", "a", "b", "Back"]
 
 
 # --- through the API -----------------------------------------------------------------
@@ -133,3 +143,61 @@ def test_a_tag_adds_up_over_its_own_dates(client):
     assert (trip["first_on"], trip["last_on"]) == ("2026-09-30", "2026-11-06")
     assert [m["month"] for m in trip["months"]] == ["2026-11", "2026-10", "2026-09"]
     assert (kiosk["total_display"], kiosk["count"], kiosk["bar"]) == ("$7.00", 1, 0.047)
+
+
+def _parts(row, key):
+    return [(p["name"], p["total_display"]) for p in row[key]]
+
+
+@pytest.fixture
+def trip(client):
+    """A trip filed three ways: a purchase split between two categories, one
+    in Food alone, and one filed nowhere. One row carries a second tag."""
+    travel = client.post("/api/categories", json={"name": "Travel", "kind": "expense"}).json()["id"]
+    food = next(c["id"] for c in client.get("/api/categories").json() if c["name"] == "Food")
+    trip, friends = (client.post("/api/tags", json={"name": n}).json()["id"] for n in ("Portland", "Friends"))
+    for ext, patch in [
+        ("food-oct", {"categories": {travel: 67, food: 33}, "tags": [trip]}),
+        ("food-nov", {"tags": [trip, friends]}),
+        ("food-back", {"tags": [trip]}),
+        ("mystery", {"tags": [trip]}),
+        ("to-sav", {"tags": [trip]}),  # a transfer: never spending, tagged or not
+        ("hold", {"tags": [trip]}),  # pending: in no total yet
+    ]:
+        response = client.patch(f"/api/transactions/{ext}", json=patch)
+        assert response.status_code == 200, response.text
+
+
+def test_a_tag_shows_where_it_was_filed_and_the_parts_add_up(client, trip):
+    portland, friends = client.get("/api/tags/summary").json()
+    assert (portland["name"], portland["total_display"]) == ("Portland", "$97.00")
+    assert _parts(portland, "categories") == [
+        ("Food", "$49.80"), ("Travel", "$40.20"), ("Not sorted yet", "$7.00")]
+    assert sum(p["total_cents"] for p in portland["categories"]) == portland["total_cents"]
+    assert _parts(friends, "categories") == [("Food", "$40.00")]
+
+
+def test_a_category_shows_the_tags_inside_it_for_the_period_only(client, trip):
+    """Only what's filed there counts: Portland is $97.00 in all, and $40.20
+    of it is in Travel. A row with two tags is in both."""
+    def spending(span):
+        rows = client.get(f"/api/categories/totals?{span}").json()["spending"]["rows"]
+        return {r["name"]: r for r in rows}
+
+    both = spending("start=2026-10-01&end=2026-11-30")
+    assert _parts(both["Travel"], "tags") == [("Portland", "$40.20")]
+    assert _parts(both["Food"], "tags") == [("Portland", "$49.80"), ("Friends", "$40.00")]
+    assert "tags" not in both["Not sorted yet"]
+    november = spending("start=2026-11-01&end=2026-11-30")
+    assert _parts(november["Food"], "tags") == [("Friends", "$40.00"), ("Portland", "$30.00")]
+
+
+def test_a_tag_on_money_that_came_in(client):
+    """In a category of income it's what came in; on its own, the tag's total
+    is money out, so the same money is below zero."""
+    bonus = client.post("/api/tags", json={"name": "Bonus"}).json()["id"]
+    client.patch("/api/transactions/pay", json={"tags": [bonus]})
+    pay = client.get("/api/categories/totals?start=2026-11-01&end=2026-11-30").json()["income"]["rows"][0]
+    assert _parts(pay, "tags") == [("Bonus", "$3,000.00")]
+    [row] = client.get("/api/tags/summary").json()
+    assert (row["total_display"], _parts(row, "categories")) == ("-$3,000.00", [("Pay", "-$3,000.00")])

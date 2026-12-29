@@ -80,8 +80,12 @@
   .tools > * { flex: 1 1 100%; }
   .tools > .find { flex: 1 1 60%; }
   .tools > .tools-more { flex: none; }
-  .tools .months { justify-content: space-between; }
-  .tools .months-name { width: auto; flex: 1; }
+  .months { justify-content: space-between; }
+  .months-name { width: auto; flex: 1; }
+  .tools .months, .tx-month-bar .months { display: flex; }
+  .tx-month-bar { width: auto; }
+  .tools > .months-room { flex: 1 1 100%; }
+  [data-at="transactions"] .bar > span { visibility: hidden; } /* the month stands there */
   .tools .seg button { padding: 0 6px; }
   /* Name and account on the left, amount over category on the right. */
   .tx-line:has(> .tx-open) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 72px; padding: 9px 0; }
@@ -103,9 +107,16 @@
   .total { grid-template-columns: minmax(0, 1fr) auto 18px; gap: 6px 12px; padding: 10px 16px; }
   .total.is-tag { grid-template-columns: minmax(0, 1fr) auto 18px; }
   .bz .total .chev { opacity: 1; }
-  .total-months { padding: 0 46px 10px 16px; }
+  .total-in { padding: 0 16px 14px; }
+  .total-lines { padding-right: 30px; }
+  .cal { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cal-month { padding: 9px 11px; }
+  .cal-month b { font-size: 14px; }
   .total .meter { grid-column: 1 / -1; grid-row: 2; }
   .total-head { padding: 16px 16px 2px; }
+  .total-note { padding: 0 16px 6px; }
+  .trend { padding: 10px 16px 6px; }
+  .total .name small { white-space: normal; }
   .sorted-note { flex-wrap: wrap; }
 
   .lede { font-size: 21px; }
