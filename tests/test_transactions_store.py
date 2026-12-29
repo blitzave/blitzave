@@ -137,3 +137,34 @@ def test_update_metadata_rejects_ambiguous_external_id(conn):
         )
     with pytest.raises(transactions.AmbiguousTransactionError):
         transactions.update_metadata(conn, "TXN-shared", tags=[])
+
+
+def test_a_month_says_where_the_next_earlier_match_is(tmp_path, monkeypatch):
+    """`earlier_on` skips empty months and follows the same filters, so the
+    page can run on from one month into the next."""
+    from fastapi.testclient import TestClient
+
+    from blitzave.__main__ import URL
+    from blitzave.api.app import create_app
+    from blitzave.sources.base import AccountRow, TxRow
+    from blitzave.store import db, ingest, users
+
+    monkeypatch.setenv("BLITZAVE_HOME", str(tmp_path))
+    with TestClient(create_app(), base_url=URL) as client:
+        conn = db.connect()
+        user = users.get_or_create_user(conn)
+        account = ingest.upsert_account(conn, user, AccountRow(
+            external_id="chk", account_type="asset", account_number="1001",
+            bank_name="Harbor", asset_type="checking"))
+        for ext, day, name in [("a", "2026-12-01", "Coffee"), ("b", "2026-11-30", "Market"),
+                               ("c", "2026-08-09", "Coffee")]:
+            ingest.upsert_transaction(conn, user, account, TxRow("chk", ext, -500, "USD", "debit", day, name))
+        conn.close()
+
+        def earlier(**params):
+            return client.get("/api/transactions", params=params).json()["earlier_on"]
+
+        assert earlier(start="2026-12-01", end="2026-12-31") == "2026-11-30"
+        assert earlier(start="2026-12-01", end="2026-12-31", q="coffee") == "2026-08-09"
+        assert earlier(start="2026-08-01", end="2026-08-31") is None
+        assert earlier() is None

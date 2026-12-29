@@ -53,6 +53,7 @@ Never write a hex value in a page's CSS: it would be wrong in the other theme.
 | Radii | `--r-panel`, `--r-card`, `--r-inner`, `--r-control`, `--r-tile`, `--r-pill` |
 | Springs | `--press`, `--snappy`, `--smooth`, `--bouncy`, each with its `--t-…` |
 | Goose | `--goose`, `--goose-line`, `--goose-shade`, `--goose-eye`, `--beak`, `--beak-shade`: the drawing, and nothing else |
+| Charts | `--chart-1` to `--chart-5` and `--chart-rest` for a stack, `--pace-3` to `--pace-60` for averages, `--hatch` for textures. Shades of the brand's blue and teal only: told apart by dark beside light, texture and dash, never by a new hue. They say which, never good or bad. Lines between months are curves that never pass a real figure |
 | `--top` | The room above a page |
 
 The `--text-*`, `--weight-*` and `--space-*` scales are for older parts. New work sets its sizes
@@ -96,7 +97,9 @@ request that comes back after the user has left paints into an element that's go
 through `js/api.js`; never call `fetch()`.
 
 Every list of transactions is `mountTransactions(root, { account, filters })` in
-`js/components/transactions-list.js`. It fetches a calendar month at a time. An account's page
+`js/components/transactions-list.js`. It fetches a calendar month at a time. On
+Transactions, newest first, the next earlier month (`earlier_on` from the API) is added as you near
+the end, and the month at the top, pinned over the title bar, follows the one you're reading. An account's page
 passes `account`; links pass `filters`.
 
 **Routes** (`js/router.js`): `#/onboarding`, `#/home`, `#/savings`, `#/savings/new`,
@@ -105,7 +108,7 @@ passes `account`; links pass `filters`.
 has an address of its own (listed at the top of `js/pages/goal-form.js`), so a link to it works.
 
 **Query params** join `params`: `#/transactions?category=ID&month=YYYY-MM` (also `tag=ID`,
-`account=ID`), `#/categories?view=totals&period=month` (or `3-months`, `year`),
+`account=ID`), `#/categories?view=totals&period=month` (or `3-months`, `year`), `#/categories?view=tags`,
 `#/savings?new=goal`, `#/savings?goal=ID`.
 
 **Setup** ends by setting `localStorage["bz.onboarded"] = "1"` and calling

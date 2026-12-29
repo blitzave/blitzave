@@ -21,7 +21,14 @@
 .find:focus-within .ic { scale: 1.12; color: var(--accent); }
 .bz .find .input { padding-left: 44px; border-radius: 999px; corner-shape: round; }
 
-.day + .day { margin-top: 18px; }
+/* The month stays in reach while the list runs on under it, over the title bar.
+   .months-room keeps its place in the row of tools. */
+.tx-month-bar { position: sticky; top: calc(8px - var(--top)); /* past the page's own padding */ z-index: 5; width: 220px; height: 44px; margin-bottom: -44px; }
+.tx-month-bar + .tools { min-height: 44px; }
+.months-room { flex: none; width: 220px; height: 44px; }
+.day + .day, .tx-month:not(:empty) ~ .tx-month:not(:empty) { margin-top: 18px; }
+.tx-quiet { padding: 10px 20px; font-size: 14px; color: var(--ink-3); }
+.tx-end { min-height: 1px; margin-top: 22px; text-align: center; font-size: 14px; color: var(--ink-3); }
 .day-head { display: flex; justify-content: space-between; padding: 0 20px 8px; font-size: 14px; font-weight: 640; color: var(--ink-2); }
 .day-head .num { font-weight: 560; color: var(--ink-3); }
 .day .card { padding: 4px 8px; }
@@ -68,7 +75,6 @@
 .days { transition: opacity 200ms; }
 .days[aria-busy="true"] { opacity: 0.55; transition-delay: 160ms; }
 .day-head h2 { font-size: inherit; font-weight: inherit; }
-.tx-older { margin-top: 18px; text-align: center; }
 .pick .menu { overflow: hidden auto; max-height: min(420px, calc(100vh - 84px)); overscroll-behavior: contain; }
 
 .tx-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }

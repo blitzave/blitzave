@@ -143,7 +143,7 @@ still reconcile.
 </table>
 
 Also included: a **Recurring** page for the charges that come back on their own,
-a **Totals** view of Categories, pending transactions marked as such, split a
+**Totals** and **Tags** views of Categories, pending transactions marked as such, split a
 transaction across categories, tags, an accounts overview with balances, account
 jobs that survive every sync, one-click export and import, and light and dark.
 
@@ -234,10 +234,13 @@ stores that credential in your Mac's keychain.
   coffee plan, a weekly delivery. If the price moved, a quiet line says so, and
   charges that stopped sit below. Open one to see each time it came. The next few
   are in Home's details too, under **Coming up**.
-- **See what adds up.** **Categories** has a **Totals** view: what each goal,
-  category and tag adds up to, over this month, the last 3 months or this year.
-  Open a row to see its months.
-- **Look back.** Use the month arrows to move through history. To pull a month
+- **See what adds up.** **Categories** has a **Totals** view: what each goal and
+  category adds up to, over this month, the last 3 months or this year. Open a row
+  to see the tags inside it, and its months. The **Tags** view beside it shows what
+  each tag adds up to over its own dates, like a whole trip, and which categories
+  that went to. Both open into a chart of their months: a category beside its budget
+  and its usual pace, a tag stacked by category.
+- **Look back.** Keep scrolling, or use the month arrows, to move through history. To pull a month
   older than your first sync, open it, open the filters, and choose **Ask the bank
   for *Month* again**.
 - **Give your goals a home.** On **Accounts**, open the menu of each savings
@@ -466,7 +469,7 @@ edges.
   - Consistency: are expenses steady, not spiky?
   - Lifestyle creep: is spending rising as income rises?
   - Mindful vs. impulse: planned versus reactive spending
-- [ ] Spending by tag, for trips and projects
+- [x] Spending by tag, for trips and projects
 
 **Open source, for good.** The core of BlitZave stays free and open source
 under Apache-2.0. A managed version for people who'd rather not self-host is

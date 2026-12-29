@@ -26,6 +26,8 @@ PAGES = {
     "/accounts/{account}": ".detail-name",
     "/transactions": ".tx",
     "/categories": ".budget",
+    "/categories?view=totals": ".total-row",
+    "/categories?view=tags": ".total-row",
     "/recurring": ".lede",
     "/savings": ".lead .fig",
     "/savings/new": "#goal-name",

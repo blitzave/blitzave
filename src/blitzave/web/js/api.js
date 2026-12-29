@@ -217,6 +217,15 @@ export function tagSummary() {
   return request("/api/tags/summary");
 }
 
+// One category's or tag's months, ready to draw (components/trend-chart.js).
+export function categoryTrend(id) {
+  return request(`/api/categories/${encodeURIComponent(id)}/trend`);
+}
+
+export function tagTrend(id) {
+  return request(`/api/tags/${encodeURIComponent(id)}/trend`);
+}
+
 // -------------------------------- Home --------------------------------
 
 // Home's one card: { rule, headline, support, month_label, day,

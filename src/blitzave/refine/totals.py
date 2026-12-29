@@ -33,6 +33,15 @@ def total_row(name: str, months: dict[str, int], **link) -> dict:
     }
 
 
+def largest_first(parts: list[dict]) -> list[dict]:
+    """What a total is made of: a tag's categories, or a category's tags.
+    One that came to nothing (bought and fully returned) isn't listed."""
+    return sorted(
+        (p for p in parts if p["total_cents"]),
+        key=lambda p: (-p["total_cents"], p["name"].lower()),
+    )
+
+
 def with_bars(rows: list[dict]) -> list[dict]:
     """Largest first. bar (0 to 1) is each total beside the largest one in
     the list, so every bar in it can be compared. A row that came back as more
