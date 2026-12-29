@@ -44,7 +44,8 @@ accurate. In practice:
 - **Local-first.** The server binds to `127.0.0.1` only. The only network call
   on by default is the user's own bank sync. The one optional call, a daily
   update check, stays off until the user turns it on and sends nothing about
-  them. No telemetry, no analytics, no remote fonts or CDNs in the UI.
+  them. The Mac app is the exception: it says that it updates itself, then does,
+  until Settings turns it off (`app/src/updates.rs`). No telemetry, no analytics, no remote fonts or CDNs in the UI.
 - **Secrets live in the OS keychain** (or, with none, a 0600 file in the data
   folder: `keychain.py`), never in the database, logs, exports,
   issues, or screenshots.
@@ -115,7 +116,7 @@ needed.
 git clone https://github.com/blitzave/blitzave.git
 cd blitzave
 uv sync                  # install, including dev tools
-uv run blitzave          # http://127.0.0.1:8742 (API docs at /docs)
+uv run blitzave          # http://127.0.0.1:8742 (the API: /openapi.json)
 uv run blitzave --demo   # a made-up household on :8791; Ctrl+C deletes it
 uv run pytest            # tests
 uv run --group ui pytest -q tests_ui --browser webkit --browser chromium  # pages and journeys; see tests_ui/README.md
@@ -194,6 +195,13 @@ from `pyproject.toml`:
 4. Once `vX.Y.Z` is out, run `uv run python tests/upgrades/make.py X.Y.Z` and
    merge the two files it writes. From then on, every change is tested
    upgrading a database that version wrote (`tests/test_upgrades.py`).
+
+Installed apps update themselves from `latest.json` and `BlitZave.app.tar.gz`, which the
+release signs with BlitZave's updater key: the secrets `TAURI_SIGNING_PRIVATE_KEY` and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in the GitHub environment `release`, which only `main`
+may use, and its public half in `app/tauri.conf.json`. Only the `sign` job sees them, and it
+builds nothing: a build runs every package's own code. Never give them to another job. Keep a
+copy of the private key offline: without it, installed apps can never update again.
 
 A merge that doesn't change the version releases nothing. Don't publish
 releases by hand: the tag has to match `pyproject.toml`.

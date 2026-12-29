@@ -54,10 +54,6 @@ APP_ORIGINS = {"blitzave://localhost", "http://blitzave.localhost"}
 # Methods that only read. Everything else is a write, and gets checked below.
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
-# FastAPI's API docs load their script from a CDN, so they're left out of
-# the page rules below (which would block it).
-DOCS_PATHS = {"/docs", "/docs/oauth2-redirect", "/redoc"}
-
 # Sent with every page and answer. The page runs only its own files, no
 # other site may show it inside a frame (where it could be clicked by
 # trickery), and the sites it links to aren't told where it was opened.
@@ -99,8 +95,7 @@ async def same_origin_writes(request: Request, call_next):
     ):
         return PlainTextResponse("Cross-origin request refused", status_code=403)
     response = await call_next(request)
-    if request.url.path not in DOCS_PATHS:
-        response.headers.update(SECURITY_HEADERS)
+    response.headers.update(SECURITY_HEADERS)
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = NO_STORE
     return response
@@ -181,18 +176,20 @@ def create_app(in_app: bool = False) -> FastAPI:
     """The engine's API and pages. in_app is True inside the BlitZave app
     (host.py), which updates itself, so the engine's own update check is off
     there; the CLI leaves it False."""
-    app = FastAPI(title="BlitZave", lifespan=lifespan)
+    # No /docs or /redoc: FastAPI's pages run a script from another site, which
+    # here could read the money data. /openapi.json describes the API instead.
+    app = FastAPI(title="BlitZave", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.in_app = in_app
     app.middleware("http")(same_origin_writes)
     app.add_exception_handler(Exception, answer_a_bug)
     # Added last, so it runs first and wraps everything below: the API,
-    # /docs, /dev and the UI.
+    # /dev and the UI.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
     app.include_router(router)
     if DEV_DIR.is_dir():
         app.mount("/dev", RevalidatingStaticFiles(directory=DEV_DIR, html=True), name="dev")
     if WEB_DIR.is_dir():
-        # Mounted last: API routes and /docs are matched first, everything
+        # Mounted last: API routes are matched first, everything
         # else falls through to the UI's static files.
         app.mount("/", RevalidatingStaticFiles(directory=WEB_DIR, html=True), name="web")
     return app

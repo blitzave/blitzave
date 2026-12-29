@@ -9,6 +9,12 @@ and drag it over the old one. Your data stays.
 
 ### New
 
+- **BlitZave keeps itself up to date.** Once a day it asks GitHub for a newer version,
+  downloads it quietly, and puts it in when you quit. To have it sooner, choose **Restart
+  now** in Settings, or **Restart to Update** in the BlitZave menu. It sends nothing about
+  you or your money, takes only versions signed with BlitZave's own key, and Settings turns
+  it off. You go through **Open Anyway** for this version, and not for the ones it
+  brings in itself.
 - **Reconnect to SimpleFIN from the app.** If the link is gone, Home says so in one line,
   with **Reconnect** beside it: get a new setup token, paste it, and BlitZave syncs. Your
   history, categories and goals stay as they are. Settings has it too, for when you want a
@@ -29,6 +35,12 @@ and drag it over the old one. Your data stays.
 - **Transactions keep going.** Scroll past the first of the month and the month before
   follows on. The month at the top stays in view and changes as you scroll. Search and
   filters run on into earlier months too.
+
+### Safer
+
+- **Other programs can't load themselves into BlitZave.** macOS now keeps them out of the
+  running app, and so away from the SimpleFIN link and Goose key it keeps in your keychain.
+- **The developer pages at `/docs` are gone.** They ran a script from another site.
 
 ### Fixed
 

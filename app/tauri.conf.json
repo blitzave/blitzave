@@ -21,7 +21,15 @@
       "frameworks": ["payload/Frameworks/libpython3.15.dylib"],
       "minimumSystemVersion": "13.0",
       "signingIdentity": "-",
-      "hardenedRuntime": false
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.plist"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdGQzFDQjU2M0E0ODhBQjMKUldTemlrZzZWc3ZCZnpPc2ljTDdQa3lkRTBpdVhGWTdoeHUvK0xvQ1pqVHVjK21nVUFEOHJIdnIK",
+      "endpoints": ["https://github.com/blitzave/blitzave/releases/latest/download/latest.json"],
+      "requireSignedVersion": true
     }
   }
 }

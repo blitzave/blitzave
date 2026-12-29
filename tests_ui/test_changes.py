@@ -194,6 +194,13 @@ def test_setup_asks_for_a_token_before_it_connects(page, watch, engine):
 
 
 def test_setup_from_a_token_to_home(page, watch, engine):
+    asked = []
+    page.route("**/app/updates", lambda route: route.fulfill(
+        status=200, content_type="application/json",
+        body=json.dumps({"works": True, "automatic": True, "told": bool(asked), "news": False, "ready": None})))
+    page.route("**/app/updates/*", lambda route: (
+        asked.append(route.request.url.rsplit("/", 1)[1]),
+        route.fulfill(status=200, content_type="application/json", body="{}")))
     answers(page, "/api/connect", {})
     answers(page, "/api/sync", {"accounts": 8, "transactions": 301, "last_synced_at": None})
     start_setup(page)
@@ -216,6 +223,9 @@ def test_setup_from_a_token_to_home(page, watch, engine):
     expect(page.get_by_role("heading", name="You're set")).to_be_visible()
     # Inside the app, the app keeps itself up to date: it isn't asked.
     expect(page.get_by_text("Check for updates?")).to_be_hidden()
+    # It is told, though, before the app first looks (app/src/updates.rs).
+    expect(page.get_by_text("BlitZave keeps itself up to date")).to_be_visible()
+    eventually(page, lambda: asked == ["told"])
     page.get_by_role("button", name="Take me in").click()
     expect(page.locator("h1.home-headline")).to_be_visible()
     expect(page.locator(".side")).to_be_visible()
