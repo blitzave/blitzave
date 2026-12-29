@@ -36,6 +36,12 @@ and drag it over the old one. Your data stays.
   follows on. The month at the top stays in view and changes as you scroll. Search and
   filters run on into earlier months too.
 
+### Safer
+
+- **Other programs can't load themselves into BlitZave.** macOS now keeps them out of the
+  running app, and so away from the SimpleFIN link and Goose key it keeps in your keychain.
+- **The developer pages at `/docs` are gone.** They ran a script from another site.
+
 ### Fixed
 
 - A link that went missing no longer opens setup, as if you had never connected.

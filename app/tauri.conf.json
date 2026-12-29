@@ -21,7 +21,8 @@
       "frameworks": ["payload/Frameworks/libpython3.15.dylib"],
       "minimumSystemVersion": "13.0",
       "signingIdentity": "-",
-      "hardenedRuntime": false
+      "hardenedRuntime": true,
+      "entitlements": "entitlements.plist"
     }
   },
   "plugins": {

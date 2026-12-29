@@ -1,5 +1,7 @@
 name: App packages
 
+# Actions are pinned by commit here and in release.yml: a tag can be moved.
+#
 # Builds the Mac app and checks it the way a person would install it. ci.yml
 # calls this on every pull request, and release.yml for each new version. Mac
 # only, and unsigned, for now: the Windows and Linux shells don't exist yet, and
@@ -17,16 +19,6 @@ on:
       signed:
         type: boolean
         required: true
-      updates:
-        # Also pack the file that installed apps update themselves with, signed with
-        # BlitZave's own updater key (not Apple's). Releases only.
-        type: boolean
-        default: false
-    secrets:
-      TAURI_SIGNING_PRIVATE_KEY:
-        required: false
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
-        required: false
 
 permissions:
   contents: read
@@ -49,22 +41,23 @@ jobs:
         run: |
           echo "::error::Signing isn't set up yet: there are no keys. Run this with signed: false."
           exit 1
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.3.3 # exact pin: setup-uv stopped publishing @vN tags in v8
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: 0.14.0 # one that knows Python 3.15.3; never "latest" in a release
       - name: Rust toolchain
         # The version and components come from app/rust-toolchain.toml. Newer
         # rustup doesn't install the pinned toolchain by itself, so say so.
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: ${{ github.event_name != 'workflow_run' }} # a release is built clean, never from a cache
         with:
           workspaces: app
       - name: Python payload
-        # A uv that knows Python 3.15.3, as app/README.md says.
-        run: uvx uv@latest run --no-project python/build.py
+        run: uv run --no-project python/build.py
       - name: Format and lint
         # After the payload: Tauri's build script refuses to compile without payload/python.
         run: |
@@ -73,24 +66,23 @@ jobs:
       - name: Package, unsigned
         env:
           APPLE_SIGNING_IDENTITY: "-" # ad hoc, so it still runs on Apple silicon
-          UPDATES: ${{ inputs.updates }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.updates && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.updates && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
-          if [ "$UPDATES" = true ]; then
-            if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || ! jq -e '.plugins.updater.pubkey != ""' tauri.conf.json > /dev/null; then
-              echo "::error::The updater key is missing: the secret TAURI_SIGNING_PRIVATE_KEY, or its public half in tauri.conf.json."
-              exit 1
-            fi
-          fi
-          npx --yes @tauri-apps/cli@2.13.1 build --bundles app \
-            --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":$UPDATES}}"
+          npx --yes @tauri-apps/cli@2.13.1 build --bundles app --config "{\"version\":\"$VERSION\"}"
+      - name: Pack the file installed apps update from
+        # Not signed here: this job runs other people's code (every package's build
+        # script), so it never sees the updater key. release.yml signs it.
+        run: |
+          cd target/release/bundle/macos
+          tar --no-xattrs --no-mac-metadata -czf BlitZave.app.tar.gz BlitZave.app
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf BlitZave.app.tar.gz -C "$RUNNER_TEMP/unpacked"
+          codesign --verify --deep --strict "$RUNNER_TEMP/unpacked/BlitZave.app"
       - name: Install window
         # Not Tauri's own .dmg: it has Finder arrange the window, and skips that here.
         run: |
           mkdir -p target/release/bundle/dmg
           uvx dmgbuild==1.6.7 -s dmg/settings.py -D settings=dmg/settings.py -D app=target/release/bundle/macos/BlitZave.app BlitZave "target/release/bundle/dmg/BlitZave_${VERSION}_aarch64.dmg"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages-macos
           path: app/target/release/bundle/
@@ -103,12 +95,12 @@ jobs:
     runs-on: macos-26 # a different, clean machine from the one that built it
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.3.3 # exact pin: setup-uv stopped publishing @vN tags in v8
-      - uses: actions/download-artifact@v8
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: packages-macos
           path: packages

@@ -1,0 +1,8 @@
+{
+  "name": "blitzave-update-signer",
+  "private": true,
+  "description": "Tauri's signer, for the release's signing job. The lock file pins it by hash.",
+  "dependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}
