@@ -13,9 +13,6 @@ import { openReconnect } from "./components/reconnect.js";
 import { calm, closeMenus, esc, escapeMenu, hush, icon, say, wireUi } from "./ui.js";
 import { closeSheet, sheetIsOpen, sheetMarkup, wireSheet } from "./sheet.js";
 
-// The how-to guide lives on the public site, not in the app: a link goes
-// online only when it's clicked, in a new tab, and is never framed in here.
-const GUIDE_URL = "https://blitzave.github.io/blitzave/guide/";
 const RELEASES_URL = "https://github.com/blitzave/blitzave/releases";
 
 // Kept in this browser: "folded", or absent when the sidebar is open.
