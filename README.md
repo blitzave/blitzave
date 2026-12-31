@@ -155,7 +155,8 @@ spending, budgets, goals, and Goose to ask about it. Look around before you conn
 
 macOS stops it the first time, because BlitZave isn't in Apple's paid developer
 program yet. Choose **Done**, then open **System Settings → Privacy & Security**,
-scroll down, and choose **Open Anyway**. You do this once for each version. Every
+scroll down, and choose **Open Anyway**. You do this once for each version you
+download; the updates BlitZave installs itself (from 0.4.1) don't need it. Every
 [release](https://github.com/blitzave/blitzave/releases/latest) is built by GitHub
 from this repo and has a checksum beside it.
 
@@ -298,10 +299,16 @@ your own, export, or quit BlitZave and copy that folder.
 
 ### Update
 
-BlitZave doesn't update itself. Quit it, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg) and drag it
-over the old one. Your data stays, and BlitZave saves a safety copy before the new version
-opens it. macOS may ask again before it opens, and before BlitZave reads its bank token
-from your keychain.
+From version 0.4.1, BlitZave updates itself. Once a day it asks GitHub for a newer version,
+downloads it, and puts it in when you quit. To have it sooner, choose **Restart now** in
+**Settings**, or **Restart to Update** in the BlitZave menu. It takes only versions signed
+with BlitZave's own key. To turn it off, use **Keep BlitZave up to date** in **Settings**.
+
+On 0.4.0 or older, do it by hand once: quit BlitZave, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)
+and drag it over the old one. macOS asks you to choose **Open Anyway** again, and may ask
+before BlitZave reads its bank token from your keychain.
+
+Either way your data stays, and BlitZave saves a safety copy before a new version opens it.
 
 To hear about new versions by email, choose **Watch → Custom → Releases** on the
 [repository](https://github.com/blitzave/blitzave).
@@ -327,7 +334,7 @@ Still stuck? Ask on [Discord](https://discord.gg/akSZ794XxG).
 
 - **Never on your network.** BlitZave opens no port at all, so no other device can reach it.
 - **Read-only bank access.** SimpleFIN can see balances and transactions; it can never move money.
-- **One network call by default.** Syncing with your own SimpleFIN account is the only thing that touches the internet. One other stays off until you turn it on: Claude, if you pick it as Goose's model, which gets your question and your category and tag names but never a transaction or an amount. No telemetry, no analytics, no remote fonts.
+- **Two network calls by default.** Syncing with your own SimpleFIN account, and, from 0.4.1, asking GitHub once a day for a newer version of BlitZave. That one sends nothing about you or your money, starts only after BlitZave has told you about it, and turns off in **Settings**. One other stays off until you turn it on: Claude, if you pick it as Goose's model, which gets your question and your category and tag names but never a transaction or an amount. No telemetry, no analytics, no remote fonts.
 - **Your keychain, not our database.** The SimpleFIN credential, and a Claude API key if you add one, live in your Mac's keychain, never in the database, logs or exports.
 - **No account, no server.** We don't hold your data. We can't sell what we never have.
 
@@ -391,7 +398,7 @@ The rest of the 5,755-byte request is the model's name, `max_tokens`, and the pl
 
 - Your question goes as you typed it. A name or a figure you type into it goes too.
 - Your category and tag names go. Name your tags knowing that.
-- The check watches httpx, which every network call in BlitZave uses. Code that opened its own connection would get past it; none does.
+- The check watches httpx, which every network call BlitZave's engine makes uses. Code that opened its own connection would get past it. One thing does: the Mac app's update check ([`app/src/updates.rs`](app/src/updates.rs)), which is apart from Goose and has none of your data to send.
 - What a provider keeps is up to the provider's terms. The claim covers what BlitZave sends.
 
 ## How it works

@@ -2,10 +2,15 @@
 
 What changed in each BlitZave version, in plain words. Newest first.
 
-To update, [download the new version](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)
+From 0.4.1, BlitZave updates itself. To move from an older version, quit it,
+[download the new one](https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg)
 and drag it over the old one. Your data stays.
 
-## Unreleased
+## 0.4.1 (2026-12-29)
+
+**From 0.4.0, install this one by hand:** quit BlitZave, download `BlitZave.dmg` below, and
+drag it over the old one. Your data stays. macOS stops it once more, so choose **Open
+Anyway** again. After this, BlitZave updates itself.
 
 ### New
 
@@ -13,8 +18,7 @@ and drag it over the old one. Your data stays.
   downloads it quietly, and puts it in when you quit. To have it sooner, choose **Restart
   now** in Settings, or **Restart to Update** in the BlitZave menu. It sends nothing about
   you or your money, takes only versions signed with BlitZave's own key, and Settings turns
-  it off. You go through **Open Anyway** for this version, and not for the ones it
-  brings in itself.
+  it off.
 - **Reconnect to SimpleFIN from the app.** If the link is gone, Home says so in one line,
   with **Reconnect** beside it: get a new setup token, paste it, and BlitZave syncs. Your
   history, categories and goals stay as they are. Settings has it too, for when you want a
