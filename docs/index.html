@@ -9,8 +9,8 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="BlitZave: clarity over money">
   <meta property="og:description" content="A calm, open-source money app that runs on your own Mac. An ally, never a scorekeeper.">
-  <meta property="og:url" content="https://blitzave.github.io/blitzave/">
-  <meta property="og:image" content="https://blitzave.github.io/blitzave/assets/og.png">
+  <meta property="og:url" content="https://www.blitzave.com/">
+  <meta property="og:image" content="https://www.blitzave.com/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -37,429 +37,965 @@
       --card: #ffffff;
       --well: #f1f5fb;
       --lift: #e1eaf6;
-      --line: #d5e0ee;
+      --line: #e2eaf4;
+      --line-2: #d2ddeb;
       --ink: #0f1620;
       --ink-2: #505d6e;
       --ink-3: #5f6c7e;
       --accent: #1072cb;
       --accent-hover: #0f69bb;
       --accent-text: #0d62b0;
+      --accent-soft: #e2eefa;
+      --progress: #3d6a99;
       --from: #4f97e6;
       --to: #22aaa3;
-      --ahead: #cbd8e9;
+      --ahead: #d3dfee;
+      --line-strong: #cad7e7;
+      --chart-1: #1d4f8c;
+      --chart-2: #7fb4ee;
+      --chart-3: #1c8f8a;
+      --chart-4: #a8d8d4;
+      --chart-5: #4f97e6;
+      --hatch: rgba(16, 58, 108, 0.34);
+      --pace-3: #1c9d97;
+      --good: #0a7a50;
       --bad: #c81e2a;
-      --night: #0d1b2c;
+      --night: #0a1626;
       --night-2: #a9bbd1;
-      --night-line: #263a52;
+      --edge: rgba(24, 62, 112, 0.09);
+      --e1: 0 0 0 1px var(--edge), 0 1px 2px rgba(20, 52, 96, 0.05), 0 8px 20px -12px rgba(20, 52, 96, 0.14);
+      --e3: 0 0 0 1px var(--edge), 0 6px 16px -4px rgba(20, 52, 96, 0.12), 0 32px 64px -20px rgba(20, 52, 96, 0.38);
       --float: 0 0 0 1px rgba(24, 62, 112, 0.05), 0 2px 6px rgba(20, 52, 96, 0.05), 0 34px 60px -22px rgba(16, 114, 203, 0.34);
-      --window: 0 0 0 1px rgba(24, 62, 112, 0.12), 0 6px 16px -4px rgba(20, 52, 96, 0.12), 0 48px 90px -36px rgba(20, 52, 96, 0.5);
+      --window: 0 0 0 1px rgba(24, 62, 112, 0.12), 0 4px 10px rgba(20, 52, 96, 0.06), 0 30px 60px -16px rgba(20, 52, 96, 0.22), 0 90px 140px -50px rgba(20, 52, 96, 0.42);
+      --goose: #ffffff;
+      --goose-line: #1f5c9e;
+      --goose-shade: #cfe0f3;
+      --goose-eye: #101a28;
+      --beak: #f7a23b;
+      --beak-shade: #d9791a;
+      --snappy: cubic-bezier(0.2, 0.9, 0.3, 1.04);
+      --smooth: cubic-bezier(0.2, 0.9, 0.3, 1);
       --bouncy: cubic-bezier(0.25, 1.3, 0.4, 1);
       --font: "Manrope", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --gutter: clamp(20px, 4vw, 48px);
-      --max: 1200px;
-      --gap: clamp(96px, 13vw, 184px);
+      --gutter: clamp(20px, 3.4vw, 48px);
+      --bar: 60px;
+    }
+    @supports (transition-timing-function: linear(0, 1)) {
+      :root {
+        --snappy: linear(0, 0.005 1.3%, 0.025 2.9%, 0.057 4.6%, 0.098 6.3%, 0.183 9.2%, 0.507 19.2%, 0.602 22.5%, 0.686 25.8%, 0.748 28.7%, 0.809 32.1%, 0.858 35.4%, 0.902 39.2%, 0.938 43.3%, 0.966 47.9%, 0.985 52.9%, 0.997 58.3%, 1.006 71.7%, 1);
+        --smooth: linear(0, 0.005 1.3%, 0.02 2.5%, 0.042 3.8%, 0.079 5.4%, 0.16 8.3%, 0.367 15%, 0.464 18.3%, 0.552 21.7%, 0.63 25%, 0.696 28.3%, 0.752 31.7%, 0.805 35.4%, 0.847 39.2%, 0.887 43.8%, 0.92 48.8%, 0.945 54.2%, 0.965 60.4%, 0.988 75%, 1);
+        --bouncy: linear(0, 0.006 1.3%, 0.024 2.5%, 0.061 4.2%, 0.111 5.8%, 0.218 8.8%, 0.477 15%, 0.592 17.9%, 0.695 20.8%, 0.772 23.3%, 0.848 26.3%, 0.909 29.2%, 0.957 32.1%, 0.992 35%, 1.017 37.9%, 1.033 40.8%, 1.046 47.5%, 1.042 53.3%, 1.005 76.7%, 0.998 88.8%, 1);
+      }
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 24px; }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+    html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; background: var(--page); }
     body {
       margin: 0; background: var(--page); color: var(--ink);
-      font: 500 17px/1.6 var(--font);
-      -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden;
+      font: 500 17px/1.6 var(--font); letter-spacing: -0.008em;
+      -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; overflow-x: clip;
     }
     img, video, svg { display: block; max-width: 100%; }
     a { color: var(--accent-text); font-weight: 600; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+    button { font: inherit; letter-spacing: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; text-align: inherit; }
     h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
     ul, ol { list-style: none; }
     fieldset { border: 0; min-width: 0; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-    .wrap { max-width: calc(var(--max) + var(--gutter) * 2); margin: 0 auto; padding: 0 var(--gutter); }
-    .section { padding-top: var(--gap); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+    .wrap { max-width: calc(1080px + var(--gutter) * 2); margin: 0 auto; padding: 0 var(--gutter); }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-    h1, h2 { font-weight: 520; letter-spacing: -0.045em; text-wrap: balance; }
-    h1 { font-size: clamp(3.1rem, 7.4vw, 6.4rem); line-height: 0.98; }
-    h2 { font-size: clamp(2.1rem, 4.4vw, 3.6rem); line-height: 1.06; }
-    h3 { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
-    .lede { font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.55; color: var(--ink-2); max-width: 36em; text-wrap: pretty; }
-    .soft { color: var(--ink-2); }
-    .head { display: grid; gap: 20px; max-width: 760px; }
+    /* Titles are never bigger than the ring's own sentence. */
+    h1, h2 { font-weight: 540; text-wrap: balance; }
+    h2 { font-size: clamp(1.75rem, 3.3vw, 2.625rem); line-height: 1.12; letter-spacing: -0.042em; }
+    h3 { font-size: 1.0625rem; font-weight: 660; letter-spacing: -0.015em; line-height: 1.4; }
+    .soft { color: var(--ink-2); text-wrap: pretty; }
+    .note { font-size: 0.875rem; line-height: 1.5; color: var(--ink-3); }
 
     /* ---------- Top ---------- */
-    .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; padding-bottom: 24px; }
-    .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
-    .brand span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(#4593e4, #1072cb); box-shadow: 0 8px 16px -8px rgba(16, 114, 203, 0.7); }
-    .brand svg { width: 21px; height: 21px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linejoin: round; }
-    .top nav { display: flex; gap: clamp(14px, 2.4vw, 32px); font-size: 0.96rem; }
-    .top nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); text-decoration: none; }
-    .top nav a:hover { color: var(--ink); }
+    .bar-top { opacity: var(--shown, 1); position: fixed; inset: 0 0 auto; z-index: 20; height: var(--bar); color: var(--ink); transition: color 260ms; }
+    .bar-top::before { content: ""; position: absolute; inset: 0; background: rgba(235, 241, 249, 0.9); -webkit-backdrop-filter: saturate(170%) blur(20px); backdrop-filter: saturate(170%) blur(20px); opacity: 0; transition: opacity 260ms, background-color 260ms; }
+    .bar-top.is-over::before { opacity: 1; }
+    .bar-top.is-white::before { background: rgba(255, 255, 255, 0.9); }
+    .bar-top.is-night { color: #f3f7fc; }
+    .bar-top.is-night::before { background: rgba(10, 22, 38, 0.9); }
+    .top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 100%; padding: 0 clamp(16px, 2.4vw, 32px); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.03em; text-decoration: none; }
+    .brand img { width: 30px; height: 30px; }
+    .top nav { display: flex; align-items: center; gap: clamp(14px, 2vw, 26px); font-size: 0.9375rem; }
+    .top nav a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; opacity: 0.72; text-decoration: none; transition: opacity 160ms; }
+    .top nav a:hover { opacity: 1; }
+    .top nav .nav-get { min-height: 34px; padding: 0 14px; border-radius: 999px; opacity: 1; color: var(--accent-text); transition: background-color 260ms, color 260ms, scale 520ms var(--bouncy); }
+    .top nav .nav-get:active { scale: 0.95; }
+    .is-past .top nav .nav-get { background: var(--accent); color: #fff; }
+    .is-past .top nav .nav-get:hover { background: var(--accent-hover); }
+    .is-night :focus-visible { outline-color: #8cc3fa; }
 
     /* ---------- Buttons ---------- */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 11px; min-height: 56px; padding: 0 28px;
-      border: 0; border-radius: 16px; background: var(--accent); color: #fff; cursor: pointer;
-      font: 620 1.0625rem/1 var(--font); letter-spacing: -0.01em; text-decoration: none;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 18px 32px -16px rgba(16, 114, 203, 0.85);
-      transition: background 160ms, scale 340ms var(--bouncy);
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 22px 0 20px;
+      border: 0; border-radius: 999px; background: var(--accent); color: #fff; cursor: pointer;
+      font: 640 1.0625rem/1 var(--font); letter-spacing: -0.015em; text-decoration: none; white-space: nowrap;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.24) inset, 0 12px 24px -12px var(--accent);
+      transition: background-color 180ms, scale 730ms var(--bouncy);
     }
     .btn:hover { background: var(--accent-hover); }
-    .btn:active { scale: 0.97; }
-    .btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btn:active { scale: 0.96; transition-duration: 90ms; transition-timing-function: ease-out; }
     .btn[disabled] { opacity: 0.55; cursor: default; }
+    /* The apple's leaf makes it look low when it's centred by its box. */
+    .apple { width: 19px; height: 19px; fill: currentColor; translate: 0 -1.5px; }
+    .watch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; color: var(--ink-2); font-size: 0.9375rem; text-decoration: none; transition: color 160ms; }
+    .watch:hover { color: var(--accent-text); }
+    .watch svg { width: 18px; height: 18px; fill: var(--accent); }
+    .watch span { font-weight: 500; color: var(--ink-3); }
 
-    /* ---------- Hero ---------- */
-    .hero { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 80px); padding-top: clamp(24px, 4.5vw, 64px); }
-    .hero-copy { display: grid; justify-items: start; gap: 28px; }
-    .hero-get { display: grid; gap: 14px; }
-    .hero-get .btn { justify-self: start; }
-    .hero-get p { font-size: 0.94rem; color: var(--ink-3); }
+    /* ---------- The app itself ----------
+       Home is drawn here, not photographed, with the app's own styles
+       (web/css/base.css, shell.css, home.css, goose.css) and sizes at 1280 by 800. */
+    .ui { font: 500 15px/1.5 var(--font); letter-spacing: -0.005em; color: var(--ink); text-align: left; }
+    .ui .ic { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .ui .num, .ui .amt, .ui .fig { font-variant-numeric: tabular-nums lining-nums; }
+    .ui .card { border-radius: 24px; background: var(--card); box-shadow: var(--e1); }
+    .ui .chev { flex: none; width: 18px; height: 18px; margin-left: auto; color: var(--ink-3); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    /* The month ring: the app's Home, with its own demo figures. */
-    .dial { display: grid; justify-items: center; gap: 4px; }
-    .ring { --ring: clamp(280px, 40vw, 520px); position: relative; width: var(--ring); height: var(--ring); font-size: calc(var(--ring) / 27.5); touch-action: pan-y; cursor: pointer; }
+    .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; }
+    .strip > div { position: relative; padding: 18px 22px 20px; }
+    .strip .k { display: block; font-size: 13.5px; color: var(--ink-3); }
+    .strip .fig { display: block; margin-top: 4px; font-size: 27px; font-weight: 660; line-height: 1.2; letter-spacing: -0.035em; }
+    .strip .fig small { font-size: 0.58em; font-weight: 600; color: var(--ink-3); letter-spacing: -0.01em; }
+
+    .panel { padding: 8px 20px 16px; }
+    .panel > .t { display: flex; align-items: center; min-height: 48px; font-size: 16px; font-weight: 680; letter-spacing: -0.015em; }
+    .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; padding: 9px 0; }
+    .line .name { font-size: 14.5px; font-weight: 600; }
+    .line .name small { display: block; font-variant-numeric: tabular-nums lining-nums; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+    .line .amt { font-size: 14.5px; color: var(--ink-3); }
+    .line .amt b { font-weight: 660; color: var(--ink); }
+    .line.has-orb { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
+    .meter { position: relative; grid-column: 1 / -1; align-self: center; height: 8px; border-radius: 999px; background: var(--well); box-shadow: inset 0 0 0 1px var(--edge); }
+    .meter b { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 1%); border-radius: 999px; background: var(--progress); }
+    .meter i { position: absolute; top: -4px; bottom: -4px; left: 87.1%; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+    .orb { position: relative; width: 44px; height: 44px; }
+    .orb svg { width: 100%; height: 100%; rotate: -90deg; overflow: visible; }
+    .orb circle { fill: none; stroke: var(--ahead); stroke-width: 4; }
+    .orb circle + circle { stroke: var(--from); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--v)); }
+    .when { display: grid; justify-items: center; align-content: center; width: 42px; height: 42px; border-radius: 13px; background: var(--well); line-height: 1.1; }
+    .when b { font-size: 15.5px; font-weight: 700; }
+    .when i { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+    .panel .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; font-size: 14px; line-height: 1.5; color: var(--ink-3); }
+    .panel .foot.is-end { justify-content: flex-end; }
+    .panel .foot b { font-weight: 600; color: var(--accent-text); }
+    .btn-soft { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 14px; background: var(--card); box-shadow: var(--e1); font-weight: 650; line-height: 1; white-space: nowrap; }
+    .ui .chev.is-up { rotate: 180deg; }
+    .ui .btn-soft .chev { margin: 0; transition: rotate 520ms var(--snappy); }
+    .btn-soft b { font-weight: inherit; transition: opacity 180ms; }
+    .btn-soft[aria-expanded="false"] b + b, .btn-soft[aria-expanded="true"] b:first-child { opacity: 0; }
+    .btn-soft[aria-expanded="true"] .chev { rotate: 180deg; }
+
+    /* The month ring: a mark for each day, as long as what went out. */
+    .ring { --ring: 376px; position: relative; width: var(--ring); height: var(--ring); font-size: calc(var(--ring) / 27.5); }
     @property --s { syntax: "<number>"; inherits: false; initial-value: 0; }
     .tick {
       --len: calc((0.36 + var(--h) * 2.5) * 1em); position: absolute; left: 50%; bottom: 50%; width: 0.52em; height: var(--len); margin-left: -0.26em; border-radius: 1em;
       transform-origin: 50% 100%; transform: rotate(var(--a)) translateY(calc(-10.7em - var(--s, 0) * 0.5em)) scale(calc(1 + var(--s, 0) * 0.34));
-      background: color-mix(in oklab, var(--from), var(--to) var(--p)); transition: --s 730ms var(--bouncy), opacity 260ms;
+      background: var(--from); background: color-mix(in oklab, var(--from), var(--to) var(--p));
+      transition: --s 730ms var(--bouncy), opacity 260ms, height 680ms var(--smooth), background-color 320ms;
     }
     .tick.is-ahead { --len: 0.52em; background: var(--ahead); }
-    .tick.is-today { box-shadow: 0 0 0 0.2em var(--page), 0 0 0 0.32em var(--to); }
-    .ring.is-live .tick { transition: --s 130ms ease-out, opacity 160ms; opacity: calc(0.42 + var(--s, 0) * 0.58); }
-    .disc { position: absolute; inset: 14.2%; border-radius: 50%; background: radial-gradient(circle at 50% 22%, var(--card), color-mix(in srgb, var(--card) 88%, var(--lift))); box-shadow: var(--float); pointer-events: none; }
-    .disc > div { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.5em; padding: 1.4em; text-align: center; transition: opacity 180ms, scale 520ms var(--bouncy); }
-    .disc small { font-size: max(0.94em, 12px); font-weight: 560; color: var(--ink-3); }
-    .disc b { font-size: 2.5em; font-weight: 520; line-height: 1.08; letter-spacing: -0.045em; font-variant-numeric: tabular-nums lining-nums; }
-    .disc-day { opacity: 0; scale: 0.92; }
-    .ring.is-live .disc-now { opacity: 0; scale: 0.95; }
-    .ring.is-live .disc-day { opacity: 1; scale: 1; }
-    .ring:has(input:focus-visible)::after { content: ""; position: absolute; inset: -3%; border-radius: 50%; outline: 2px solid var(--accent); }
-    .dial figcaption { font-size: clamp(1.05rem, 1.5vw, 1.25rem); line-height: 1.5; text-align: center; color: var(--ink-2); }
-    .dial figcaption small { display: block; margin-top: 10px; font-size: 0.875rem; color: var(--ink-3); }
+    .tick.is-today { --len: max(0.52em, (0.36 + var(--h) * 2.5) * 1em); box-shadow: 0 0 0 0.2em var(--page), 0 0 0 0.32em var(--to); }
+    .is-live .tick { transition: --s 130ms ease-out, opacity 160ms; opacity: calc(0.42 + var(--s, 0) * 0.58); }
+    .is-new .tick { animation: fill 700ms var(--smooth) calc(var(--n) * 38ms + 120ms) backwards; }
+    @keyframes fill { from { height: 0.36em; opacity: 0; } }
+    .disc { position: absolute; inset: 14.2%; border-radius: 50%; background: radial-gradient(circle at 50% 22%, #fff, #fbfdfe); box-shadow: 0 0 0 1px rgba(24, 62, 112, 0.06), 0 2px 6px rgba(20, 52, 96, 0.05); }
+    /* The disc's shadow is a gradient: a blur this big is slow to scale, and some browsers draw its seams. */
+    .ring::before { content: ""; position: absolute; left: 50%; top: 50%; width: 27em; height: 27em; margin: -11em 0 0 -13.5em; border-radius: 50%; background: radial-gradient(closest-side, rgba(38, 116, 196, 0.3) 48%, rgba(38, 116, 196, 0.2) 60%, rgba(38, 116, 196, 0.1) 72%, rgba(38, 116, 196, 0.034) 86%, rgba(38, 116, 196, 0) 100%); }
+    .disc > div { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.5em; padding: 1.4em; text-align: center; }
+    .disc small { font-size: max(0.94em, 12px); font-weight: 560; line-height: 1.5; color: var(--ink-3); }
+    .disc b { font-size: 2.5em; font-weight: 520; line-height: 1.08; letter-spacing: -0.045em; text-wrap: balance; }
+    .disc-day { opacity: 0; scale: 0.92; transition: opacity 180ms, scale 520ms var(--snappy); }
+    .disc-day b { font-size: 2.35em; font-weight: 620; font-variant-numeric: tabular-nums lining-nums; }
+    .disc-now { transition: scale 520ms var(--snappy); }
+    .is-live.is-back .home .disc-now { opacity: 0; scale: 0.95; }
+    .is-live.is-back .home .disc-day { opacity: 1; scale: 1; }
 
-    /* ---------- A Mac window around real screens ---------- */
-    .window { border-radius: 14px; overflow: hidden; background: var(--side); box-shadow: var(--window); }
-    .bar { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; background: var(--side); border-bottom: 1px solid var(--line); }
-    .bar i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16); }
-    .bar i:nth-child(2) { background: #febc2e; }
-    .bar i:nth-child(3) { background: #28c840; }
-    .window img, .window video { width: 100%; height: auto; }
-    .tour { padding-top: clamp(72px, 9vw, 128px); }
-    .note { margin-top: 20px; font-size: 0.9rem; color: var(--ink-3); }
+    /* Categories, with a row open to its chart: Totals, then Tags (web/css/categories.css). */
+    .cats { background: var(--page); overflow: hidden; }
+    .cats-bar { position: absolute; z-index: 2; inset: 0 0 auto; display: grid; place-items: center; height: 60px; background: var(--page); box-shadow: 0 1px 0 var(--edge); font-weight: 680; opacity: var(--frame, 0); }
+    .cats .sum { position: absolute; left: 44px; top: 76px; width: 936px; height: 960px; }
+    .cats .sum.is-tags { top: -20px; padding-top: 124px; }
+    .sum-head { display: flex; align-items: baseline; justify-content: space-between; height: 48px; padding: 18px 20px 0; font-size: 16px; font-weight: 680; }
+    .sum-head .num { font-size: 21px; font-weight: 670; line-height: 1.16; letter-spacing: -0.03em; }
+    .sum-row { display: grid; grid-template-columns: 148px minmax(0, 1fr) 120px 18px; align-items: center; gap: 20px; height: 48px; padding: 0 20px; font-size: 14.5px; font-weight: 600; }
+    .sum-row.is-tag { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 120px 18px; height: 62px; }
+    .sum-row small { display: block; font-size: 13.5px; font-weight: 500; color: var(--ink-3); }
+    .sum-row i { width: calc(var(--v) * 1%); height: 10px; border-radius: 999px; background: var(--progress); }
+    .sum-row .num { justify-self: end; font-weight: 640; }
+    .sum-note { position: absolute; left: 20px; top: 98px; font-size: 14px; line-height: 1.5; color: var(--ink-3); }
+    .sum-in { padding: 2px 20px 16px; }
+    .sum-in h3 { padding-top: 8px; font-size: 13.5px; font-weight: 600; line-height: 1.5; letter-spacing: inherit; color: var(--ink-3); }
+    .sum-in li { display: flex; align-items: center; gap: 8px; min-height: 36px; padding-right: 38px; font-size: 14.5px; }
+    .sum-in li .num { margin-left: auto; color: var(--ink-2); }
+    .cal { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 8px 0 4px; }
+    .cal span { display: grid; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--well); font-size: 13.5px; font-weight: 600; color: var(--ink-3); }
+    .cal b { font-size: 15px; font-weight: 660; color: var(--ink); }
 
-    /* ---------- Ally ---------- */
-    .voices { margin-top: clamp(48px, 6vw, 80px); display: grid; gap: clamp(40px, 5vw, 68px); }
-    .voices li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 12px clamp(24px, 5vw, 72px); align-items: baseline; }
-    .voices del { color: var(--ink-3); text-decoration-color: rgba(95, 108, 126, 0.5); text-decoration-thickness: 1px; }
-    .voices p { font-size: clamp(1.45rem, 2.7vw, 2.2rem); font-weight: 520; line-height: 1.22; letter-spacing: -0.03em; text-wrap: balance; }
+    .trend { padding: 10px 20px 6px; }
+    .seg { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin-bottom: 10px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--lift) 72%, transparent); }
+    .seg::before { content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--edge), 0 3px 8px -2px rgba(20, 52, 96, 0.22); transition: translate 520ms var(--snappy); }
+    .seg.is-2::before { translate: 100% 0; }
+    .seg button { position: relative; min-height: 36px; padding: 0 16px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: color 200ms; }
+    .seg [aria-pressed="true"] { color: var(--ink); }
+    .trend-read { min-height: 44px; font-size: 14px; color: var(--ink-2); }
+    .trend-read b { display: block; font-weight: 660; color: var(--ink); }
+    .trend-plot { position: relative; height: 176px; margin: 10px 14px 0 58px; }
+    .trend-tick { position: absolute; right: calc(100% + 12px); translate: 0 -50%; font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+    .trend-area { position: relative; height: 100%; touch-action: pan-y; }
+    .trend-area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .trend-area path { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .trend-area path:not([fill]) { fill: none; }
+    .trend-area .grid { stroke: var(--line); stroke-width: 1; }
+    .trend-area .is-wash { --key: var(--from); }
+    .trend-area stop { stop-color: var(--key); }
+    .trend-area .hatch { stroke: var(--hatch); stroke-width: 1.5; }
+    .trend-area .drawn { stroke: var(--progress); stroke-width: 2.5; }
+    .trend-area .is-so-far { stroke-dasharray: 5 6; }
+    .trend-area .budget { stroke: var(--ink-2); stroke-dasharray: 0.1 6; }
+    .trend-area .band { stroke: var(--card); stroke-width: 1.5; }
+    .trend-area .pace { stroke: var(--key); }
+    .trend .is-1, .sum-in .is-1 { --key: var(--chart-1); }
+    .trend .is-2, .sum-in .is-2 { --key: var(--chart-2); }
+    .trend .is-3, .sum-in .is-3 { --key: var(--chart-3); }
+    .trend .is-4, .sum-in .is-4 { --key: var(--chart-4); }
+    .trend .is-5, .sum-in .is-5 { --key: var(--chart-5); }
+    .trend .is-pace-3 { --key: var(--pace-3); }
+    .trend .is-pace-6 { --key: var(--from); }
+    .trend .is-pace-12 { --key: var(--chart-1); }
+    .trend .is-pace-60 { --key: var(--ink-3); }
+    .trend-area .is-pace-6 { stroke-dasharray: 9 6; }
+    .trend-at { position: absolute; top: 0; bottom: 0; left: calc(var(--at, 1) * 100%); width: 1px; margin-left: -0.5px; background: var(--ink-3); opacity: 0.55; pointer-events: none; will-change: transform; }
+    .trend-area input:focus-visible ~ .trend-at { width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); opacity: 1; }
+    .trend-months { position: relative; height: 26px; margin: 6px 14px 0 58px; font-size: 12.5px; color: var(--ink-3); }
+    .trend-months span { position: absolute; translate: -50% 0; }
+    .trend-lines { display: grid; gap: 8px; margin-top: 8px; }
+    .trend-lines[hidden] { display: none; }
+    .trend-budget { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+    .trend-paces { display: flex; flex-wrap: wrap; gap: 8px; }
+    .trend-paces button { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-strong); font-size: 14px; font-weight: 580; color: var(--ink-2); transition: scale 680ms var(--bouncy), background-color 180ms, color 180ms, box-shadow 180ms; }
+    .trend-paces button:active { scale: 0.92; }
+    .trend-paces [aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px transparent; color: var(--accent-text); }
+    .trend-paces button:disabled { opacity: 0.45; cursor: default; }
+    .trend-note { font-size: 13.5px; color: var(--ink-3); }
+    .key { flex: none; width: 14px; height: 14px; border-radius: 4px; background-color: var(--key); }
+    .trend.is-total ~ .sum-in .key { display: none; }
+    .key.is-2, .key.is-4 { background-image: repeating-linear-gradient(var(--turn), var(--hatch) 0 1.5px, transparent 1.5px 4px); }
+    .key.is-2 { --turn: 45deg; }
+    .key.is-4 { --turn: 135deg; }
+    .trend-lines .key { width: 20px; height: 3px; border-radius: 2px; }
+    .trend-lines .is-pace-6 { background: linear-gradient(90deg, var(--key) 0 8px, transparent 8px 12px, var(--key) 12px); }
+    .trend-lines .is-pace-12 { background: linear-gradient(90deg, var(--key) 0 9px, transparent 9px 12px, var(--key) 12px 14px, transparent 14px 17px, var(--key) 17px); }
+    .trend-lines .key.is-budget { height: 0; border-top: 2px dotted var(--ink-2); border-radius: 0; background: none; }
+    /* This page's own: scrolling slides a sheer veil off the months. Only it and the marker move, so the drawing is drawn once. */
+    .veil { position: absolute; inset: -6px -2px -6px 0; overflow: hidden; pointer-events: none; }
+    .veil::before { content: ""; position: absolute; inset: 0; background: var(--card); opacity: 0.74; transform: translateX(calc(var(--upto, 1) * (100% - 2px))); will-change: transform; }
+    .trend.is-whole .veil { visibility: hidden; }
 
-    /* ---------- Details, Goose ---------- */
-    .wide { margin-top: clamp(40px, 5vw, 64px); }
-    .pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
-    .pair .head { gap: 22px; }
-    .plain { display: grid; gap: 14px; border-top: 1px solid var(--line); padding-top: 22px; color: var(--ink-2); }
 
-    /* ---------- The other pages: the app's sidebar, at work ---------- */
-    .pages { margin-top: clamp(40px, 5vw, 64px); }
-    .tabs { display: none; }
-    .js .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 28px; }
-    .tabs button { min-height: 46px; padding: 0 18px; border: 0; border-radius: 13px; background: none; color: var(--ink-2); font: 600 1rem/1 var(--font); cursor: pointer; transition: background 160ms, color 160ms; }
-    .tabs button:hover { background: var(--lift); }
-    .tabs button[aria-selected="true"] { background: var(--card); color: var(--accent-text); box-shadow: 0 1px 3px rgba(20, 52, 96, 0.12); }
-    .panel { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: clamp(28px, 4vw, 64px); align-items: start; }
-    .panel + .panel { margin-top: 72px; }
-    .js .panel + .panel { margin-top: 0; }
-    .panel[hidden] { display: none; }
-    .panel > div:first-child { display: grid; gap: 14px; }
+    /* ---------- The hero is the app ----------
+       .win is the whole Mac window, scaled up until its ring fills the page and its
+       edges are out of sight. Scrolling scales it back down (see "The stage" in the
+       script); then the details open, and the pages follow the sidebar. */
+    .stage { position: relative; }
+    .pin { --screen: 100vh; --d: clamp(560px, var(--screen) - 32px, 800px); --tall: max(var(--screen), 592px); position: relative; overflow: hidden; overflow: clip; }
+    @supports (height: 100svh) { .pin { --screen: 100svh; } }
+    @media (max-width: 819.98px) { /* the same sums as measure() in the script, so nothing moves when it takes over */
+      .pin { --d: min(150vw, 760px, max(480px, (var(--screen) - 58px) / 0.86)); --drop: max(0px, 58px + var(--d) * 0.459 + max(0px, var(--screen) - 92px - var(--d) * 0.938) / 2 - var(--screen) / 2); }
+    }
+    @media (max-width: 819.98px) and (max-height: 479px) { .pin { --d: 480px !important; --drop: 12px !important; --tall: 484px; } } /* a phone held sideways */
+    .win { display: none; width: 1280px; height: 832px; transform-origin: 0 0; text-rendering: geometricPrecision; }
+    [data-mode="full"] .stage { height: 710vh; height: 710svh; } /* 1 + END + 1, in the script */
+    [data-mode="phone"] .stage { height: 215vh; height: 215svh; }
+    :is([data-mode="full"], [data-mode="phone"]) .pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+    :is([data-mode="full"], [data-mode="phone"]) .win { display: block; position: absolute; left: 0; top: 0; }
+    @property --o { syntax: "<number>"; inherits: true; initial-value: 0; }
+    .win::before, .win::after { content: ""; position: absolute; inset: 0; border-radius: 12px; opacity: var(--frame, 0); pointer-events: none; }
+    .win::before, .lift { opacity: var(--rest, 0); will-change: transform; }
+    .win::before { box-shadow: 0 90px 140px -50px rgba(20, 52, 96, 0.42); }
+    /* The nearer shadow, less its last pixel or two: scaled, Safari can draw a line there. */
+    .lift { position: absolute; inset: 0; border-radius: 12px; box-shadow: 0 30px 60px -16px rgba(20, 52, 96, 0.22); clip-path: inset(-12px -42px -72px); pointer-events: none; }
+    .win::after { box-shadow: 0 0 0 1px rgba(24, 62, 112, 0.13), 0 3px 8px rgba(20, 52, 96, 0.06); }
+    .glass { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; overflow: clip; background: var(--page); }
+    .title { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 13px; background: var(--side); opacity: var(--frame, 0); }
+    .title i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18); }
+    .title i:nth-child(2) { background: #febc2e; }
+    .title i:nth-child(3) { background: #28c840; }
+    .title b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px/1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; letter-spacing: 0; color: #3a4654; }
+    .app { position: absolute; inset: 32px 0 0; }
 
-    /* ---------- Five behaviors ---------- */
-    .five { margin-top: clamp(40px, 5vw, 64px); display: grid; gap: 14px; }
-    .five li { font-size: clamp(1.35rem, 2.9vw, 2.3rem); font-weight: 520; letter-spacing: -0.035em; line-height: 1.25; color: #76869b; }
-    .five .live { color: var(--ink); }
-    .five small { margin-left: 10px; font-size: 0.9rem; font-weight: 600; letter-spacing: 0; color: #0a7a50; white-space: nowrap; }
+    .side { position: absolute; z-index: 2; inset: 0 auto 0 0; display: flex; flex-direction: column; width: 256px; padding: 22px 12px 12px; background: var(--side); box-shadow: 1px 0 0 var(--edge); opacity: var(--frame, 0); }
+    .side-brand { display: flex; align-items: center; gap: 12px; height: 44px; margin-bottom: 18px; padding-left: 6px; font-size: 18px; font-weight: 720; letter-spacing: -0.03em; }
+    .side-brand span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(150deg, var(--from), var(--accent)); color: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 8px 16px -8px var(--accent); }
+    .places { position: relative; display: grid; gap: 4px; }
+    .nav-pill { position: absolute; left: 0; right: 0; top: 0; height: 44px; border-radius: 14px; background: var(--accent-soft); translate: 0 calc(var(--i, 0) * 48px); transition: translate 520ms var(--snappy); }
+    .nav-item { position: relative; display: flex; align-items: center; gap: 13px; width: 100%; height: 44px; padding: 0 12px 0 16px; border-radius: 14px; font-weight: 600; color: var(--ink-2); transition: color 200ms, background-color 180ms, scale 520ms var(--snappy); }
+    .nav-item:active { scale: 0.965; transition-duration: 90ms; }
+    .nav-item[aria-current] { color: var(--accent-text); }
+    .nav-item[aria-current] .ic { fill: rgba(16, 114, 203, 0.18); }
+    @media (hover: hover) { button.nav-item:not([aria-current]):hover { color: var(--ink); background: rgba(225, 234, 246, 0.55); } }
+    .side-foot { display: grid; gap: 6px; margin-top: auto; }
+    .me { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 12px 0 8px; font-size: 14px; font-weight: 640; line-height: 1.3; }
+    .me > span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--lift); color: var(--ink-2); }
+    .me small { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+    .me small::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
 
-    /* ---------- Private ---------- */
-    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(32px, 6vw, 96px); margin-top: clamp(40px, 5vw, 64px); }
-    .facts dt { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
-    .facts dd { margin-top: 8px; color: var(--ink-2); max-width: 32em; }
+    .main { position: absolute; inset: 0 0 0 256px; overflow: hidden; overflow: clip; }
+    .main > * { position: absolute; }
+    .view { inset: 0; width: 1024px; height: 800px; max-width: none; visibility: hidden; }
+    .view.was { visibility: visible; }
+    .view.is-on { visibility: visible; z-index: 1; }
+    .view.was { animation: leave 130ms ease-out forwards; }
+    .view.is-on.is-new { animation: arrive 520ms var(--smooth) 80ms backwards; }
+    .view.is-on.is-like { animation: turn 320ms ease-out backwards; } /* one chart gives way to the other, in place */
+    .view.was.is-like { animation: none; }
+    @keyframes leave { to { opacity: 0; } }
+    @keyframes turn { from { opacity: 0; } }
+    @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+    .home { background: var(--page); }
+    .budgets img { display: block; width: 100%; height: 100%; }
+    .budgets button { position: absolute; left: 136px; top: 98px; width: 87px; height: 36px; border-radius: 999px; }
+    .budgets button + button { left: 224px; }
+    .home > * { position: absolute; }
+    .synced { right: 56px; top: 26px; display: flex; align-items: center; gap: 16px; height: 44px; font-size: 13.5px; color: var(--ink-3); opacity: var(--frame, 0); }
+    .synced .ic { color: var(--ink-2); }
+    /* Everything on Home has two places: with its details shut (--o: 0) and open (1). */
+    .home .ring { left: 324px; top: 130.56px; transform-origin: 0 0; transform: translate(calc(var(--o) * -280px), calc(var(--o) * -30.56px)) scale(calc(1 - var(--o) * 0.40426)); }
+    .home .disc-now { opacity: var(--told); translate: 0 calc(var(--o) * -0.5em); }
+    .home .disc-now small { opacity: calc(1 - var(--o) * 4); }
+    /* The words fade while the ring crosses where they were, and are back once it's past. */
+    .home { --gone: clamp(0, max(1 - var(--o) * 6, (var(--o) - 0.87) * 8), 1); --q: clamp(0, (var(--o) - 0.5) * 1000, 1); }
+    .says { left: 0; top: 0; font-size: 21px; line-height: 1.45; letter-spacing: -0.02em; color: var(--ink-2); white-space: nowrap; transform-origin: 0 0; opacity: calc(var(--said) * var(--gone)); transform: translate(calc(349.89px - var(--q) * 29.89px), calc(536.56px - var(--q) * 432.56px)) scale(calc(1 - var(--q) * 0.0952)); }
+    .says.is-2 { transform: translate(calc(338.61px - var(--q) * 18.61px), calc(569px - var(--q) * 435.45px)) scale(calc(1 - var(--q) * 0.0952)); }
+    .home .btn-soft { left: 0; top: 0; opacity: calc(var(--said) * var(--gone)); transform: translate(calc(421.55px + var(--q) * 377.57px), calc(623.44px - var(--q) * 512.89px)); }
+    .home .strip, .panel { --t: clamp(0, (var(--o) - 0.58 - var(--n) * 0.06) * 4.2, 1); opacity: var(--t); transform: translateY(calc((1 - var(--t)) * 56px)); pointer-events: none; }
+    .btn-soft span { display: grid; }
+    .btn-soft span > * { grid-area: 1 / 1; }
+    .home .strip { left: 44px; top: 354px; width: 936px; }
+    .trio { pointer-events: none; left: 44px; top: 464.64px; width: 936px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+
+    /* Goose waits in the corner, and looks up when you come near, as in the app. */
+    .bird { --nest: 52px; position: absolute; z-index: 4; right: 8px; bottom: 22px; width: var(--nest); height: var(--nest); opacity: var(--frame, 0); }
+    .bird-nest { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(150deg, var(--from), var(--accent)); box-shadow: 0 10px 20px -10px var(--accent); }
+    .bird svg { position: absolute; left: calc(var(--nest) * -32 / 56); top: calc(var(--nest) * -32 / 56); width: calc(var(--nest) * 120 / 56); height: calc(var(--nest) * 120 / 56); max-width: none; overflow: visible; pointer-events: none; }
+    .bird-line { fill: var(--goose-line); stroke: var(--goose-line); }
+    .bird-shade { fill: var(--goose-shade); stroke: var(--goose-shade); }
+    .bird-white { fill: var(--goose); stroke: var(--goose); }
+    .bird [data-neck] { fill: none; stroke-linecap: round; }
+    .bird [data-body], .bird [data-head], .bird [data-tuft], .bird [data-ruff] { stroke: none; }
+    .bird-line [data-tuft], .bird-line [data-ruff] { stroke: var(--goose-line); stroke-width: 2.8; stroke-linejoin: round; }
+    .bird [data-eye] { fill: var(--goose-eye); }
+    .bird [data-eye] circle { fill: var(--goose); }
+    .bird-bow { fill: var(--to); }
+    .bird-under { fill: var(--beak-shade); }
+    .bird-beak { fill: var(--beak); }
+    .bird-air { fill: var(--goose); stroke: var(--goose-line); stroke-width: 1; stroke-linejoin: round; }
+
+    /* The words in the ring. They're the page's, so they keep a page's sizes. */
+    .hero-ring { --ring: var(--d); position: absolute; left: 50%; top: calc(var(--tall) / 2 + var(--drop, 0px)); translate: -50% -50%; }
+    :is([data-mode="full"], [data-mode="phone"]) .hero-ring { display: none; }
+    .hero { position: relative; z-index: 5; display: grid; justify-items: center; align-content: center; width: min(var(--d) * 0.62, 100vw - 48px); min-height: var(--tall); margin: 0 auto; padding-top: calc(var(--drop, 0px) * 2); text-align: center; opacity: var(--hero, 1); transform-origin: 50% calc(50% + var(--drop, 0px)); pointer-events: none; }
+    .hero > * { pointer-events: auto; }
+    :is([data-mode="full"], [data-mode="phone"]) .hero { position: absolute; inset: 0 0 auto; min-height: 100vh; min-height: 100svh; }
+    .hero h1 { font-size: clamp(2.125rem, var(--d) * 0.0665, 3.25rem); line-height: 1; letter-spacing: -0.05em; }
+    .hero p { margin-top: calc(var(--d) * 0.026); font-size: clamp(1rem, var(--d) * 0.0232, 1.125rem); line-height: 1.5; color: var(--ink-2); text-wrap: balance; }
+    .hero .btn { margin-top: calc(var(--d) * 0.034); }
+    .hero .watch { margin-top: 6px; }
+    .down { position: absolute; z-index: 5; left: 50%; top: calc(var(--tall) / 2 + var(--d) * 0.358 - 60px); display: none; place-items: center; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; color: var(--ink-3); opacity: var(--hero, 1); transition: color 160ms, translate 520ms var(--snappy); }
+    [data-mode] .down { display: grid; }
+    .down:hover { color: var(--accent-text); translate: 0 3px; }
+    .down svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .corner { position: absolute; z-index: 5; top: calc(var(--tall) - 26px); max-width: 19em; font-size: 0.875rem; line-height: 1.5; color: var(--ink-3); translate: 0 -100%; opacity: var(--hero, 1); text-wrap: balance; }
+    .corner.is-left { left: clamp(16px, 2.4vw, 32px); }
+    .corner.is-right { right: clamp(16px, 2.4vw, 32px); min-height: 4.5em; display: grid; align-content: end; text-align: right; }
+    .corner a { font-weight: 500; color: inherit; }
+    .corner b { display: block; font-weight: 640; color: var(--ink); font-variant-numeric: tabular-nums; }
+    [data-mode] .pin:not(.is-hero) :is(.hero, .corner, .down) { visibility: hidden; }
+    @media (max-width: 1080px) { .corner.is-left { display: none; } }
+    @media (max-width: 819.98px) {
+      .corner.is-right { left: 0; right: 0; top: calc(var(--tall) - 12px); display: block; min-height: 0; max-width: none; text-align: center; }
+      .corner.is-right b { display: inline; }
+      .corner.is-right > b::after { content: "."; }
+      .corner .more-words { display: none; }
+    }
+    @media (max-width: 819.98px) and (max-height: 599px) { .corner.is-right { display: none; } }
+    @media (max-width: 819.98px), (max-height: 699px) { [data-mode] .down { display: none; } }
+
+    /* Close to a chart, the window's top and bottom fade into the page, and the line below stays easy to read. */
+    .haze { position: absolute; z-index: 1; inset: 0; display: none; opacity: var(--close, 0); will-change: opacity; pointer-events: none; background: linear-gradient(var(--page) var(--ceiling, 60px), transparent calc(var(--ceiling, 60px) + 64px), transparent calc(var(--floor) - 84px), var(--page) calc(var(--floor) + 6px)); }
+    [data-mode="full"] .haze { display: block; }
+    /* The window's shadow is longer than the room under it, so it fades out before the stage ends. */
+    [data-mode="full"] .pin::after { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: calc(var(--room, 96px) * 0.72); background: linear-gradient(transparent, var(--page)); opacity: var(--rest, 0); pointer-events: none; }
+
+    /* One line under the window for each thing in it. */
+    .lines { display: none; }
+    [data-mode] .lines { position: absolute; z-index: 2; left: 0; right: 0; top: var(--floor); display: block; height: var(--room, 96px); }
+    .lines li { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 var(--gutter); text-align: center; font-size: clamp(1rem, 1.35vw, 1.1875rem); line-height: 1.45; letter-spacing: -0.015em; color: var(--ink-2); opacity: 0; transform: translateY(10px); transition: opacity 160ms, transform 160ms; pointer-events: none; }
+    .lines li.is-done { transform: translateY(-10px); }
+    .lines li.is-on { opacity: 1; transform: none; transition: opacity 320ms 90ms, transform 680ms var(--smooth) 60ms; }
+    .lines b { font-weight: 660; color: var(--ink); }
+    .lines span { max-width: 46em; text-wrap: balance; }
+
+    /* With less motion, or in a very short window: the hero, then the window under it. */
+    @media (min-width: 820px) {
+      [data-mode="flat"] .win { display: block; position: relative; margin: 16px calc(1280px * (var(--far) - 1)) calc(832px * (var(--far) - 1)) calc((100% - 1280px * var(--far)) / 2); }
+      [data-mode="flat"] .lines { position: relative; top: 0; height: 104px; }
+    }
+    @media (prefers-reduced-motion: no-preference) { [data-mode="flat"] .pin { transition: --o 680ms var(--smooth); } }
+    [data-mode="flat"] .pin { overflow: visible; overflow-x: clip; }
+    @media (max-width: 819.98px) { [data-mode="flat"] .lines { display: none; } }
+    .plain { width: min(1080px, 100% - 40px); height: auto; margin: 0 auto 48px; border-radius: 12px; box-shadow: var(--window); }
+
+    /* On a phone the window would be too small to read, so it's never shown whole:
+       the ring and its sentence, then pieces of the app at their own size. */
+    [data-mode="phone"] .home .btn-soft, [data-mode="phone"] .win .bird, [data-mode="phone"] .title, [data-mode="phone"] .side, [data-mode="phone"] .synced { display: none; }
+    [data-mode="phone"] .glass, [data-mode="phone"] .main, [data-mode="phone"] .home { overflow: visible; background: none; }
+    .pocket { display: none; }
+    @media (max-width: 819.98px) {
+      .pocket { display: block; padding-top: 24px; }
+      .pocket h2 { padding: 0 var(--gutter); }
+    }
+    .pieces { display: flex; gap: 14px; margin-top: 24px; padding: 4px var(--gutter) 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter); scrollbar-width: none; }
+    .pieces::-webkit-scrollbar { display: none; }
+    .pieces li { flex: 0 0 min(82vw, 390px); scroll-snap-align: start; }
+    .pieces img { width: 100%; height: auto; -webkit-mask: linear-gradient(#000 86%, transparent); mask: linear-gradient(#000 86%, transparent); }
+    .pieces p { margin-top: 14px; font-size: 1rem; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+    :is(.pieces, .pocket-chart > p) b { font-weight: 660; color: var(--ink); }
+    .pocket-chart { max-width: 640px; margin: 20px auto 0; padding: 0 var(--gutter); }
+    .pocket-chart > p { margin-top: 18px; font-size: 1rem; line-height: 1.5; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
+    .pocket-chart .card { padding-bottom: 12px; }
+    .pocket-chart .sum-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; height: auto; padding-top: 16px; }
+    .pocket-chart .sum-row i { grid-column: 1 / -1; }
+
+    /* ---------- Below the stage ---------- */
+    .section { padding-top: clamp(96px, 13vw, 184px); }
+    .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(44px, 7vw, 104px); align-items: center; }
+    .split > .head { display: grid; gap: 18px; max-width: 27em; }
+    .head h2 + .soft { margin-top: 2px; }
+    #talk { align-items: start; } /* or its heading would slide as a form opens */
+
+    /* Three months, in the app's own words. */
+    #ally-title { text-wrap: wrap; }
+    .months { position: relative; display: grid; gap: 4px; margin: 14px 0 0 -18px; }
+    .months .nav-pill { height: 48px; border-radius: 16px; background: var(--card); box-shadow: var(--e1); translate: 0 calc(var(--i, 0) * 52px); }
+    .months button { position: relative; display: flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--ink-2); transition: color 200ms, scale 520ms var(--snappy); }
+    .months button:active { scale: 0.98; transition-duration: 90ms; }
+    .months button[aria-pressed="true"] { color: var(--ink); }
+    @media (hover: hover) { .months button:hover { color: var(--ink); } }
+    .told { display: grid; justify-items: center; gap: 30px; text-align: center; }
+    .told .ring { --ring: min(400px, 78vw); touch-action: pan-y; }
+    .told > p { max-width: 25em; min-height: 3em; font-size: 1.1875rem; line-height: 1.5; letter-spacing: -0.018em; color: var(--ink-2); text-wrap: balance; }
+    .told .note { min-height: 0; margin-top: -14px; font-size: 0.875rem; letter-spacing: 0; color: var(--ink-3); }
+
+    /* Goose: the app's own bar, with two real answers in it. */
+    .goose-box { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 600px; height: 640px; border-radius: 30px; background: var(--card); box-shadow: var(--e3); overflow: hidden; overflow: clip; }
+    .is-goose { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+    .goose-top { flex: none; display: flex; align-items: center; height: 60px; padding: 4px 22px 0; font-size: 16px; font-weight: 680; letter-spacing: -0.015em; }
+    .goose-talk { flex: 1; min-height: 0; padding: 2px 22px 34px; -webkit-mask: linear-gradient(#000 calc(100% - 36px), transparent); mask: linear-gradient(#000 calc(100% - 36px), transparent); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; overscroll-behavior: contain; }
+    .goose-hi { display: grid; place-content: center; justify-items: center; gap: 6px; height: 100%; text-align: center; color: var(--ink-3); }
+    .goose-hi b { font-size: 21px; font-weight: 560; letter-spacing: -0.03em; color: var(--ink); }
+    .goose-q { width: fit-content; max-width: 85%; margin: 0 0 14px auto; padding: 9px 16px; border-radius: 20px 20px 6px 20px; background: var(--accent); color: #fff; font-weight: 580; animation: sent 520ms var(--snappy) backwards; transform-origin: 100% 100%; }
+    @keyframes sent { from { opacity: 0; scale: 0.6; translate: 0 40px; } }
+    .who { display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 13.5px; color: var(--ink-3); }
+    .ui .who .ic { width: 16px; height: 16px; color: var(--good); }
+    .dots { display: inline-flex; gap: 4px; }
+    .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--from); animation: hop 900ms infinite; }
+    .dots i:nth-child(2) { animation-delay: 120ms; }
+    .dots i:nth-child(3) { animation-delay: 240ms; }
+    @keyframes hop { 0%, 60%, 100% { translate: 0; } 30% { translate: 0 -5px; } }
+    .answer { animation: rise 540ms var(--smooth) backwards; }
+    @keyframes rise { from { opacity: 0; translate: 0 14px; } }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+    .chips span { padding: 5px 12px; border-radius: 999px; background: var(--well); font-size: 13.5px; font-weight: 560; color: var(--ink-2); animation: land 730ms var(--bouncy) calc(var(--n) * 70ms) backwards; }
+    @keyframes land { from { opacity: 0; scale: 0.8; } }
+    .goose-fig { font-size: 40px; font-weight: 670; letter-spacing: -0.045em; line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; }
+    .goose-fig span { margin-left: 8px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+    .goose-say { margin: 2px 0 10px; font-size: 16px; line-height: 1.55; }
+    .each { border-top: 1px solid var(--line); font-size: 14.5px; color: var(--ink-2); }
+    .each > b { display: block; padding: 14px 0 6px; font-weight: 600; }
+    .each div { display: flex; justify-content: space-between; min-height: 32px; align-items: center; }
+    .each div b { font-weight: 640; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .rows li { display: grid; grid-template-columns: auto 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; font-size: 14.5px; line-height: 1.4; }
+    .rows li + li { border-top: 1px solid var(--line); }
+    .rows .box { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--accent); color: #fff; }
+    .ui .rows .box .ic { width: 13px; height: 13px; stroke-width: 3; }
+    .rows .d { font-size: 13.5px; color: var(--ink-3); }
+    .rows .name { font-weight: 600; }
+    .rows small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+    .rows b { font-weight: 650; font-variant-numeric: tabular-nums; }
+    .goose-talk:has(.goose-do) { padding-bottom: 0; -webkit-mask: none; mask: none; } /* the buttons stay at the foot, and the list fades under them */
+    .goose-do { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; padding: 8px 0 10px; background: var(--card); }
+    .goose-do::before { content: ""; position: absolute; inset: auto 0 100%; height: 28px; background: linear-gradient(rgb(255 255 255 / 0), var(--card)); pointer-events: none; }
+    .goose-do .goose-say { margin: 0; }
+    .goose-do button { min-height: 44px; padding: 0 18px; border-radius: 14px; background: var(--well); font-weight: 650; transition: scale 730ms var(--bouncy), background-color 180ms; }
+    .goose-do button:active { scale: 0.95; transition-duration: 90ms; }
+    .goose-do button.is-main { background: var(--accent); color: #fff; }
+    .goose-do button.is-main:hover { background: var(--accent-hover); }
+    .asks { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 2px; }
+    .asks button { min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--well); font-size: 14px; font-weight: 580; color: var(--ink-2); transition: scale 730ms var(--bouncy), background-color 180ms, color 180ms, opacity 180ms; }
+    .asks button:active { scale: 0.95; transition-duration: 90ms; }
+    .asks button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
+    @media (hover: hover) { .asks button:hover { background: var(--accent-soft); color: var(--accent-text); } }
+    .compose { position: relative; flex: none; display: flex; align-items: center; height: 68px; padding: 0 12px 0 70px; }
+    .compose .typed { flex: 1; min-width: 0; overflow: hidden; font-size: 16px; font-weight: 540; white-space: nowrap; }
+    .compose .typed.is-empty { color: var(--ink-3); }
+    .compose .send { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--lift); color: var(--ink-3); transition: background-color 200ms, color 200ms; }
+    .compose .send.is-ready { background: var(--accent); color: #fff; }
+    .compose .bird { --nest: 44px; left: 12px; right: auto; top: 12px; bottom: auto; opacity: 1; }
+    .compose .bird-nest { box-shadow: none; }
+
+    /* ---------- Night: the same ring, with the lights off ---------- */
+    .night { position: relative; margin-top: clamp(112px, 14vw, 200px); padding: clamp(96px, 12vw, 164px) 0 clamp(80px, 9vw, 128px); background: var(--night); color: #f3f7fc; overflow: hidden; overflow: clip; }
+    .night a { color: #9ccbfb; }
+    .night :focus-visible { outline-color: #8cc3fa; }
+    .night h2 { max-width: 12em; margin: 0 auto; text-align: center; }
+    .horizon { position: relative; left: 50%; width: clamp(1400px, 166vw, 3000px); height: auto; max-width: none; margin-top: 12px; translate: -50% 0; overflow: visible; pointer-events: none; }
+    .horizon line { stroke-width: 5; stroke-linecap: round; }
+    .facts { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px clamp(24px, 3vw, 44px); margin-top: clamp(-150px, 262px - 27.2vw, -32px); }
+    .facts dt { font-weight: 650; letter-spacing: -0.015em; }
+    .facts dd { text-wrap: pretty; margin-top: 6px; font-size: 0.9375rem; line-height: 1.55; color: var(--night-2); }
 
     /* ---------- Download ---------- */
-    .get { margin-top: var(--gap); padding: clamp(72px, 9vw, 128px) 0; background: var(--night); color: #f3f7fc; }
-    .get a:not(.btn) { color: #8cc3fa; }
-    .get :focus-visible { outline-color: #8cc3fa; }
-    .get .lede, .get .soft { color: var(--night-2); }
-    .get-top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 36px; }
-    .get-btn { display: grid; gap: 12px; font-size: 0.94rem; }
-    .open { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px); margin-top: clamp(56px, 7vw, 88px); counter-reset: step; }
-    .open li { counter-increment: step; display: grid; gap: 10px; align-content: start; padding-top: 22px; border-top: 1px solid var(--night-line); }
-    .open li::before { content: counter(step); font-size: 1.75rem; font-weight: 520; line-height: 1; color: #6fb1f2; margin-bottom: 8px; }
-    .open p { color: var(--night-2); }
-    .open strong { color: #f3f7fc; font-weight: 640; }
-    .why { margin-top: 48px; max-width: 46em; color: var(--night-2); }
-    .more { margin-top: 48px; border-top: 1px solid var(--night-line); }
-    .more details { border-bottom: 1px solid var(--night-line); }
-    .more summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 72px; cursor: pointer; font-size: 1.125rem; font-weight: 600; letter-spacing: -0.015em; list-style: none; }
+    .get { padding: clamp(80px, 10vw, 136px) 0 clamp(72px, 9vw, 120px); background: var(--card); scroll-margin-top: -84px; }
+    .get .head { display: grid; justify-items: center; gap: 14px; text-align: center; }
+    .get .head img { width: 128px; height: 128px; margin-bottom: -2px; }
+    .get .head .btn { margin-top: 12px; }
+    .open { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px clamp(24px, 3vw, 40px); margin-top: clamp(56px, 7vw, 88px); counter-reset: step; scroll-margin-top: 96px; }
+    .open li { counter-increment: step; }
+    .open h3 { margin-top: 20px; }
+    .open h3::before { content: counter(step) ". "; color: var(--accent-text); }
+    .open p { margin-top: 4px; font-size: 0.9375rem; line-height: 1.55; color: var(--ink-2); }
+    .open strong { color: var(--ink); font-weight: 640; }
+    .open svg { width: 100%; height: auto; border-radius: 18px; background: var(--page); font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+    .starting { grid-column: 1 / -1; display: none; justify-self: center; padding: 12px 20px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+    .has-got .starting { display: block; animation: rise 540ms var(--smooth); }
+
+    /* ---------- Rows that open ---------- */
+    .more { border-top: 1px solid var(--line-2); }
+    .get .more { max-width: 760px; margin: clamp(48px, 6vw, 76px) auto 0; }
+    .more details { border-bottom: 1px solid var(--line-2); scroll-margin-top: 84px; }
+    .more summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; font-weight: 620; letter-spacing: -0.012em; cursor: pointer; list-style: none; }
     .more summary::-webkit-details-marker { display: none; }
-    .more summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid #6fb1f2; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate 300ms var(--bouncy); }
-    .more [open] summary::after { rotate: 225deg; }
-    .more .body { display: grid; gap: 16px; max-width: 46em; padding-bottom: 32px; color: var(--night-2); }
+    .more summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 5px; border: solid var(--ink-3); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; transition: rotate 320ms var(--smooth), translate 320ms var(--smooth); }
+    .more details[open] summary::after { rotate: 225deg; translate: 0 3px; }
+    .more .body { padding: 0 32px 24px 0; font-size: 0.9375rem; color: var(--ink-2); }
+    .more form { padding-bottom: 32px; }
 
     /* ---------- Forms ---------- */
-    .forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 7vw, 112px); }
-    .forms h2 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); }
-    .forms .head { margin-bottom: 36px; }
-    form { display: grid; gap: 26px; }
+    form { display: grid; gap: 22px; }
     legend, .label { display: block; padding: 0; margin-bottom: 10px; font-weight: 620; }
     .label i { font-style: normal; font-weight: 500; color: var(--ink-3); }
-    input[type="email"], textarea { width: 100%; padding: 14px 16px; border: 1px solid #9fb1c8; border-radius: 13px; background: var(--card); color: var(--ink); font: 500 1rem/1.5 var(--font); }
-    textarea { min-height: 168px; resize: vertical; }
-    textarea.short { min-height: 88px; }
+    input[type="email"], textarea { width: 100%; padding: 11px 14px; border: 1px solid #8397b0; border-radius: 12px; background: var(--card); color: var(--ink); font: 500 1rem/1.5 var(--font); }
+    textarea { min-height: 132px; resize: vertical; }
+    textarea.short { min-height: 76px; }
     input[type="email"]:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
     .check { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
     .check input { flex: none; width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--accent); }
     .prices { display: flex; flex-wrap: wrap; gap: 8px; }
     .prices label { position: relative; cursor: pointer; }
     .prices input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-    .prices span { display: grid; place-items: center; min-height: 46px; padding: 0 17px; border-radius: 13px; background: var(--card); box-shadow: inset 0 0 0 1px #b6c5d8; font-weight: 600; }
+    .prices span { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px #b6c5d8; font-weight: 600; }
     .prices input:checked + span { background: var(--accent); color: #fff; box-shadow: none; }
     .prices input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
     .trap { position: absolute; left: -9999px; }
     form .btn { justify-self: start; }
-    .form-foot { font-size: 0.9rem; color: var(--ink-3); }
+    .form-foot { font-size: 0.875rem; color: var(--ink-3); }
     .status:empty { display: none; }
     .status { font-weight: 600; }
     .status.is-bad { color: var(--bad); }
 
-    footer { margin-top: var(--gap); padding: 32px 0 48px; border-top: 1px solid var(--line); font-size: 0.92rem; color: var(--ink-3); }
+    /* ---------- The tour, over the page ---------- */
+    .film { width: min(1120px, 100vw - 32px, (100dvh - 150px) * 1.6); max-width: none; margin: auto; padding: 0; border: 0; background: none; color: var(--night-2); overflow: visible; }
+    .film::backdrop { background: rgba(9, 19, 32, 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+    .film[open] { animation: film 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .film[open]::backdrop { animation: dim 260ms ease-out; }
+    @keyframes film { from { opacity: 0; scale: 0.96; } }
+    @keyframes dim { from { opacity: 0; } }
+    .film video { width: 100%; height: auto; border-radius: 12px; background: #000; box-shadow: 0 40px 120px rgba(0, 0, 0, 0.5); }
+    .film p { margin-top: 14px; font-size: 0.875rem; text-align: center; }
+    .film a { color: #8cc3fa; }
+    .film :focus-visible { outline-color: #8cc3fa; }
+    .film button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 8px auto; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); cursor: pointer; }
+    .film button:hover { background: rgba(255, 255, 255, 0.2); }
+    .film button svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+
+    footer { margin-top: clamp(96px, 12vw, 160px); padding: 32px 0 48px; border-top: 1px solid var(--line-2); font-size: 0.875rem; color: var(--ink-3); }
     footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; }
-    footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-    footer a { color: var(--ink-2); text-decoration: none; }
+    footer p { max-width: 46em; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin: -12px 0; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); text-decoration: none; }
     footer a:hover { text-decoration: underline; }
 
-    @media (max-width: 900px) {
-      .hero, .pair, .panel, .forms { grid-template-columns: minmax(0, 1fr); }
-      .hero { gap: 56px; }
-      .ring { --ring: min(78vw, 440px); }
-      .open { grid-template-columns: minmax(0, 1fr); }
-      .panel { gap: 28px; }
+    /* Without the script there are no marks to read and nothing to press. */
+    :root:not([data-mode]) :is(.corner.is-right, .months, .asks) { display: none; }
+    .told.is-changing #told-now, .told.is-changing > #told-why { opacity: 0; }
+    #told-now, #told-why { transition: opacity 180ms; }
+
+    .has-got { scroll-margin-top: 84px; }
+    main :is(section, details, ol, .goose-talk):focus { outline: none; }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .dragged { transition: transform 730ms var(--smooth), opacity 300ms; }
+      .open li:hover .dragged { transform: translate(127px, 0) scale(1); opacity: 0.86; }
     }
-    @media (max-width: 640px) {
-      .voices li, .facts { grid-template-columns: minmax(0, 1fr); }
-      .top nav a.nav-more { display: none; }
-      .bar { height: 26px; padding: 0 10px; gap: 6px; }
-      .bar i { width: 9px; height: 9px; }
-      .window { border-radius: 10px; }
-      .js .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); }
-      .tabs button { flex: none; }
-      .hero-get .btn { justify-self: stretch; }
+
+    @media (max-width: 960px) {
+      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 819.98px) {
+      .split, .is-goose { grid-template-columns: minmax(0, 1fr); gap: 52px; }
+      .split > .head { max-width: 36em; }
+      .is-goose .head { order: -1; }
+      .open { grid-template-columns: minmax(0, 1fr); max-width: 440px; margin-inline: auto; }
+      .facts { margin-top: -40px; }
+    }
+    /* Between a phone and a desktop: one column down the middle, and what comes in threes stays side by side. */
+    @media (min-width: 600px) and (max-width: 819.98px) {
+      .split > .head { justify-items: center; max-width: 34em; margin-inline: auto; text-align: center; }
+      .split > .head .soft { text-wrap: balance; }
+      .months { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; margin: 14px 0 0; }
+      .months .nav-pill { right: auto; width: calc((100% - 8px) / 3); translate: calc(var(--i, 0) * (100% + 4px)) 0; }
+      .months button { justify-content: center; }
+      .goose-box { margin-inline: auto; }
+      .split > .more, .get .more { width: 100%; max-width: 640px; margin-inline: auto; }
+    }
+    @media (min-width: 680px) and (max-width: 819.98px) {
+      .open { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 24px; max-width: none; }
+    }
+    @media (max-width: 560px) {
+      .facts { grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: -64px; }
+      .top nav .nav-more { display: none; }
+      .goose-box { height: 580px; }
+      .asks { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; } /* one row, to swipe */
+      .asks::-webkit-scrollbar { display: none; }
+      .asks button { flex: none; white-space: nowrap; }
+      .rows li { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .rows .d { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+      ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
     }
   </style>
-  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
-  <header class="wrap top">
-    <a class="brand" href="#top" aria-label="BlitZave, top of the page">
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></svg></span>
-      BlitZave
-    </a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+    <!-- The app's own icons (web/js/ui.js). -->
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-savings" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10a5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2a1 1 0 0 0 0 2z"/></symbol>
+    <symbol id="i-accounts" viewBox="0 0 24 24"><path d="M3 21h18M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M12 3L3 8.5h18z"/></symbol>
+    <symbol id="i-transactions" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1zM8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-categories" viewBox="0 0 24 24"><path d="M5 3h3.5a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15.5 3H19a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2h-3.5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 13.5h3.5a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3.5a2 2 0 0 1 2-2zM15.5 13.5H19a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2h-3.5a2 2 0 0 1-2-2v-3.5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-recurring" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM2 19h20"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M8 16H3v5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  </svg>
+
+  <header class="bar-top" id="bar"><div class="top">
+    <a class="brand" href="#top" aria-label="BlitZave, top of the page"><img src="assets/mark.svg" alt="" width="30" height="30">BlitZave</a>
     <nav aria-label="Site">
       <a href="guide/">Guide</a>
       <a href="blog/">Blog</a>
       <a class="nav-more" href="https://github.com/blitzave/blitzave">GitHub</a>
-      <a class="nav-more" href="https://discord.gg/akSZ794XxG">Discord</a>
-      <a href="#download">Download</a>
+      <a class="nav-get" href="#download">Download</a>
     </nav>
-  </header>
+  </div></header>
 
   <main id="top">
-    <section class="wrap hero">
-      <div class="hero-copy">
-        <h1>Clarity over money.</h1>
-        <p class="lede">BlitZave is a money app for your Mac that has your back. It reads your accounts, sorts your spending, and tells you the one thing worth knowing today.</p>
-        <div class="hero-get">
-          <a class="btn" href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
-            Download for Mac
-          </a>
-          <p>Free and open source. macOS 13 or later, Apple silicon, 25 MB.<br><a href="#open-it">macOS will ask before it opens</a>.</p>
-        </div>
-      </div>
+    <!-- The hero is the app's Home, zoomed in until the window's edges are out of
+         sight. Scrolling steps back from it: see "The stage", in the script. -->
+    <section class="stage" id="stage" aria-label="BlitZave">
+      <div class="pin" id="pin">
+        <div class="ring hero-ring" id="hero-ring" aria-hidden="true"><div class="ticks"></div><div class="disc"></div></div>
 
-      <figure class="dial">
-        <div class="ring" id="ring">
-          <div id="ticks" aria-hidden="true"></div>
-          <div class="disc">
-            <div class="disc-now"><small>December, day 27</small><b>Almost there.</b></div>
-            <div class="disc-day" aria-hidden="true"><small data-day></small><b data-spent></b><small data-what></small></div>
+        <div class="hero" id="hero">
+          <h1>Clarity over money.</h1>
+          <p>A money app for your Mac. It reads your accounts and tells you the one thing worth knowing today.</p>
+          <a class="btn" data-get href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><use href="#apple"/></svg><span>Download for Mac</span></a>
+          <a class="watch" id="tour" href="assets/tour.mp4"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM9.8 7.6a.8.8 0 0 1 1.2-.7l6.4 4.4a.8.8 0 0 1 0 1.4L11 17.1a.8.8 0 0 1-1.2-.7z"/></svg>Watch the tour <span>2 min</span></a>
+          <input class="sr-only" type="range" id="day" min="1" max="27" value="27" aria-label="Read a day of this made-up December">
+        </div>
+        <button class="down" id="down" type="button" aria-label="Step back and see the app"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></button>
+
+        <p class="corner is-left">Free and open source.<br>macOS&nbsp;13 or later, Apple&nbsp;silicon.<br><a href="#open-it">macOS will ask before it opens</a></p>
+        <p class="corner is-right" id="reading"><b>A made-up December</b> <span>Each mark is a day<span class="more-words">, as long as what went out</span>.</span></p>
+
+        <div class="win ui" id="win" role="group" aria-label="The BlitZave window, on a made-up household"><i class="lift"></i>
+          <div class="glass">
+            <div class="title" aria-hidden="true"><i></i><i></i><i></i><b>BlitZave</b></div>
+            <div class="app">
+              <div class="side">
+                <div class="side-brand"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg></span>BlitZave</div>
+                <div class="places" id="places" role="group" aria-label="Pages">
+                  <span class="nav-pill"></span>
+                  <button class="nav-item" type="button" aria-current="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg>Home</button>
+                  <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-savings"/></svg>Savings</button>
+                  <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-accounts"/></svg>Accounts</button>
+                  <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-transactions"/></svg>Transactions</button>
+                  <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-categories"/></svg>Categories</button>
+                  <button class="nav-item" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-recurring"/></svg>Recurring</button>
+                </div>
+                <div class="side-foot" aria-hidden="true">
+                  <div class="nav-item"><svg class="ic" viewBox="0 0 24 24"><use href="#i-collapse"/></svg>Collapse</div>
+                  <div class="me"><span><svg class="ic" viewBox="0 0 24 24"><use href="#i-device"/></svg></span><div>This device<small>Live</small></div><svg class="chev is-up" viewBox="0 0 24 24"><use href="#i-down"/></svg></div>
+                </div>
+              </div>
+
+              <div class="main" id="views">
+                <div class="view home is-on">
+                  <div class="synced">Synced just now<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sync"/></svg></div>
+                  <div class="ring" id="dial">
+                    <div class="ticks" aria-hidden="true"></div>
+                    <div class="disc">
+                      <div class="disc-now"><small>December, day 27</small><b>Almost there.</b></div>
+                      <div class="disc-day" aria-hidden="true"><small data-day></small><b data-spent></b><small data-what></small></div>
+                    </div>
+                  </div>
+                  <p class="says">Emergency fund is $1,669.80 away.</p>
+                  <p class="says is-2">At $400.00 a month, that's May 2027.</p>
+                  <button class="btn-soft" type="button" id="details" aria-expanded="false"><span><b>Show the details</b><b aria-hidden="true">Hide the details</b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></button>
+
+                  <div class="card strip" style="--n:0">
+                    <div><span class="k">Checking and savings</span><span class="fig">$12,248<small>.19</small></span></div>
+                    <div><span class="k">Set aside for goals</span><span class="fig">$13,474<small>.30</small></span></div>
+                    <div><span class="k">On your cards</span><span class="fig">$1,479<small>.73</small></span></div>
+                    <div><span class="k">Spent this month</span><span class="fig">$3,381<small>.79</small></span></div>
+                  </div>
+                  <div class="trio">
+                    <div class="card panel" style="--n:1">
+                      <p class="t">Left to spend<svg class="chev is-up" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></p>
+                      <p class="line"><span class="name">Shopping</span><span class="amt"><b>$449.30</b> over $180.00</span><span class="meter"><b style="--v:100"></b><i></i></span></p>
+                      <p class="line"><span class="name">Groceries</span><span class="amt"><b>$128.91</b> of $550.00</span><span class="meter"><b style="--v:76.6"></b><i></i></span></p>
+                      <p class="line"><span class="name">Bills</span><span class="amt"><b>$37.94</b> of $290.00</span><span class="meter"><b style="--v:86.9"></b><i></i></span></p>
+                      <p class="line"><span class="name">Dining out</span><span class="amt"><b>$18.33</b> of $260.00</span><span class="meter"><b style="--v:93"></b><i></i></span></p>
+                      <p class="foot is-end"><b>All budgets</b></p>
+                    </div>
+                    <div class="card panel" style="--n:2">
+                      <p class="t">Goals<svg class="chev is-up" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></p>
+                      <p class="line has-orb"><span class="orb" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.915"/><circle cx="18" cy="18" r="15.915" pathLength="100" style="--v:83.3"/></svg></span><span class="name">Emergency fund<small>$1,669.80 to go</small></span></p>
+                      <p class="line has-orb"><span class="orb" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.915"/><circle cx="18" cy="18" r="15.915" pathLength="100" style="--v:54.6"/></svg></span><span class="name">Japan trip<small>$3,855.90 to go</small></span></p>
+                      <p class="line has-orb"><span class="orb" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.915"/></svg></span><span class="name">New bike<small>$1,200.00 to go</small></span></p>
+                    </div>
+                    <div class="card panel" style="--n:3">
+                      <p class="t">Coming up<svg class="chev is-up" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></p>
+                      <p class="line has-orb"><span class="when"><b>3</b><i>Jan</i></span><span class="name">Maple Court Apts Rent</span><span class="amt"><b>$1,650.00</b></span></p>
+                      <p class="line has-orb"><span class="when"><b>5</b><i>Jan</i></span><span class="name">Metro Transit Monthly Pass</span><span class="amt"><b>$98.00</b></span></p>
+                      <p class="line has-orb"><span class="when"><b>9</b><i>Jan</i></span><span class="name">Ironleaf Gym Membership</span><span class="amt"><b>$49.00</b></span></p>
+                      <p class="line has-orb"><span class="when"><b>11</b><i>Jan</i></span><span class="name">Streamly Monthly</span><span class="amt"><b>$17.99</b></span></p>
+                      <p class="foot"><span>About $1,888.98 a month repeats.</span><b>Recurring</b></p>
+                    </div>
+                  </div>
+                </div>
+                <img class="view" data-src="assets/home/savings.webp" width="1024" height="800" decoding="async" alt="Savings: one account shared by three goals. PS5 is funded, Japan trip is open and says it gets there around June 2027, and New bike fills after it.">
+                <img class="view" data-src="assets/home/accounts.webp" width="1024" height="800" decoding="async" alt="Accounts: checking and savings, goal accounts, and two credit cards from fictional banks, each with its balance.">
+                <img class="view" data-src="assets/home/transactions.webp" width="1024" height="800" decoding="async" alt="Transactions: December 2026, day by day, each purchase with its category, and card payments marked as transfers.">
+                <div class="view budgets">
+                  <img data-src="assets/home/categories.webp" width="1024" height="800" decoding="async" alt="Categories: this month's budgets, each with a mark for how much of its time has passed. Gifts is open, with its pace.">
+                  <button type="button" data-turn="5" aria-label="Totals"></button><button type="button" data-turn="6" aria-label="Tags"></button>
+                </div>
+                <div class="view cats">
+                  <p class="cats-bar">Categories</p>
+                  <div class="card sum">
+                    <p class="sum-head">Spent<span class="num">$24,831.54</span></p>
+                    <p class="sum-row">Rent<i style="--v:100"></i><span class="num">$13,200.00</span></p>
+                    <p class="sum-row">Groceries<i style="--v:32.4"></i><span class="num">$4,273.59</span><svg class="chev is-up" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></p>
+                    <div class="trend" id="groceries"></div>
+                    <div class="sum-in"><h3>2026</h3><div class="cal"><span>May<b class="num">$477.18</b></span><span>Jun<b class="num">$524.27</b></span><span>Jul<b class="num">$561.39</b></span><span>Aug<b class="num">$543.58</b></span><span>Sep<b class="num">$576.72</b></span><span>Oct<b class="num">$527.34</b></span><span>Nov<b class="num">$642.02</b></span><span>Dec<b class="num">$421.09</b></span></div></div>
+                    <p class="sum-row">Dining out<i style="--v:14.6"></i><span class="num">$1,924.84</span></p>
+                  </div>
+                </div>
+                <div class="view cats">
+                  <p class="cats-bar">Categories</p>
+                  <div class="card sum is-tags">
+                    <p class="sum-note">Each over its own dates. Something with two tags counts in both.</p>
+                    <p class="sum-row is-tag"><span>Everyday<small>131 transactions, May 2, 2026 to Dec 26, 2026</small></span><i style="--v:100"></i><span class="num">$9,108.75</span><svg class="chev is-up" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-down"/></svg></p>
+                    <div class="trend" id="everyday"></div>
+                    <div class="sum-in"><h3>Where it went</h3><ul><li><i class="key is-1"></i>Groceries<span class="num">$4,273.59</span></li><li><i class="key is-2"></i>Dining out<span class="num">$1,924.84</span></li><li><i class="key is-3"></i>Shopping<span class="num">$1,399.40</span></li><li><i class="key is-4"></i>Transport<span class="num">$1,155.06</span></li><li><i class="key is-5"></i>Gifts<span class="num">$355.86</span></li></ul><h3>2026</h3><div class="cal"><span>May<b class="num">$910.98</b></span><span>Jun<b class="num">$1,055.97</b></span><span>Jul<b class="num">$1,187.47</b></span><span>Aug<b class="num">$1,047.94</b></span><span>Sep<b class="num">$1,082.25</b></span><span>Oct<b class="num">$1,078.52</b></span><span>Nov<b class="num">$1,304.83</b></span><span>Dec<b class="num">$1,440.79</b></span></div></div>
+                  </div>
+                </div>
+                <img class="view" data-src="assets/home/recurring.webp" width="1024" height="800" decoding="async" alt="Recurring: charges that come back, how often, and how much. Streamly is open and says it went from $15.49 to $17.99 in October.">
+                <div class="bird" id="bird-1" aria-hidden="true"></div>
+              </div>
+            </div>
           </div>
-          <input class="sr-only" type="range" min="1" max="27" value="27" aria-label="Read a day of the month">
         </div>
-        <figcaption>Emergency fund is $1,669.80 away.<br>At $400.00 a month, that's May 2027.<small>Home, on a made-up household. Turn the ring to read a day.</small></figcaption>
-      </figure>
+
+        <div class="haze" aria-hidden="true"></div>
+        <ol class="lines" id="lines">
+          <li><span><b>One sentence first.</b> The one thing worth knowing today.</span></li>
+          <li><span><b>The rest, one tap down.</b> What you have, what’s left to spend, your goals, and what’s coming up.</span></li>
+          <li><span><b>Goals that tell you when.</b> At the pace you’re going, Japan gets here around June 2027.</span></li>
+          <li><span><b>Every account, side by side.</b> Checking, savings and cards, from banks BlitZave can only read.</span></li>
+          <li><span><b>File one, and the rest follow with a tap.</b> A transfer between your accounts counts once.</span></li>
+          <li><span><b>Budgets without the alarm.</b> The mark shows how far into the month you are. Nothing flashes.</span></li>
+          <li><span><b>Is it working?</b> Any category, month by month, beside its budget and your usual pace.</span></li>
+          <li><span><b>See what it’s made of.</b> Tag what belongs together, and the chart splits it by category.</span></li>
+          <li><span><b>Every charge that comes back.</b> If a price moved, a quiet line says so.</span></li>
+        </ol>
+        <noscript><img class="plain" src="assets/guide/home-details.webp" width="2560" height="1600" alt="BlitZave's Home with its details open: accounts, budgets, goals and coming charges, on a made-up household."></noscript>
+      </div>
     </section>
 
-    <section class="wrap tour" id="tour" aria-label="A tour of BlitZave">
-      <div class="window">
-        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <video controls playsinline preload="none" poster="assets/tour-poster.jpg" width="1600" height="1000" aria-label="A two-minute narrated tour of BlitZave: Home, Goose, goals, transactions, budgets, recurring charges and accounts">
-          <source src="assets/tour.mp4" type="video/mp4">
-        </video>
-      </div>
-      <p class="note">The whole app in two minutes. Every screen on this page uses made-up data from fictional banks. The voice is from <a href="https://elevenlabs.io">elevenlabs.io</a>.</p>
-    </section>
-
-    <section class="wrap section" aria-labelledby="ally-title">
-      <div class="head">
-        <h2 id="ally-title">Most money apps keep score. This one has your back.</h2>
-        <p class="lede">BlitZave says what happened and leaves the judgment out. Red means something broke, like a sync that didn't finish. It never means a number you didn't like.</p>
-      </div>
-      <ul class="voices">
-        <li><del>Streak broken. You missed your goal.</del><p>Rough month. Happens. Your three-month average is still up.</p></li>
-        <li><del>You overspent on dining again.</del><p>Dining ran higher this month. Want to see what shifted?</p></li>
-        <li><del>A hollow badge.</del><p>Your no-spend mornings held. That's $180 toward your emergency fund.</p></li>
+    <!-- On a phone, pieces of the app at a size you can read. -->
+    <section class="pocket" aria-labelledby="pocket-title">
+      <h2 id="pocket-title">The rest, one&nbsp;tap&nbsp;down.</h2>
+      <ul class="pieces" tabindex="0" aria-label="Pieces of the app">
+        <li><img src="assets/home/small-home.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Four figures for accounts, goals, cards and spending, and what's left in four budgets."><p><b>What’s left to spend.</b> The mark shows how far into the month you are. Nothing flashes.</p></li>
+        <li><img src="assets/home/small-tags.webp" width="780" height="1032" loading="lazy" decoding="async" alt="A tag named Everyday, month by month, split into groceries, dining out, shopping, transport and gifts."><p><b>See what it’s made of.</b> Tag what belongs together, and the chart splits it by category.</p></li>
+        <li><img src="assets/home/small-savings.webp" width="780" height="1032" loading="lazy" decoding="async" alt="One account shared by three goals. Japan trip says it gets there around June 2027."><p><b>Goals that tell you when.</b> At the pace you’re going, Japan gets here around June 2027.</p></li>
+        <li><img src="assets/home/small-accounts.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Two credit cards from fictional banks, and the latest purchases on one of them."><p><b>Every account, side by side.</b> From banks BlitZave can only read.</p></li>
+        <li><img src="assets/home/small-transactions.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Three days of purchases, each with its category."><p><b>File one, and the rest follow with a tap.</b> A transfer between your accounts counts once.</p></li>
+        <li><img src="assets/home/small-recurring.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Charges that come back. Streamly went from $15.49 to $17.99 in October."><p><b>Every charge that comes back.</b> If a price moved, a quiet line says so.</p></li>
       </ul>
-    </section>
-
-    <section class="wrap section" aria-labelledby="details-title">
-      <div class="head">
-        <h2 id="details-title">One sentence first. Everything else, one tap down.</h2>
-        <p class="lede">Show the details, and Home opens up: what's in your accounts, what's left in your budgets, how far along your goals are, and the next few charges.</p>
-      </div>
-      <figure class="window wide">
-        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img src="assets/guide/home-details.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="Home with its details open: four figures for checking and savings, goals, cards and spending this month, then cards for budgets, goals and coming charges.">
-      </figure>
-    </section>
-
-    <section class="wrap section pair" aria-labelledby="goose-title">
-      <div class="head">
-        <h2 id="goose-title">Ask Goose about your own money.</h2>
-        <p class="lede">How's my grocery spending? Tag the dinners from that trip. A model turns your words into a plan, and BlitZave runs the plan on your device.</p>
-        <div class="plain">
-          <p>The model never sees a transaction, and every number comes from BlitZave's own math.</p>
-          <p>Nothing changes until you press Apply, and Undo takes it back.</p>
-          <p>Use a model on your device through Ollama, or Claude if you opt in. <a href="guide/#goose">Set up Goose</a></p>
+      <div class="pocket-chart ui">
+        <div class="card">
+          <p class="sum-row">Groceries<span class="num">$4,273.59</span><i style="--v:32.4"></i></p>
+          <div class="trend" id="groceries-small"></div>
         </div>
-      </div>
-      <figure class="window">
-        <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img src="assets/guide/goose-summary.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="Goose, open over Home and asked How's my grocery spending?, answers $562.55 a month on average, and shows how it read the question.">
-      </figure>
-    </section>
-
-    <section class="wrap section" aria-labelledby="pages-title">
-      <div class="head">
-        <h2 id="pages-title">A quiet page for each thing.</h2>
-      </div>
-      <div class="pages">
-        <div class="tabs" role="tablist" aria-label="Pages of the app">
-          <button role="tab" id="t-savings" aria-controls="p-savings" aria-selected="true">Savings</button>
-          <button role="tab" id="t-transactions" aria-controls="p-transactions" aria-selected="false" tabindex="-1">Transactions</button>
-          <button role="tab" id="t-categories" aria-controls="p-categories" aria-selected="false" tabindex="-1">Categories</button>
-          <button role="tab" id="t-recurring" aria-controls="p-recurring" aria-selected="false" tabindex="-1">Recurring</button>
-          <button role="tab" id="t-accounts" aria-controls="p-accounts" aria-selected="false" tabindex="-1">Accounts</button>
-        </div>
-        <div class="panel" role="tabpanel" id="p-savings" aria-labelledby="t-savings">
-          <div>
-            <h3>Goals that live in a real account</h3>
-            <p class="soft">A goal's progress is its account's balance. An emergency fund gets an account to itself. A trip and a new bike can share one, filling from the top in the order you choose.</p>
-            <p class="soft">Each says when it gets there, as a range of months at your pace.</p>
-          </div>
-          <figure class="window"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="assets/guide/savings-line.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="A shared goal account holding three goals in order: PS5 funded, Japan trip open with the line that says when it gets there, and New bike, which fills after it."></figure>
-        </div>
-        <div class="panel" role="tabpanel" id="p-transactions" aria-labelledby="t-transactions">
-          <div>
-            <h3>One calm month at a time</h3>
-            <p class="soft">File a purchase right in its row, then file every one like it with one tap. Future syncs follow, and your own corrections always win.</p>
-            <p class="soft">Card payments and transfers between your accounts are linked for you, so every dollar counts once.</p>
-          </div>
-          <figure class="window"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="assets/guide/transactions.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="December 2026 on the Transactions page: arrows to change the month, tabs, a search box, and each day's transactions with their categories."></figure>
-        </div>
-        <div class="panel" role="tabpanel" id="p-categories" aria-labelledby="t-categories">
-          <div>
-            <h3>Budgets that give context</h3>
-            <p class="soft">A budget can cover a month, or up to a year for gifts and insurance. A marker shows how much of the time has passed, and one line says where it would land at this pace.</p>
-            <p class="soft">Going over is information. Nothing flashes.</p>
-          </div>
-          <figure class="window"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="assets/guide/categories-open.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Gifts budget opened: $250.68 spent of $300.00 between October and December, where it would land at this pace, and what earlier rounds came to."></figure>
-        </div>
-        <div class="panel" role="tabpanel" id="p-recurring" aria-labelledby="t-recurring">
-          <div>
-            <h3>The charges that come back</h3>
-            <p class="soft">Rent, a gym, a coffee plan: anything from the same place at an even rhythm and a steady amount, with how often and how much.</p>
-            <p class="soft">If a price moved, a quiet line says so.</p>
-          </div>
-          <figure class="window"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="assets/guide/recurring.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Recurring page: charges that come back on their own, each with how often it comes and how much it is."></figure>
-        </div>
-        <div class="panel" role="tabpanel" id="p-accounts" aria-labelledby="t-accounts">
-          <div>
-            <h3>Every account, and what it's for</h3>
-            <p class="soft">Checking, savings and credit cards together, each with its balance and whether it updated on the last sync.</p>
-            <p class="soft">If a bank stops answering, BlitZave says so and keeps the history it has.</p>
-          </div>
-          <figure class="window"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="assets/guide/accounts-cards.webp" width="2560" height="1600" loading="lazy" decoding="async" alt="The Accounts page: checking, savings and credit card accounts from fictional banks, each with its balance."></figure>
-        </div>
+        <p><b>Is it working?</b> Any category, month by month, beside its budget and your usual pace. Slide along it.</p>
       </div>
     </section>
 
-    <section class="wrap section" aria-labelledby="five-title">
+    <section class="wrap section split" aria-labelledby="ally-title">
       <div class="head">
-        <h2 id="five-title">Five habits do most of the work.</h2>
+        <h2 id="ally-title">Most money apps keep&nbsp;score.<br>This one has your&nbsp;back.</h2>
+        <p class="soft">BlitZave says what happened and leaves the judgment out. Red means something broke, like a sync that didn’t finish. It never means a number you didn’t like.</p>
+        <div class="months" id="months" role="group" aria-label="What BlitZave says when">
+          <span class="nav-pill" aria-hidden="true"></span>
+          <button type="button" aria-pressed="true">A big charge lands</button>
+          <button type="button" aria-pressed="false">Savings go quiet</button>
+          <button type="button" aria-pressed="false">Savings go first</button>
+        </div>
       </div>
-      <ul class="five">
-        <li class="live">Did savings move before the spending did? <small>In the app</small></li>
-        <li class="live">At this pace, when does the goal land? <small>In the app</small></li>
-        <li>Is spending rising as income rises?</li>
-        <li>How much was planned, and how much was impulse?</li>
-        <li>Are expenses steady, or spiky?</li>
-      </ul>
-      <p class="note">BlitZave notices two of them today. We're still thinking about the other three.</p>
+      <div class="told">
+        <div class="ring" id="told">
+          <div class="ticks" aria-hidden="true"></div>
+          <div class="disc"><div class="disc-now" id="told-now"><small>December, day 10</small><b>A heavier start. That&nbsp;happens.</b></div></div>
+        </div>
+        <p id="told-why">Most of it is one $1,899.00 charge on the 8th. Your three-month average hasn’t moved.</p>
+        <p class="note">Three made-up months, in the app’s own words.</p>
+      </div>
     </section>
 
-    <section class="wrap section" aria-labelledby="private-title">
-      <div class="head">
-        <h2 id="private-title">Your money data stays on your Mac.</h2>
+    <section class="wrap section split is-goose" aria-labelledby="goose-title">
+      <div class="goose-box ui" id="goose-box">
+        <p class="goose-top">Goose</p>
+        <div class="goose-talk" id="goose-talk" aria-live="polite" tabindex="0" role="group" aria-label="Goose's answer">
+          <p class="goose-q">How's my grocery spending?</p>
+          <div class="answer">
+            <p class="who"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>How Goose read it</p>
+            <p class="chips"><span style="--n:0">Category: Groceries</span><span style="--n:1">June – November</span><span style="--n:2">This month left out of the average</span></p>
+            <p class="goose-fig">$562.55<span>a month on average</span></p>
+            <p class="goose-say">Over 6 months, Groceries averaged $562.55, and November ran higher than usual.</p>
+            <div class="each"><b>Each month</b><div>June<b>$524.27</b></div><div>July<b>$561.39</b></div><div>August<b>$543.58</b></div><div>September<b>$576.72</b></div><div>October<b>$527.34</b></div><div>November<b>$642.02</b></div></div>
+          </div>
+        </div>
+        <div class="asks" id="asks">
+          <button type="button" aria-pressed="true">How's my grocery spending?</button>
+          <button type="button" aria-pressed="false">Tag my Lantern Bistro dinners as date night</button>
+        </div>
+        <div class="compose" aria-hidden="true">
+          <div class="bird" id="bird-2"></div>
+          <span class="typed is-empty">Ask about your money</span>
+          <span class="send"><svg class="ic" viewBox="0 0 24 24"><use href="#i-send"/></svg></span>
+        </div>
       </div>
-      <dl class="facts">
-        <div><dt>One file, and it's yours</dt><dd>Everything is in one database on your disk, with automatic safety copies. Export it all whenever you like.</dd></div>
-        <div><dt>It can look, never touch</dt><dd>Your bank connects through your own <a href="https://bridge.simplefin.org/">SimpleFIN</a> account, which is read-only. BlitZave can't move money.</dd></div>
-        <div><dt>No account, no analytics</dt><dd>There's no BlitZave server to sign in to. The app goes online to sync with your bank, and to ask Claude only if you turn that on.</dd></div>
-        <div><dt>You can check</dt><dd>The code is public under Apache-2.0, and we published <a href="blog/every-byte-goose-sent/">every byte Goose sent</a> in testing.</dd></div>
-      </dl>
+      <div class="head">
+        <h2 id="goose-title">Ask Goose about your own&nbsp;money.</h2>
+        <p class="soft">A model works out what you’re asking, without ever seeing a transaction. BlitZave does the math on your Mac, so every figure comes from your own accounts.</p>
+        <p class="soft">Nothing changes until you press Apply, and Undo takes it back. Use a model on your own Mac, or Claude if you turn it on. <a href="guide/#goose">Set up Goose</a></p>
+        <p class="note">Two real answers, from the made-up household.</p>
+      </div>
+    </section>
+
+    <section class="night" id="private" aria-labelledby="private-title">
+      <div class="wrap"><h2 id="private-title">Your money data stays on your&nbsp;Mac.</h2></div>
+      <svg class="horizon" id="horizon" viewBox="0 0 2400 420" aria-hidden="true">
+        <defs>
+          <linearGradient id="limb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16324f"/><stop offset="0.12" stop-color="#0f2238"/><stop offset="0.3" stop-color="#0a1626"/></linearGradient>
+          <radialGradient id="air"><stop offset="0.86" stop-color="#3c92d6" stop-opacity="0.34"/><stop offset="0.92" stop-color="#2f9fc4" stop-opacity="0.12"/><stop offset="1" stop-color="#22aaa3" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="1200" cy="1300" r="1372" fill="url(#air)"/>
+        <circle cx="1200" cy="1300" r="1180" fill="url(#limb)" stroke="#7cc0f7" stroke-opacity="0.4" stroke-width="1.5"/>
+        <g></g>
+      </svg>
+      <div class="wrap">
+        <dl class="facts">
+          <div><dt>One file, and it’s yours</dt><dd>Everything is in one database on your disk, with automatic safety copies. Export it all whenever you like.</dd></div>
+          <div><dt>It can look, never touch</dt><dd>Your bank connects through your own <a href="https://bridge.simplefin.org/">SimpleFIN</a> account, which is read-only. BlitZave can’t move money.</dd></div>
+          <div><dt>No account, no analytics</dt><dd>There’s no BlitZave server to sign in to. The app goes online to sync with your bank and to look for a newer version. Claude stays off until you turn it on.</dd></div>
+          <div><dt>You can check</dt><dd>The code is public under Apache&#8209;2.0, and we published <a href="blog/every-byte-goose-sent/">every byte Goose sent</a> in testing.</dd></div>
+        </dl>
+      </div>
     </section>
 
     <section class="get" id="download" aria-labelledby="download-title">
       <div class="wrap">
-        <div class="get-top">
-          <div class="head">
-            <h2 id="download-title">Get BlitZave for Mac.</h2>
-            <p class="lede">It opens on a made-up household, so you can look around before you connect a bank.</p>
-          </div>
-          <div class="get-btn">
-            <a class="btn" href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
-              Download for Mac
-            </a>
-            <span class="soft">macOS 13 or later, Apple silicon (M1 and newer)</span>
-          </div>
+        <div class="head">
+          <img src="assets/app-icon.svg" alt="" width="128" height="128">
+          <h2 id="download-title">Get BlitZave for Mac</h2>
+          <p class="soft">It opens on a made-up household, so you can look around before you connect a bank.</p>
+          <a class="btn" data-get href="https://github.com/blitzave/blitzave/releases/latest/download/BlitZave.dmg"><svg class="apple" viewBox="0 0 24 24" aria-hidden="true"><use href="#apple"/></svg><span>Download for Mac</span></a>
+          <p class="note">Free. macOS 13 or later, Apple silicon (M1 and newer), 25 MB.</p>
         </div>
 
         <ol class="open" id="open-it">
-          <li><h3>Drag it to Applications</h3><p>Open the file you downloaded and drag BlitZave onto the Applications folder.</p></li>
-          <li><h3>Open it, and let macOS say no</h3><p>macOS says it can't verify BlitZave. Choose <strong>Done</strong>, not Move to Trash.</p></li>
-          <li><h3>Choose Open Anyway</h3><p>In <strong>System Settings</strong>, open <strong>Privacy &amp; Security</strong>, scroll down to Security, and choose <strong>Open Anyway</strong>. That's once for each version you install.</p></li>
+          <li class="starting" role="status"></li>
+          <li>
+            <svg viewBox="0 0 320 188" aria-hidden="true">
+              <rect x="34" y="28" width="252" height="160" rx="10" fill="#fff" stroke="#cfdbea"/><g fill="#d3dfee"><circle cx="48" cy="42" r="4"/><circle cx="61" cy="42" r="4"/><circle cx="74" cy="42" r="4"/></g>
+              <g class="folder"><path d="M198 84h20l7 7h23a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6h-50a6 6 0 0 1-6-6V90a6 6 0 0 1 6-6z" fill="#74b7f2"/><path d="M192 99h62v34a6 6 0 0 1-6 6h-50a6 6 0 0 1-6-6z" fill="#93c9f7"/><path d="M223 107l-9 21M223 107l9 21M212 121h22" fill="none" stroke="#4d96d8" stroke-width="3" stroke-linecap="round"/></g>
+              <path d="M144 114h26M162 106l8 8-8 8" fill="none" stroke="#1072cb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <g class="dragged"><rect x="67" y="82" width="58" height="58" rx="13" fill="#e2ecf9" stroke="#cfdff2"/><g transform="translate(77.5 92.5) scale(1.54)" fill="none" stroke="#1072cb" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-star" width="24" height="24"/><path d="M20 3v4M22 5h-4"/><circle cx="4" cy="20" r="1.5"/></g></g>
+              <g font-size="11" font-weight="500" fill="#505d6e" text-anchor="middle"><text x="96" y="162">BlitZave</text><text x="223" y="162">Applications</text></g>
+            </svg>
+            <h3>Drag it to Applications</h3><p>Open the file you downloaded and drag BlitZave onto the Applications folder.</p></li>
+          <li>
+            <svg viewBox="0 0 320 188" aria-hidden="true">
+              <rect x="76" y="20" width="168" height="152" rx="14" fill="#fff" stroke="#cfdbea"/>
+              <rect x="143" y="34" width="34" height="34" rx="8" fill="#e2ecf9" stroke="#cfdff2"/><g transform="translate(149 40) scale(.92)" fill="none" stroke="#1072cb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-star" width="24" height="24"/><path d="M20 3v4M22 5h-4"/><circle cx="4" cy="20" r="1.5"/></g>
+              <text x="160" y="87" font-size="11" font-weight="700" fill="#0f1620" text-anchor="middle">“BlitZave” Not Opened</text>
+              <g fill="#e1eaf6"><rect x="96" y="97" width="128" height="6" rx="3"/><rect x="108" y="109" width="104" height="6" rx="3"/></g>
+              <rect x="88" y="132" width="60" height="26" rx="7" fill="#1072cb"/><text x="118" y="149" font-size="11" font-weight="600" fill="#fff" text-anchor="middle">Done</text>
+              <rect x="154" y="132" width="78" height="26" rx="7" fill="#eef3f9"/><text x="193" y="148.500" font-size="9.500" font-weight="500" fill="#66758a" text-anchor="middle">Move to Trash</text>
+            </svg>
+            <h3>Open it, and let macOS say no</h3><p>macOS says it can’t verify BlitZave. Choose <strong>Done</strong>, not Move to Trash.</p></li>
+          <li>
+            <svg viewBox="0 0 320 188" aria-hidden="true">
+              <rect x="34" y="28" width="252" height="160" rx="10" fill="#fff" stroke="#cfdbea"/><path d="M34 38a10 10 0 0 1 10-10h62v160H44a10 10 0 0 1-10-10z" fill="#f1f5fb"/><g fill="#d3dfee"><circle cx="48" cy="42" r="4"/><circle cx="61" cy="42" r="4"/><circle cx="74" cy="42" r="4"/><rect x="46" y="62" width="44" height="6" rx="3"/><rect x="46" y="80" width="36" height="6" rx="3"/><rect x="46" y="122" width="40" height="6" rx="3"/><rect x="46" y="140" width="32" height="6" rx="3"/></g>
+              <rect x="40" y="93" width="60" height="19" rx="6" fill="#1072cb"/><rect x="47" y="99.500" width="44" height="6" rx="3" fill="#fff"/>
+              <text x="122" y="62" font-size="12" font-weight="700" fill="#0f1620">Security</text>
+              <rect x="122" y="74" width="148" height="74" rx="9" fill="#f6f9fd" stroke="#e2eaf4"/><text x="133" y="93" font-size="9.500" font-weight="500" fill="#505d6e">“BlitZave” was blocked</text><text x="133" y="106" font-size="9.500" font-weight="500" fill="#505d6e">to protect your Mac.</text>
+              <rect x="184" y="116" width="78" height="24" rx="7" fill="#1072cb"/><text x="223" y="131.500" font-size="10" font-weight="600" fill="#fff" text-anchor="middle">Open Anyway</text>
+            </svg>
+            <h3>Choose Open Anyway</h3><p>It’s in <strong>System Settings</strong>, under <strong>Privacy &amp; Security</strong>. Scroll down to Security. That’s once for each version you download, and not for the updates BlitZave installs itself.</p></li>
         </ol>
-        <p class="why">Why the warning? Apple checks apps from developers in its $99-a-year program, and BlitZave isn't in it yet. The code is public, GitHub builds the download from it, and each release lists a checksum you can compare.</p>
 
         <div class="more">
+          <details>
+            <summary>Why macOS warns you</summary>
+            <div class="body"><p>Apple checks apps from developers in its $99-a-year program, and BlitZave isn’t in it yet. The code is public, GitHub builds the download from it, and each release lists a checksum you can compare.</p></div>
+          </details>
           <details>
             <summary>Connecting your bank</summary>
             <div class="body"><p>You need a <a href="https://bridge.simplefin.org/">SimpleFIN Bridge</a> account, a small subscription paid to SimpleFIN. Paste its setup token into BlitZave once, and your last 90 days arrive. <a href="guide/#connect">How to get a token</a></p></div>
           </details>
           <details>
             <summary>Updating</summary>
-            <div class="body"><p>The Mac app doesn't update itself. Download the new version and drag it over the old one; your data stays where it is. macOS may ask again before it opens, and before BlitZave reads its bank token from your keychain. <a href="https://github.com/blitzave/blitzave/releases">See every release</a></p></div>
+            <div class="body"><p>From version 0.4.1, BlitZave updates itself: once a day it asks GitHub for a newer version, and puts it in when you quit. It sends nothing about you or your money, and Settings turns it off. On 0.4.0 or older, download the new version once and drag it over the old one; your data stays where it is. <a href="https://github.com/blitzave/blitzave/releases">See every release</a></p></div>
           </details>
         </div>
       </div>
@@ -468,62 +1004,71 @@
     <!-- Both forms post to Web3Forms, which emails them to the maintainer. The
          access key is public by design: it can only send to that one inbox.
          It is FORM_KEY, in the script below. -->
-    <section class="wrap section forms" id="talk" aria-label="Tell us">
-      <div>
-        <div class="head">
-          <h2 id="beta">Would you join a paid beta?</h2>
-          <p class="soft">BlitZave on your own computer is free, for good. We're thinking about a paid version for things that cost money to run. Nothing is decided and nothing is for sale. If you'd want in, say what it's worth to you.</p>
-        </div>
-        <form action="https://api.web3forms.com/submit" method="POST" aria-labelledby="beta">
-          <input type="hidden" name="subject" value="BlitZave: paid beta interest">
-          <fieldset>
-            <legend>What would you pay for?</legend>
-            <label class="check"><input type="checkbox" name="Would pay for" value="iPhone and iPad, in sync with my computer">iPhone and iPad, in sync with my computer</label>
-            <label class="check"><input type="checkbox" name="Would pay for" value="A Windows or Linux app">A Windows or Linux app</label>
-            <label class="check"><input type="checkbox" name="Would pay for" value="Help getting set up">Help getting set up</label>
-          </fieldset>
-          <div><label class="label" for="else">Something else? <i>(optional)</i></label><textarea class="short" id="else" name="Something else" maxlength="1000"></textarea></div>
-          <fieldset>
-            <legend>What would feel fair?</legend>
-            <div class="prices">
-              <label><input type="radio" name="Fair price" value="$3 a month" required><span>$3 a month</span></label>
-              <label><input type="radio" name="Fair price" value="$5 a month"><span>$5 a month</span></label>
-              <label><input type="radio" name="Fair price" value="$10 a month"><span>$10 a month</span></label>
-              <label><input type="radio" name="Fair price" value="Pay once"><span>Pay once</span></label>
-            </div>
-          </fieldset>
-          <div>
-            <label class="label" for="beta-email">Email</label>
-            <input type="email" id="beta-email" name="email" autocomplete="email" required>
-            <label class="check"><input type="checkbox" name="New versions" value="Yes, email me">Also email me when a new version is out</label>
-          </div>
-          <input class="trap" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button class="btn" type="submit">Send my interest</button>
-          <p class="status" role="status"></p>
-          <p class="form-foot">Your answers reach the maintainer through Web3Forms, a form service. They're never connected to the app. Reply "stop" to any email and you're off the list.</p>
-        </form>
+    <section class="wrap section split" id="talk" aria-labelledby="talk-title">
+      <div class="head">
+        <h2 id="talk-title">Tell us how it went.</h2>
+        <p class="soft">A question, an idea, a bank that won’t sync, a sentence that rubbed you the wrong way. All of it helps. To talk in the open, use <a href="https://github.com/blitzave/blitzave/issues">GitHub</a> or <a href="https://discord.gg/akSZ794XxG">Discord</a>.</p>
       </div>
-      <div>
-        <div class="head">
-          <h2 id="feedback">Tell us how it went.</h2>
-          <p class="soft">A question, an idea, a bank that won't sync, a sentence that rubbed you the wrong way. All of it helps. If you'd rather talk in the open, use <a href="https://github.com/blitzave/blitzave/issues">GitHub</a> or <a href="https://discord.gg/akSZ794XxG">Discord</a>.</p>
-        </div>
-        <form action="https://api.web3forms.com/submit" method="POST" aria-labelledby="feedback">
-          <input type="hidden" name="subject" value="BlitZave: feedback">
-          <div><label class="label" for="message">Your feedback</label><textarea id="message" name="message" maxlength="5000" required></textarea></div>
-          <div><label class="label" for="feedback-email">Email <i>(optional, if you'd like a reply)</i></label><input type="email" id="feedback-email" name="email" autocomplete="email"></div>
-          <input class="trap" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button class="btn" type="submit">Send feedback</button>
-          <p class="status" role="status"></p>
-          <p class="form-foot">Sent the same way. Please leave out account numbers and balances.</p>
-        </form>
+      <div class="more">
+        <details id="feedback">
+          <summary>Send feedback</summary>
+            <form action="https://api.web3forms.com/submit" method="POST" aria-label="Feedback">
+              <input type="hidden" name="subject" value="BlitZave: feedback">
+              <div><label class="label" for="message">Your feedback</label><textarea id="message" name="message" maxlength="5000" required></textarea></div>
+              <div><label class="label" for="feedback-email">Email <i>(optional, if you’d like a reply)</i></label><input type="email" id="feedback-email" name="email" autocomplete="email"></div>
+              <input class="trap" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button class="btn" type="submit">Send feedback</button>
+              <p class="status" role="status"></p>
+              <p class="form-foot">This reaches the maintainer through Web3Forms, a form service. Please leave out account numbers and balances.</p>
+            </form>
+        </details>
+        <details id="beta">
+          <summary>Would you join a paid beta?</summary>
+          <div class="body"><p>BlitZave on your own computer is free, for good. We’re thinking about a paid version for things that cost money to run. Nothing is decided and nothing is for sale. If you’d want in, say what it’s worth to you.</p></div>
+            <form action="https://api.web3forms.com/submit" method="POST" aria-label="Paid beta">
+              <input type="hidden" name="subject" value="BlitZave: paid beta interest">
+              <fieldset>
+                <legend>What would you pay for?</legend>
+                <label class="check"><input type="checkbox" name="Would pay for" value="iPhone and iPad, in sync with my computer">iPhone and iPad, in sync with my computer</label>
+                <label class="check"><input type="checkbox" name="Would pay for" value="A Windows or Linux app">A Windows or Linux app</label>
+                <label class="check"><input type="checkbox" name="Would pay for" value="Help getting set up">Help getting set up</label>
+              </fieldset>
+              <div><label class="label" for="else">Something else? <i>(optional)</i></label><textarea class="short" id="else" name="Something else" maxlength="1000"></textarea></div>
+              <fieldset>
+                <legend>What would feel fair?</legend>
+                <div class="prices">
+                  <label><input type="radio" name="Fair price" value="$3 a month" required><span>$3 a month</span></label>
+                  <label><input type="radio" name="Fair price" value="$5 a month"><span>$5 a month</span></label>
+                  <label><input type="radio" name="Fair price" value="$10 a month"><span>$10 a month</span></label>
+                  <label><input type="radio" name="Fair price" value="Pay once"><span>Pay once</span></label>
+                </div>
+              </fieldset>
+              <div>
+                <label class="label" for="beta-email">Email</label>
+                <input type="email" id="beta-email" name="email" autocomplete="email" required>
+                <label class="check"><input type="checkbox" name="New versions" value="Yes, email me">Also email me when a new version is out</label>
+              </div>
+              <input class="trap" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button class="btn" type="submit">Send my interest</button>
+              <p class="status" role="status"></p>
+              <p class="form-foot">Your answers reach the maintainer through Web3Forms, a form service. They’re never connected to the app. Reply “stop” to any email and you’re off the list.</p>
+            </form>
+        </details>
       </div>
     </section>
   </main>
 
+  <dialog class="film" id="film" aria-label="A tour of BlitZave">
+    <button type="button" aria-label="Close the tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <video controls playsinline preload="none" poster="assets/tour-poster.jpg" width="1600" height="1000" aria-label="A two-minute narrated tour of BlitZave: Home, Goose, goals, transactions, budgets, recurring charges and accounts">
+      <source src="assets/tour.mp4" type="video/mp4">
+    </video>
+    <p>Made-up data from fictional banks. Voice by <a href="https://elevenlabs.io">elevenlabs.io</a>.</p>
+  </dialog>
+
   <footer>
     <div class="wrap">
-      <p>© 2026 The BlitZave Authors. Apache-2.0. Not affiliated with any bank.</p>
+      <p>© 2026 The BlitZave Authors. Apache-2.0. Not affiliated with any bank. Apple and Mac are trademarks of Apple Inc.</p>
       <nav aria-label="More">
         <a href="guide/">Guide</a>
         <a href="blog/">Blog</a>
@@ -535,82 +1080,1068 @@
 
   <script>
     // Public by design: a Web3Forms key can only send mail to its owner.
-    var FORM_KEY = "8a4454c2-809e-49b0-a396-ad0d681e07eb";
+    const FORM_KEY = "8a4454c2-809e-49b0-a396-ad0d681e07eb";
 
-    // ---- The month ring, as src/blitzave/web/js/pages/home.js draws it. Heights and
-    // amounts are what /api/home returned for the made-up household.
-    (function () {
-      var DAYS = 31, SPENT = [[0, "$0.00"], [0.707, "$103.64"], [1, "$1,650.00"], [0, "$0.00"], [0.688, "$98.00"], [0.431, "$38.41"], [0.5, "$51.84"], [1, "$499.99"], [0.89, "$164.09"], [0, "$0.00"], [0.557, "$64.18"], [0.48, "$47.76"], [0, "$0.00"], [0.22, "$9.99"], [0, "$0.00"], [0.876, "$158.85"], [0.495, "$50.73"], [0.819, "$139.06"], [0, "$0.00"], [0, "$0.00"], [0.556, "$64.00"], [0.551, "$62.89"], [0.836, "$144.82"], [0, "$0.00"], [0, "$0.00"], [0.402, "$33.54"], [0, "$0.00"]];
-      var ring = document.getElementById("ring"), dial = ring.querySelector("input"), shown = null, timer;
-      var html = "";
-      for (var i = 0; i < DAYS; i++) {
-        var kind = i >= SPENT.length ? " is-ahead" : i === SPENT.length - 1 ? " is-today" : "";
-        html += '<i class="tick' + kind + '" style="--a:' + (i / DAYS * 360).toFixed(2) + "deg;--h:" + (SPENT[i] ? SPENT[i][0] : 0) + ";--p:" + Math.round(i / (DAYS - 1) * 100) + '%"></i>';
+    const root = document.documentElement;
+    const $ = (what, within = document) => within.querySelector(what);
+    const $$ = (what, within = document) => [...within.querySelectorAll(what)];
+    const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(value, high));
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const calm = () => still.matches;
+    const wait = (ms) => new Promise((done) => setTimeout(done, calm() ? 0 : ms));
+
+    // ---- A month ring, as src/blitzave/web/js/pages/home.js draws it: a mark for
+    // each day, as long as what went out.
+    function dial(ring) {
+      const DAYS = 31, box = $(".ticks", ring);
+      box.innerHTML = Array.from({ length: DAYS }, (_, i) => `<i class="tick" style="--n:${i};--a:${(i / DAYS * 360).toFixed(2)}deg;--p:${Math.round(i / (DAYS - 1) * 100)}%"></i>`).join("");
+      const ticks = [...box.children];
+      return {
+        ring,
+        set(heights) {
+          ticks.forEach((tick, i) => {
+            tick.style.setProperty("--h", heights[i] || 0);
+            tick.classList.toggle("is-ahead", i >= heights.length);
+            tick.classList.toggle("is-today", i === heights.length - 1);
+          });
+        },
+        /** The marks near `at` grow, as the app's do under a pointer. */
+        swell(at) {
+          ticks.forEach((tick, i) => {
+            if (at === null) return tick.style.removeProperty("--s");
+            const gap = Math.min(Math.abs(i - at), DAYS - Math.abs(i - at));
+            tick.style.setProperty("--s", Math.exp(-(gap * gap) / 2.2).toFixed(3));
+          });
+        },
+        /** Which day a pointer is over, and how far out it is: 1 is the ring's edge. */
+        find(event) {
+          const at = ring.getBoundingClientRect();
+          const x = event.clientX - at.left - at.width / 2, y = event.clientY - at.top - at.height / 2;
+          return { at: (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1 * DAYS, far: Math.hypot(x, y) / (at.width / 2) };
+        },
+      };
+    }
+
+    // Heights and amounts are what the app's engine returned for the made-up household.
+    const DECEMBER = [[0, "$0.00"], [0.707, "$103.64"], [1, "$1,650.00"], [0, "$0.00"], [0.688, "$98.00"], [0.431, "$38.41"], [0.5, "$51.84"], [1, "$499.99"], [0.89, "$164.09"], [0, "$0.00"], [0.557, "$64.18"], [0.48, "$47.76"], [0, "$0.00"], [0.22, "$9.99"], [0, "$0.00"], [0.876, "$158.85"], [0.495, "$50.73"], [0.819, "$139.06"], [0, "$0.00"], [0, "$0.00"], [0.556, "$64.00"], [0.551, "$62.89"], [0.836, "$144.82"], [0, "$0.00"], [0, "$0.00"], [0.402, "$33.54"], [0, "$0.00"]];
+    const month = dial($("#dial")), front = dial($("#hero-ring"));
+    [month, front].forEach((it) => it.set(DECEMBER.map((day) => day[0])));
+
+    const bar = $("#bar"), night = $("#private"), white = $("#download");
+
+    // ---- The charts in Categories, as src/blitzave/web/js/components/trend-chart.js draws
+    // them: a curve that never rises or dips past a month, so it can't suggest a figure that
+    // isn't there. The engine gave every height, 0 to 1 of the chart.
+    const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], LAST = 7, TALL = 176;
+    const GROCERIES = {
+      name: "Groceries", scale: ["$0", "$400", "$800"], budget: ["$550.00", 0.6875],
+      months: [["$477.18", 0.5965], ["$524.27", 0.6553], ["$561.39", 0.7017], ["$543.58", 0.6795], ["$576.72", 0.7209], ["$527.34", 0.6592], ["$642.02", 0.8025], ["$421.09", 0.5264]],
+      paces: { 3: [, , , ["$520.95", 0.6512], ["$543.08", 0.6788], ["$560.56", 0.7007], ["$549.21", 0.6865], ["$582.03", 0.7275]], 6: [, , , , , , ["$535.08", 0.6688], ["$562.55", 0.7032]] },
+    };
+    const EVERYDAY = {
+      name: "Everyday", scale: ["$0", "$1,000", "$2,000"],
+      months: [["$910.98", 0.4555], ["$1,055.97", 0.528], ["$1,187.47", 0.5937], ["$1,047.94", 0.524], ["$1,082.25", 0.5411], ["$1,078.52", 0.5393], ["$1,304.83", 0.6524], ["$1,440.79", 0.7204]],
+      paces: { 3: [, , , ["$1,051.47", 0.5257], ["$1,097.13", 0.5486], ["$1,105.89", 0.5529], ["$1,069.57", 0.5348], ["$1,155.20", 0.5776]], 6: [, , , , , , ["$1,060.52", 0.5303], ["$1,126.16", 0.5631]] },
+      parts: {
+        "Groceries": [["$477.18", 0.2386], ["$524.27", 0.2621], ["$561.39", 0.2807], ["$543.58", 0.2718], ["$576.72", 0.2884], ["$527.34", 0.2637], ["$642.02", 0.321], ["$421.09", 0.2105]],
+        "Dining out": [["$200.39", 0.1002], ["$278.39", 0.1392], ["$238.31", 0.1191], ["$234.63", 0.1173], ["$253.69", 0.1268], ["$234.69", 0.1173], ["$243.07", 0.1215], ["$241.67", 0.1209]],
+        "Shopping": [["$96.60", 0.0483], ["$109.87", 0.055], ["$138.48", 0.0693], ["$121.64", 0.0608], ["$104.67", 0.0523], ["$76.47", 0.0383], ["$122.37", 0.0612], ["$629.30", 0.3146]],
+        "Transport": [["$136.81", 0.0684], ["$143.44", 0.0717], ["$144.11", 0.072], ["$148.09", 0.0741], ["$147.17", 0.0736], ["$140.36", 0.0701], ["$146.35", 0.0732], ["$148.73", 0.0744]],
+        "Gifts": [["$0.00", 0], ["$0.00", 0], ["$105.18", 0.0526], ["$0.00", 0], ["$0.00", 0], ["$99.66", 0.0499], ["$151.02", 0.0755], ["$0.00", 0]],
+      },
+    };
+
+    /** How steeply a curve passes each month: flat at every high and low. */
+    function curve(values) {
+      const steps = values.slice(1).map((value, i) => value - values[i]);
+      return { values, slopes: values.map((_, i) => {
+        const before = steps[i - 1] ?? steps[i], after = steps[i] ?? steps[i - 1];
+        return before * after > 0 ? 2 * before * after / (before + after) : 0;
+      }) };
+    }
+
+    /** Draws a chart into `box`. Scrolling, a pointer or the arrow keys read a month from it. */
+    function chart(box, { name, scale, budget, months, paces, parts }) {
+      const on = new Set(["3"]), id = box.id, WORDS = { 3: "3 months", 6: "6 months", 12: "1 year", 60: "5 years" };
+      let split = Boolean(parts), wide = 824, run = LAST, held = null, told;
+      box.innerHTML = `
+        ${parts ? `<div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true">By category</button><button type="button" aria-pressed="false">Total</button></div>` : ""}
+        <p class="trend-read num"></p>
+        <div class="trend-plot">
+          ${scale.map((amount, i) => `<span class="trend-tick num" style="top:${100 - i * 50}%">${amount}</span>`).join("")}
+          <div class="trend-area">
+            <svg aria-hidden="true"></svg><i class="veil"></i>
+            <input class="sr-only" type="range" min="0" max="${LAST}" value="${LAST}" aria-label="Read a month of ${name}">
+            <i class="trend-at"></i>
+          </div>
+        </div>
+        <div class="trend-months" aria-hidden="true">${MONTHS.map((month, i) => i % 2 ? `<span style="left:${(i / LAST * 100).toFixed(2)}%">${month.slice(0, 3)}</span>` : "").join("")}</div>
+        <div class="trend-lines">
+          ${budget ? `<span class="trend-budget"><i class="key is-budget"></i>Budget, ${budget[0]} a month</span>` : ""}
+          <div class="trend-paces" role="group" aria-label="Average month over">${[3, 6, 12, 60].map((pace) => `<button type="button" data-pace="${pace}" aria-pressed="${pace === 3}"${paces[pace] ? "" : " disabled"}><i class="key is-pace-${pace}"></i>${WORDS[pace]}</button>`).join("")}</div>
+          <p class="trend-note">Each line is the average month before that point. The longer ones fill in as your history grows.</p>
+        </div>`;
+      const area = $(".trend-area", box), slider = $("input", box), picture = $("svg", area), veil = $(".veil", area), mark = $(".trend-at", area);
+
+      const spot = (i, height) => `${(i / LAST * wide).toFixed(1)} ${((1 - height) * TALL).toFixed(1)}`;
+      const along = ({ values, slopes }, from, to) => {
+        const way = to < from ? -1 : 1;
+        let d = "";
+        for (let i = from, next; i !== to; i = next) {
+          next = i + way;
+          d += `C${spot(i + way / 3, values[i] + way * slopes[i] / 3)} ${spot(next - way / 3, values[next] - way * slopes[next] / 3)} ${spot(next, values[next])}`;
+        }
+        return d;
+      };
+      const trace = (line, from = 0, to = LAST) => `M${spot(from, line.values[from])}${along(line, from, to)}`;
+      const level = (height) => `M${spot(0, height)}L${spot(LAST, height)}`;
+      const fade = (key, from, to) => `<linearGradient id="${id}-${key}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${TALL}"><stop offset="0" stop-opacity="${from}"/><stop offset="1" stop-opacity="${to}"/></linearGradient>`;
+
+      function total() {
+        const spent = curve(months.map((month) => month[1]));
+        return `<g class="is-wash"><defs>${fade("w", 0.42, 0.04)}</defs><path fill="url(#${id}-w)" d="${trace(spent)}L${spot(LAST, 0)}L${spot(0, 0)}Z"/></g>`
+          + (budget ? `<path class="budget" d="${level(budget[1])}"/>` : "")
+          + `<path class="drawn" d="${trace(spent, 0, LAST - 1)}"/><path class="drawn is-so-far" d="${trace(spent, LAST - 1)}"/>` // December isn't over
+          + [...on].map((pace) => {
+            const first = paces[pace].findIndex(Boolean), known = curve(paces[pace].slice(first).map((usual) => usual[1])), blank = Array(first).fill(0);
+            return `<path class="pace is-pace-${pace}" d="${trace({ values: [...blank, ...known.values], slopes: [...blank, ...known.slopes] }, first)}"/>`;
+          }).join("");
       }
-      document.getElementById("ticks").innerHTML = html;
-      var ticks = ring.querySelectorAll(".tick");
-      function swell(at) {
-        ticks.forEach(function (tick, i) {
-          if (at === null) return tick.style.removeProperty("--s");
-          var gap = Math.min(Math.abs(i - at), DAYS - Math.abs(i - at));
-          tick.style.setProperty("--s", Math.exp(-(gap * gap) / 2.2).toFixed(3));
-        });
+      /** Each category on top of the last. Adding the curves keeps one from crossing another. */
+      function stack() {
+        let floor = curve(months.map(() => 0));
+        return Object.values(parts).map((part, i) => {
+          const it = curve(part.map((month) => month[1])), n = i + 1, hatched = { 2: 45, 4: -45 }[n];
+          const top = { values: floor.values.map((v, m) => v + it.values[m]), slopes: floor.slopes.map((v, m) => v + it.slopes[m]) };
+          const d = `${trace(top)}L${spot(LAST, floor.values[LAST])}${along(floor, LAST, 0)}Z`;
+          floor = top;
+          return `<g class="is-${n}"><defs>${fade(n, 1, 0.68)}${hatched ? `<pattern id="${id}-h${n}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(${hatched})"><path class="hatch" d="M0 3H6"/></pattern>` : ""}</defs><path class="band" fill="url(#${id}-${n})" d="${d}"/>${hatched ? `<path class="hatched" fill="url(#${id}-h${n})" d="${d}"/>` : ""}</g>`;
+        }).join("");
       }
-      function read(at) {
-        clearTimeout(timer);
-        var near = Math.round(at) % DAYS, day = Math.min(near, SPENT.length - 1);
-        swell(near === day ? at : day);
-        if (shown === day) return;
-        shown = day;
-        ring.classList.add("is-live");
-        ring.querySelector("[data-day]").textContent = "December " + (day + 1);
-        ring.querySelector("[data-spent]").textContent = SPENT[day][1];
-        ring.querySelector("[data-what]").textContent = SPENT[day][0] ? "went out" : "Nothing went out";
-        dial.value = day + 1;
-        dial.setAttribute("aria-valuetext", "December " + (day + 1) + ": " + SPENT[day][1]);
+      function draw() {
+        picture.innerHTML = [0, 0.5, 1].map((height) => `<path class="grid" d="${level(height)}"/>`).join("") + (split ? stack() : total());
+        $(".trend-lines", box).hidden = split;
+        box.classList.toggle("is-total", !split);
+        told = null;
+        show();
       }
-      function letGo(wait) {
-        clearTimeout(timer);
-        timer = setTimeout(function () { swell(null); shown = null; ring.classList.remove("is-live"); }, wait);
+
+      const words = (i) => [`${MONTHS[i]} 2026${i === LAST ? " so far" : ""}: ${months[i][0]}`, split
+        ? Object.entries(parts).filter(([, part]) => part[i][1]).map(([part, amounts]) => `${part} ${amounts[i][0]}`).join(", ")
+        : [...on].filter((pace) => paces[pace][i]).map((pace) => `${pace}-month average ${paces[pace][i][0]}`).join(", ")];
+      function show() {
+        const at = held ?? run, i = Math.round(at);
+        mark.style.setProperty("--at", (at / LAST).toFixed(4));
+        veil.style.setProperty("--upto", (run / LAST).toFixed(4));
+        box.classList.toggle("is-whole", run === LAST);
+        if (told === i) return;
+        told = i;
+        const [what, more] = words(i);
+        $(".trend-read", box).innerHTML = `<b>${what}</b>${more}`;
+        slider.value = i;
+        slider.setAttribute("aria-valuetext", more ? `${what}. ${more}` : what);
       }
-      function point(event) {
-        var box = ring.getBoundingClientRect();
-        var x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2;
-        return { at: (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1 * DAYS, far: Math.hypot(x, y) / (box.width / 2) };
-      }
-      ring.addEventListener("pointermove", function (event) {
-        var p = point(event);
-        if (event.pointerType !== "mouse" || (p.far > 0.6 && p.far < 1.25)) read(p.at); else letGo(0);
+      const hold = (i) => { held = i; show(); };
+
+      let x, y;
+      area.addEventListener("pointermove", (event) => {
+        if (event.clientX === x && event.clientY === y) return; // the page moved, not the pointer
+        [x, y] = [event.clientX, event.clientY];
+        const { left, width } = area.getBoundingClientRect();
+        hold(Math.round(clamp((x - left) / width) * LAST));
       });
-      ring.addEventListener("pointerdown", function (event) { read(point(event).at); });
-      ring.addEventListener("pointerup", function (event) { if (event.pointerType !== "mouse") letGo(1800); });
-      ring.addEventListener("pointercancel", function () { letGo(600); });
-      ring.addEventListener("pointerleave", function (event) { letGo(event.pointerType === "mouse" ? 0 : 1800); });
-      dial.addEventListener("input", function () { read(dial.value - 1); });
-      dial.addEventListener("blur", function () { letGo(0); });
+      area.addEventListener("pointerleave", () => hold(null));
+      slider.addEventListener("input", () => hold(Number(slider.value)));
+      slider.addEventListener("blur", () => hold(null));
+      box.addEventListener("click", ({ target }) => {
+        const button = target.closest("button"), pace = button?.dataset.pace;
+        if (!button) return;
+        if (pace) {
+          if (!on.delete(pace)) on.add(pace);
+          button.setAttribute("aria-pressed", on.has(pace));
+        } else {
+          split = !button.previousElementSibling;
+          $$(".seg button", box).forEach((it) => it.setAttribute("aria-pressed", it === button));
+          button.parentElement.classList.toggle("is-2", !split);
+        }
+        draw();
+      });
+      new ResizeObserver(() => {
+        if (!area.clientWidth || area.clientWidth === wide) return;
+        wide = area.clientWidth;
+        draw();
+      }).observe(area);
+      draw();
+      return { /** Inks the months in, up to `t`: 0 is the first, 1 is all of them. */
+        run(t) {
+          if (run === t * LAST) return;
+          run = t * LAST;
+          held = null;
+          show();
+        } };
+    }
+    const groceries = chart($("#groceries"), GROCERIES), everyday = chart($("#everyday"), EVERYDAY), pocket = chart($("#groceries-small"), GROCERIES);
+
+    // ---- The stage. The hero is the app's Home, scaled up until the window is out of
+    // sight. Scrolling scales it back down, opens Home's details, then turns the pages,
+    // and comes closer again for the charts. Lengths are in screens of scrolling.
+    const pin = $("#pin"), win = $("#win"), hero = $("#hero"), stage = $("#stage");
+    const views = $$(".view"), side = $(".side"), places = $$("#places button"), lines = $$("#lines li");
+    const RING = 376, HUB = { x: 768, y: 350.56 }; // the ring, and its middle, in the window's own pixels
+    const wide = matchMedia("(min-width: 820px)");
+    const BACK = 1, HOLD = 0.35, OPEN = 0.6, PAGE = 0.4;
+    const FIRST = HOLD + OPEN + PAGE, CLOSER = FIRST + PAGE * 4, NEAR = 0.28, TAGS = CLOSER + NEAR + 0.6, AWAY = TAGS + 0.5, END = AWAY + NEAR + 0.08 + PAGE;
+    // Where each page begins: Home, Savings, Accounts, Transactions, Budgets, Totals, Tags, Recurring.
+    const TURNS = [0, FIRST, FIRST + PAGE, FIRST + PAGE * 2, FIRST + PAGE * 3, CLOSER, TAGS, END - PAGE];
+    const PLACES = [0, 1, 2, 3, 4, 4, 4, 5]; // and its place in the sidebar
+    let mode, back = BACK, screen = 1, cam, page = 0, line = -1, open = false;
+
+    /** Goes from one place to another, keeping one spot still the whole way. */
+    function zoom(from, to) {
+      const x = (to.x - from.x) / (from.scale - to.scale), y = (to.y - from.y) / (from.scale - to.scale);
+      return (t) => {
+        const scale = from.scale * (to.scale / from.scale) ** t;
+        return { scale, x: from.x + (from.scale - scale) * x, y: from.y + (from.scale - scale) * y };
+      };
+    }
+
+    function measure() {
+      mode = calm() || innerHeight < (wide.matches ? 560 : innerWidth) ? "flat" : wide.matches ? "full" : "phone";
+      root.dataset.mode = mode;
+      const W = pin.clientWidth, H = mode === "flat" ? innerHeight : pin.clientHeight;
+      screen = H;
+      // A phone crops the ring by its sides, and keeps it clear of the bar. Its marks reach
+      // 0.459 of the way up and 0.479 of the way down, because of the days they're for.
+      const d = wide.matches ? clamp(H - 32, mode === "flat" ? 560 : 0, 800) : Math.min(W * 1.5, 760, Math.max(480, (H - 58) / 0.86));
+      const drop = wide.matches ? 0 : Math.max(0, 58 + d * 0.459 + Math.max(0, H - 92 - d * 0.938) / 2 - H / 2);
+      pin.style.setProperty("--d", d + "px");
+      pin.style.setProperty("--drop", drop + "px");
+      const near = d / RING;
+      let far, end, floor;
+      if (mode === "phone") {
+        far = Math.min(W - 72, 420) / RING;
+        end = { x: W / 2 - HUB.x * far, y: H * 0.42 - HUB.y * far };
+        floor = end.y + 640 * far;
+      } else {
+        far = mode === "flat" ? Math.min(1.12, (W - 48) / 1280) : Math.min(1.12, (H - 164) / 832, (W - 48) / 1280);
+        end = { x: (W - 1280 * far) / 2, y: Math.max(68, (H - 832 * far - 96) / 2) };
+        floor = end.y + 832 * far;
+      }
+      pin.style.setProperty("--floor", floor + "px");
+      pin.style.setProperty("--room", Math.min(H - floor, 116) + "px");
+      pin.style.setProperty("--far", far);
+      // In a tall, narrow window the sentence ends well above the bottom. What follows moves up to it.
+      stage.style.marginBottom = mode === "phone" ? -Math.max(0, H - floor - 116 - 72) + "px" : "";
+      const mid = H / 2 + drop, start = { x: W / 2 - HUB.x * near, y: mid - HUB.y * near, scale: near };
+      end.scale = far;
+      // Close to a chart, from the row it's in to what's under it. A tag's list is longer: `list` is how much.
+      const by = Math.min((W - 64) / 936, (floor - 184) / 480, Math.max(1.25, far * 1.28));
+      // In a tall window it sits lower, so the card ends in the fade above the line and not before it.
+      const close = { x: W / 2 - HUB.x * by, y: Math.max(100 - 132 * by, floor + 6 - 832 * by), scale: by };
+      pin.style.setProperty("--ceiling", Math.max(60, close.y + 32 * by + 2) + "px"); // the app's page is cut there, under its title bar
+      cam = { W, mid, near, far, end, out: zoom(start, end), into: zoom(end, close), list: Math.max(0, close.y + 740 * by - floor + 84) };
+      back = mode === "phone" ? 0.85 : BACK;
+    }
+
+    /** One page gives way to the next, on the page or on a copy of it. */
+    function swap(views, page, next) {
+      views[page].classList.remove("is-on", "is-new");
+      views.forEach((view) => view.classList.remove("was"));
+      views[page].classList.add("was"); // it stays underneath while the next one arrives
+      views[next].classList.add("is-on", "is-new");
+      const alike = page + next === 11; // the two charts
+      [page, next].forEach((i) => views[i].classList.toggle("is-like", alike));
+    }
+    function turnTo(next) {
+      if (next === page) return;
+      swap(views, page, next);
+      places.forEach((place, i) => i === PLACES[next] ? place.setAttribute("aria-current", "true") : place.removeAttribute("aria-current"));
+      $("#places").style.setProperty("--i", PLACES[next]);
+      page = next;
+    }
+
+    function say(next) {
+      if (next === line) return;
+      line = next;
+      lines.forEach((it, i) => {
+        it.classList.toggle("is-on", i === line);
+        it.classList.toggle("is-done", i < line);
+      });
+    }
+
+    function opened(next) {
+      if (next === open) return;
+      open = next;
+      $("#details").setAttribute("aria-expanded", open);
+      $$("#details b").forEach((label, i) => label.setAttribute("aria-hidden", open === !i));
+    }
+
+    const ramp = (value, from, to) => clamp((value - from) / (to - from));
+    const ease = (t) => t * t * (3 - 2 * t);
+
+    const set = (name, value, on = pin) => on.style.setProperty(name, value.toFixed(4));
+
+    /** Puts the window, the words in its ring and its fades where they are `y` screens down: on the page, or on a copy of it. */
+    function place(y, on) {
+      const p = clamp(y / back), after = y - back;
+      const close = mode === "full" ? ramp(after, CLOSER, CLOSER + NEAR) - ramp(after, AWAY, AWAY + NEAR) : 0;
+      const { x: x0, y: top, scale } = p < 1 ? cam.out(ease(p)) : cam.into(ease(close));
+      const y0 = top - cam.list * ease(ramp(after, TAGS + 0.12, AWAY - 0.02)) * ease(close);
+      on.win.style.transform = `translate(${x0.toFixed(2)}px, ${y0.toFixed(2)}px) scale(${scale.toFixed(5)})`;
+      // The words sit in the ring, so they go with it.
+      on.hero.style.transform = `translate(${(x0 + HUB.x * scale - cam.W / 2).toFixed(2)}px, ${(y0 + HUB.y * scale - cam.mid).toFixed(2)}px) scale(${(scale / cam.near).toFixed(5)})`;
+      set("--hero", 1 - ramp(p, 0.04, 0.3), on.pin);
+      set("--told", ramp(p, 0.3, 0.55), on.pin);
+      set("--said", mode === "phone" ? ramp(p, 0.56, 0.8) : ramp(p, 0.36, 0.62), on.pin);
+      set("--frame", mode === "phone" ? 0 : ramp(p, 0.02, 0.22) * (1 - ramp(close, 0.1, 0.5)), on.pin);
+      set("--rest", mode === "phone" ? 0 : ramp(p, 0.55, 1) * (1 - ramp(close, 0, 0.35)), on.pin);
+      set("--close", ramp(close, 0, 0.3), on.pin); // before the card reaches the line below
+      if (mode !== "phone") set("--o", ease(ramp(after, HOLD, HOLD + OPEN)), on.pin);
+      return { p, after, close };
+    }
+    /** Which page is up `after` screens past the first stop. */
+    const turn = (after) => Math.max(TURNS.filter((from) => after >= from).length - 1, 0);
+
+    const stand = { pin, win, hero };
+    function draw(y) {
+      const { p, after, close } = place(y, stand);
+      pin.classList.toggle("is-back", p > 0.92);
+      pin.classList.toggle("is-hero", p < 0.3);
+      win.inert = p < 0.92;
+      side.inert = close > 0.3;
+      // The window passes behind the bar on its way, so the bar steps aside until it has.
+      const shown = mode === "phone" ? 1 : Math.max(1 - ramp(p, 0.16, 0.34), ramp(p, 0.88, 1)) * Math.max(1 - ramp(close, 0.02, 0.2), ramp(close, 0.8, 1));
+      bar.style.setProperty("--shown", shown.toFixed(3));
+      bar.inert = shown < 0.3;
+      if (mode === "phone") return say(p > 0.8 ? 0 : -1);
+
+      opened(after > HOLD + OPEN * 0.5);
+      groceries.run(ramp(after, CLOSER + NEAR * 0.5, TAGS - 0.08));
+      everyday.run(ramp(after, TAGS + 0.03, AWAY - 0.05));
+      const next = turn(after);
+      turnTo(next);
+      say(p < 0.8 ? -1 : next ? next + 1 : open ? 1 : 0);
+    }
+    /** Where to stop for page `i`, in screens. Home is 0; its details are "open". A chart is drawn by then. */
+    const starts = (i) => back + (i === 0 ? HOLD * 0.5 : i === "open" ? HOLD + OPEN + PAGE * 0.3 : i === 5 ? TAGS - 0.06 : i === 6 ? AWAY - 0.04 : TURNS[i] + PAGE * 0.12);
+
+    const now = () => scrollY / screen;
+    let drawn = 0, frame = 0, last = 0;
+    function step(time) {
+      // It follows the scroll closely, and smooths the steps of a mouse wheel.
+      const goal = now(), far = goal - drawn;
+      drawn = Math.abs(far) < 0.0004 ? goal : drawn + far * (1 - Math.exp(-clamp(time - last, 0, 64) / 75));
+      last = time;
+      draw(drawn);
+      frame = drawn === goal ? 0 : requestAnimationFrame(step);
+    }
+    /** The page as it is now, at once. */
+    function settle() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (mode !== "flat") draw(drawn = now());
+      follow();
+    }
+
+    // ---- The bar at the top: clear over the stage, and dark over the night.
+    function follow() {
+      const over = (section) => { const at = section.getBoundingClientRect(); return at.top < 34 && at.bottom > 34; };
+      bar.classList.toggle("is-over", stage.getBoundingClientRect().bottom < 60 || (mode !== "full" && scrollY > 40));
+      bar.classList.toggle("is-past", scrollY > innerHeight * 0.35);
+      bar.classList.toggle("is-night", over(night));
+      bar.classList.toggle("is-white", over(white));
+    }
+    addEventListener("scroll", () => {
+      follow();
+      if (mode === "flat" || frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    }, { passive: true });
+
+    function layOut() {
+      measure();
+      if (mode === "flat") {
+        // No pinning and no zoom: the window stands under the hero, and its buttons work.
+        win.style.transform = `scale(${cam.far})`;
+        hero.style.transform = "";
+        ["--hero", "--told", "--said", "--frame", "--rest"].forEach((name) => pin.style.setProperty(name, 1));
+        set("--o", open ? 1 : 0);
+        [groceries, everyday].forEach((it) => it.run(1));
+        side.inert = false;
+        pin.classList.add("is-hero");
+        win.inert = bar.inert = false;
+        bar.style.removeProperty("--shown");
+        say(page ? page + 1 : open ? 1 : 0);
+      }
+      if (mode !== "phone") $$("[data-src]", win).forEach((it) => { it.src = it.dataset.src; delete it.dataset.src; });
+      settle();
+    }
+    [still, wide].forEach((query) => query.addEventListener("change", layOut)); // Safari tells of a new width after "resize"
+    // A phone's own bars and keyboard change its height as you go. Only a new width counts there.
+    let width = innerWidth;
+    addEventListener("resize", () => {
+      if (navigator.maxTouchPoints > 1 && innerWidth === width) return;
+      width = innerWidth;
+      layOut();
+    });
+    addEventListener("pageshow", settle);
+    layOut();
+
+    /** Scrolls for you, until you take over. */
+    let gliding = 0;
+    function glide(to, ms) {
+      const from = scrollY, began = performance.now(), run = ++gliding;
+      (function go(time) {
+        if (run !== gliding) return;
+        const t = clamp((time - began) / ms);
+        scrollTo(0, from + (to - from) * (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2));
+        if (t < 1) requestAnimationFrame(go);
+      })(began);
+    }
+    ["wheel", "touchstart", "keydown"].forEach((name) => addEventListener(name, () => gliding++, { passive: true }));
+
+    $("#down").addEventListener("click", () => {
+      if (mode === "flat") return win.scrollIntoView();
+      glide((back + (mode === "phone" ? 0 : HOLD * 0.4)) * screen, 1500);
+    });
+    /** Turns to a page at once, or goes there. */
+    function visit(i, ms = 0) {
+      if (mode === "flat") { turnTo(i); say(i ? i + 1 : open ? 1 : 0); return; }
+      if (ms) return glide(starts(i) * screen, ms);
+      scrollTo(0, starts(i) * screen);
+      settle();
+    }
+    places.forEach((place, i) => place.addEventListener("click", () => visit(PLACES.indexOf(i))));
+    $$("[data-turn]").forEach((tab) => tab.addEventListener("click", () => visit(Number(tab.dataset.turn), 1800)));
+    $("#details").addEventListener("click", () => {
+      if (mode === "flat") { opened(!open); set("--o", open ? 1 : 0); say(open ? 1 : 0); return; }
+      glide(starts(open ? 0 : "open") * screen, 900);
+    });
+
+    // ---- Read a day. Zoomed in, the ring is full of words, so the day is told in the
+    // corner; zoomed out, it's told in the ring, as in the app.
+    const day = $("#day"), corner = $("#reading"), quiet = corner.innerHTML;
+    let shown = null, timer;
+    function read(at) {
+      clearTimeout(timer);
+      const near = Math.round(at) % 31, it = Math.min(near, DECEMBER.length - 1);
+      [month, front].forEach((ring) => ring.swell(near === it ? at : it));
+      if (shown === it) return;
+      shown = it;
+      const [height, spent] = DECEMBER[it], name = "December " + (it + 1), what = height ? "went out" : "Nothing went out";
+      pin.classList.add("is-live");
+      $("[data-day]").textContent = name;
+      $("[data-spent]").textContent = spent;
+      $("[data-what]").textContent = what;
+      corner.innerHTML = `<b>${name}</b><span>${height ? spent + " " + what : what}</span>`;
+      day.value = it + 1;
+      day.setAttribute("aria-valuetext", `${name}: ${spent}`);
+    }
+    function letGo(ms = 0) {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (shown === null) return;
+        shown = null;
+        [month, front].forEach((ring) => ring.swell(null));
+        pin.classList.remove("is-live");
+        corner.innerHTML = quiet;
+      }, ms);
+    }
+    pin.addEventListener("pointermove", (event) => {
+      if (page || open || (mode === "phone" && event.pointerType !== "mouse")) return letGo();
+      const inside = win.contains(event.target), ring = mode === "flat" && !inside ? front : month, { at, far } = ring.find(event);
+      if (mode === "flat") pin.classList.toggle("is-back", inside); // told in the ring you're reading
+      if (far > 0.72 && far < 1.12 && !event.target.closest("a, button")) read(at); else letGo();
+    });
+    pin.addEventListener("pointerleave", () => letGo());
+    month.ring.addEventListener("click", (event) => { if (mode === "phone") { read(month.find(event).at); letGo(2400); } });
+    day.addEventListener("input", () => read(day.value - 1));
+    day.addEventListener("focus", () => read(day.value - 1));
+    day.addEventListener("blur", () => letGo());
+
+    // On a phone the chart inks itself in, once, when you reach it.
+    if (!calm()) {
+      const eye = new IntersectionObserver(([it]) => {
+        if (!it.isIntersecting) return pocket.run(0);
+        eye.disconnect();
+        const began = performance.now();
+        (function ink(time) {
+          const t = clamp((time - began) / 1600);
+          pocket.run(ease(t));
+          if (t < 1) requestAnimationFrame(ink);
+        })(began);
+      }, { threshold: 0.6 });
+      eye.observe($("#groceries-small .trend-plot"));
+    }
+
+    // Once, as the page opens, the month fills in around the ring.
+    if (scrollY < innerHeight / 2 && !calm()) {
+      pin.classList.add("is-new");
+      setTimeout(() => { pin.classList.remove("is-new"); rehearse(); }, 2200);
+    }
+
+    // The first time a browser draws a thing it gets ready for it, and that can take long
+    // enough to see. So while you read the words in the ring, a copy of the window goes
+    // through its moves, far too faint to see, and the first scroll is as smooth as the next.
+    async function rehearse() {
+      if (mode !== "full" || scrollY > 8) return;
+      const copy = document.createElement("div");
+      copy.append(win.cloneNode(true), hero.cloneNode(true), $(".haze", pin).cloneNode(true));
+      const as = { pin: copy, win: copy.children[0], hero: copy.children[1] }, pages = $$(".view", copy);
+      const drawn = () => new Promise((done) => requestAnimationFrame(done));
+      $$("[id]", copy).forEach((it) => it.removeAttribute("id"));
+      const veils = $$(".veil", copy);
+      $$(".trend", copy).forEach((it) => it.classList.remove("is-whole"));
+      // Part of each large thing is enough, and then a browser never takes one for the page's main content.
+      $$("img.view, .budgets", copy).forEach((it) => { it.style.clipPath = "inset(0 896px 672px 0)"; });
+      $$("h1, .disc-now b", copy).forEach((it) => { it.style.clipPath = "inset(0 45% 0 0)"; });
+      copy.inert = true;
+      copy.setAttribute("aria-hidden", "true");
+      copy.style.cssText = "position: absolute; inset: 0; z-index: 6; opacity: 0.004; will-change: opacity; pointer-events: none";
+      const stops = [...Array(20).keys()].map((i) => i / 20 - 0.95).concat([0.1, 0.3, 0.5].map((far) => HOLD + far))
+        .concat(TURNS.slice(1).flatMap((from) => [from, from + 0.04]), [0.08, 0.14, 0.22, NEAR + 0.3].map((far) => CLOSER + far), TAGS + 0.25)
+        .concat([0.02, 0.07, 0.14, 0.21, 0.27].map((far) => AWAY + far)).sort((a, b) => a - b);
+      let up = 0;
+      for (const stop of stops) {
+        if (scrollY > 8 || mode !== "full") break;
+        for (const step of [0, 0.02]) { // a small step as well, because a part drawn over is drawn another way
+          const next = turn(stop + step);
+          if (next !== up) swap(pages, up, next);
+          up = next;
+          place(back + stop + step, as);
+          veils.forEach((it) => it.style.setProperty("--upto", 0.5 + step));
+          if (!copy.isConnected) pin.append(copy); // on top, because what is covered isn't drawn
+          await drawn();
+        }
+      }
+      copy.remove();
+      const still = win.style.transform;
+      for (const by of ["0.02px", "0px"]) { // and the ring itself, by a fiftieth of a pixel
+        if (win.style.transform !== still) return;
+        win.style.translate = by;
+        await drawn();
+      }
+      win.style.translate = "";
+    }
+
+    // ---- Three months, in the app's own words: what its engine and words/home.py
+    // gave for three made-up households.
+    (function () {
+      const MONTHS = [
+        [[0, 0.689, 1, 0, 0.67, 0.42, 0.487, 1, 0.867, 0], "December, day 10", "A heavier start. That\u00a0happens.", "Most of it is one $1,899.00 charge on the 8th. Your three-month average hasn’t moved."],
+        [[0, 0.689, 1, 0, 0.67, 0.42, 0.487, 0, 0.867, 0, 0.542, 0.468, 0, 0], "December, day 14", "A quiet month for savings so\u00a0far.", "Your usual $1,066.67 tends to move around the 1st. There’s plenty of month left."],
+        [[0, 0.689, 1, 0, 0.67, 0], "December, day 6", "You're in good\u00a0shape.", "Savings went first this month, $1,100.00 on the 1st, and spending is right where it usually is."],
+      ];
+      const ring = dial($("#told")), told = $("#told-now"), why = $("#told-why"), picks = $$("#months button");
+      ring.set(MONTHS[0][0]);
+      let turn = 0;
+      picks.forEach((pick, i) => pick.addEventListener("click", async () => {
+        if (pick.getAttribute("aria-pressed") === "true") return;
+        const run = ++turn, [heights, date, words, reason] = MONTHS[i];
+        picks.forEach((it) => it.setAttribute("aria-pressed", it === pick));
+        $("#months").style.setProperty("--i", i);
+        ring.set(heights);
+        told.closest(".told").classList.add("is-changing");
+        await wait(150);
+        if (run !== turn) return;
+        $("small", told).textContent = date;
+        $("b", told).textContent = words;
+        why.textContent = reason;
+        told.closest(".told").classList.remove("is-changing");
+      }));
     })();
 
-    // ---- Tabs
-    (function () {
-      var tabs = [].slice.call(document.querySelectorAll("[role=tab]"));
-      function pick(tab, focus) {
-        tabs.forEach(function (t) {
-          var on = t === tab;
-          t.setAttribute("aria-selected", on);
-          t.tabIndex = on ? 0 : -1;
-          document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-        });
-        if (focus) tab.focus();
+    // ---- Goose. The drawing and its springs are the app's (web/js/components/goose.js).
+    const hatch = (function () {
+    // Everything is drawn on a square of 120, with its nest, 56 across, in the middle.
+    const NEST = { x: 60, y: 60, r: 28 };
+    const NECK = { x: 63, y: 80 }; // where it starts
+    const REST = { x: 58, y: 53, yaw: -48, pitch: 0, roll: 0, beak: 0 };
+    const HEAD = 12.5; // the head's radius
+    const TIP = 23; // from the middle of the head to the tip of the beak
+    const NEAR = 170; // it looks up when the pointer is this close
+    const REACH = 66; // it lets go of the pointer when it's this far
+
+    const TUFT = "M-3.6 2C-5.6-1.5-5-4.5-3-6.2c.2 1.7.9 2.7 1.8 3.3C-1-5.2.2-7 2.2-7.6 1.8-5.5 2.1-4 2.9-3.1 3.9-1.6 4 .4 3.4 2z";
+    const FEATHER = "M0-6.5C3.2-3.6 3.6.8.5 5L0 7l-.6-2C-3.6.8-3.2-3.6 0-6.5z";
+    const BOW = "M0 0C-3-4.5-7.5-5-8-3.2S-8 2.8-7.5 3.8-3 3.5 0 0C3-4.5 7.5-5 8-3.2S8 2.8 7.5 3.8 3 3.5 0 0z";
+    // Three passes make one outline around all of it: a line, its shade, the white.
+    // Each has a name, how much bigger it is drawn, and how far it's moved.
+    const PASSES = [["line", 1.4, 0], ["shade", 0, 0], ["white", -0.9, -0.7]];
+
+    const sin = (degrees) => Math.sin((degrees * Math.PI) / 180);
+    const cos = (degrees) => Math.cos((degrees * Math.PI) / 180);
+    const n = (value) => value.toFixed(2);
+
+    /** Two circles and the skin around them: half a beak, from any side. */
+    function beakPath(from, r1, to, r2) {
+      const far = Math.hypot(to.x - from.x, to.y - from.y);
+      if (far <= r1 - r2 + 0.01) return `M${n(from.x - r1)} ${n(from.y)}a${r1} ${r1} 0 1 1 ${2 * r1} 0a${r1} ${r1} 0 1 1 ${-2 * r1} 0z`;
+      const along = Math.atan2(to.y - from.y, to.x - from.x);
+      const open = Math.acos((r1 - r2) / far);
+      const on = (c, r, angle) => `${n(c.x + r * Math.cos(angle))} ${n(c.y + r * Math.sin(angle))}`;
+      return `M${on(from, r1, along + open)}A${r1} ${r1} 0 1 1 ${on(from, r1, along - open)}L${on(to, r2, along - open)}A${r2} ${r2} 0 0 1 ${on(to, r2, along + open)}z`;
+    }
+
+    /** The neck: a curve from the body to the head that straightens as it's pulled. */
+    function neckCurve(head) {
+      const long = Math.hypot(head.x - NECK.x, head.y - NECK.y);
+      const pull = clamp((long - 34) / 46, 0, 1);
+      const p = [
+        NECK,
+        { x: NECK.x + 3 * (1 - pull), y: NECK.y - long * 0.42 },
+        { x: head.x + (1 - pull) * 2 + pull * (NECK.x - head.x) * 0.42, y: head.y + long * 0.42 },
+        head,
+      ];
+      const at = (t) => {
+        const [a, b, c, d] = [(1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3];
+        return { x: a * p[0].x + b * p[1].x + c * p[2].x + d * p[3].x, y: a * p[0].y + b * p[1].y + c * p[2].y + d * p[3].y };
+      };
+      const path = `M${p[0].x} ${p[0].y}C${n(p[1].x)} ${n(p[1].y)} ${n(p[2].x)} ${n(p[2].y)} ${n(p[3].x)} ${n(p[3].y)}`;
+      return { at, path, thick: 12 * clamp(Math.sqrt(34 / long), 0.62, 1.08) };
+    }
+
+    /** Its feathers: flat along the neck when it's calm, on end when it's ruffled. */
+    function ruffPath(neck, ruffle) {
+      if (ruffle < 0.02) return "";
+      let path = "";
+      for (let t = 0.02; t < 0.72; t += 0.17) {
+        const a = neck.at(t);
+        const b = neck.at(t + 0.17);
+        const long = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const [ux, uy] = [(b.x - a.x) / long, (b.y - a.y) / long];
+        for (const side of [-1, 1]) {
+          const edge = (c, out) => `${n(c.x - uy * side * out)} ${n(c.y + ux * side * out)}`;
+          const tip = { x: b.x + ux * 2, y: b.y + uy * 2 };
+          path += `M${edge(a, neck.thick * 0.3)}L${edge(tip, neck.thick / 2 + ruffle * 5.5)}L${edge(b, neck.thick * 0.3)}z`;
+        }
       }
-      tabs.forEach(function (tab, i) {
-        tab.addEventListener("click", function () { pick(tab); });
-        tab.addEventListener("keydown", function (event) {
-          var step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-          if (step) { event.preventDefault(); pick(tabs[(i + step + tabs.length) % tabs.length], true); }
+      return path;
+    }
+
+    function drawing(id) {
+      const body = PASSES.map(
+        ([name, , shift]) => `
+          <g class="bird-${name}" transform="translate(${shift} ${shift})">
+            <ellipse data-body cx="63" cy="93" clip-path="url(#${id}-nest)"></ellipse><path data-ruff></path><path data-neck></path><path data-tuft d="${TUFT}"></path><circle data-head></circle>
+          </g>`,
+      ).join("");
+      const eye = `<g data-eye><ellipse rx="2.1" ry="2.5"></ellipse><circle cx=".7" cy="-.9" r=".75"></circle></g>`;
+      return `
+        <div class="bird-nest"><svg viewBox="0 0 120 120">
+          <clipPath id="${id}-nest"><circle cx="${NEST.x}" cy="${NEST.y}" r="${NEST.r}"></circle></clipPath>
+          ${body}
+          <g data-bow class="bird-bow"><path d="${BOW}"></path><circle r="2.2"></circle></g>
+          <g data-face>${eye}${eye}<path data-under class="bird-under"></path><path data-beak class="bird-beak"></path></g>
+        </svg></div>
+        <svg class="bird-air" viewBox="0 0 120 120"></svg>`;
+    }
+
+    /** Draws the goose in `bird`. `awake` says whether it may notice the pointer. */
+    function hatch(bird, awake) {
+      bird.innerHTML = drawing(bird.id);
+      const [nest, air] = bird.children; // the goose goes off with its nest; its feathers stay in the air
+      const parts = {};
+      for (const name of ["body", "ruff", "neck", "tuft", "head", "bow", "face", "eye", "under", "beak"]) parts[name] = [...nest.querySelectorAll(`[data-${name}]`)];
+
+      // Where it is, how fast it's going, and where it wants to be.
+      const now = { ...REST };
+      const speed = Object.fromEntries(Object.keys(REST).map((key) => [key, 0]));
+      let goal = { ...REST };
+
+      let mood = "rest"; // "look" at the pointer, "hold" it, or "read" with the bar open
+      let pointer = { x: 0, y: 0, far: Infinity };
+      let along = 0; // how far along the line it reads, 0 to 1
+      let up = false; // or up at the answer
+      let thinking = false;
+      let way = -1; // which way it runs
+      let clock = 0;
+      let frame = 0;
+      const began = {}; // when each short act started
+
+      /** How much of an act is left: 1 as it starts, 0 once it's over. */
+      const left = (act, ms) => (act in began ? clamp(1 - (clock - began[act]) / ms, 0, 1) : 0);
+      const begin = (...acts) => calm() || acts.forEach((act) => (began[act] = performance.now()));
+
+      /** Where a spot on the head is seen: degrees to its side, degrees up, and how far out. */
+      function spot(head, side, above, far) {
+        const x = sin(side) * cos(above);
+        const z = cos(side) * cos(above);
+        const y = sin(above) * cos(head.pitch) + z * sin(head.pitch);
+        const depth = z * cos(head.pitch) - sin(above) * sin(head.pitch);
+        return { x: (x * cos(head.yaw) + depth * sin(head.yaw)) * far, y: -y * far, z: depth * cos(head.yaw) - x * sin(head.yaw) };
+      }
+
+      /** Sets the goal for this moment. Returns how stiff the spring to it is, and how damped. */
+      function aim() {
+        let spring = left("loose", 900) ? [190, 8] : [210, 21]; // it wobbles after letting go
+        goal = { ...REST };
+        if (mood === "look" && pointer.far <= NEST.r && !left("ruffle", 460)) mood = "hold";
+
+        if (left("run", 380)) {
+          goal = { ...REST, x: REST.x + way * 15, y: REST.y + 3, yaw: way * 80, beak: 0.5 };
+        } else if (thinking && mood === "read") {
+          goal = { ...REST, y: REST.y - 4, yaw: 8 + 44 * Math.sin(clock / 420), pitch: 26, roll: 7 * Math.sin(clock / 420) };
+        } else if (mood === "read") {
+          goal = { ...REST, y: REST.y - 1, yaw: up ? 26 : 34 + 40 * along, pitch: up ? 30 : -4 };
+        } else if (left("ruffle", 460)) {
+          goal = { ...REST, y: REST.y - 12, yaw: 0, pitch: -6 };
+        } else if (mood === "look") {
+          const dx = pointer.x - now.x;
+          const dy = pointer.y - now.y;
+          goal.x += clamp(dx * 0.06, -5, 5);
+          goal.y -= 11 * clamp((NEAR - pointer.far) / 90, 0, 1); // the closer you are, the taller it is
+          goal.yaw = clamp((Math.atan2(dx, 34) * 180) / Math.PI, -80, 80);
+          goal.pitch = clamp((Math.atan2(-dy, 48) * 180) / Math.PI, -46, 42);
+        } else if (mood === "hold") {
+          // The beak stays on the pointer, and the head goes wherever that takes it.
+          const dx = pointer.x - REST.x;
+          const dy = pointer.y - (REST.y - 12);
+          const lean = Math.min(1, Math.hypot(dx, dy) / 16) / (Math.hypot(dx, dy) || 1);
+          goal.yaw = 74 * dx * lean;
+          goal.pitch = clamp(-58 * dy * lean, -58, 44);
+          const tip = spot(now, 0, -7, TIP - 2);
+          goal.x = pointer.x - tip.x;
+          goal.y = pointer.y - tip.y;
+          goal.beak = 0.4;
+          spring = [900, 50];
+        }
+        if (left("loose", 220) || left("honk", 240)) goal.beak = 1;
+        return spring;
+      }
+
+      function tick(time) {
+        // Four small steps a frame: in one big one, a stiff spring on a slow screen runs away.
+        const step = clamp((time - clock) / 4000, 0, 0.008);
+        clock = Math.max(clock, time);
+        const [stiff, damp] = aim();
+        let moving = (thinking && mood === "read") || ["run", "ruffle", "nod", "blink", "loose", "honk"].some((act) => left(act, 900));
+        for (const key in now) {
+          for (let i = 0; i < 4; i++) {
+            speed[key] += ((goal[key] - now[key]) * stiff - speed[key] * damp) * step;
+            now[key] += speed[key] * step;
+          }
+          moving ||= Math.abs(goal[key] - now[key]) > 0.02 || Math.abs(speed[key]) > 0.2;
+        }
+        if (!moving) stand(); // the last hair of the way, so it always comes to rest the same
+        draw();
+        frame = moving ? requestAnimationFrame(tick) : 0;
+      }
+
+      /** Where it wants to be, at once. */
+      function stand() {
+        Object.assign(now, goal);
+        for (const key in speed) speed[key] = 0;
+      }
+
+      function wake() {
+        if (calm()) {
+          // The same goose, already there: it doesn't travel.
+          aim();
+          stand();
+          draw();
+        } else if (!frame) {
+          clock = performance.now();
+          frame = requestAnimationFrame(tick);
+        }
+      }
+
+      function draw() {
+        // The short acts play over whatever it's doing.
+        const head = { ...now };
+        const shake = left("ruffle", 700);
+        const ruffle = shake ? Math.sin(Math.PI * shake ** 0.7) : 0;
+        const waddle = left("run", 460);
+        const nod = Math.abs(Math.sin(Math.PI * 2 * left("nod", 620)));
+        head.yaw = clamp(head.yaw + 66 * ruffle * Math.sin(shake * 28), -85, 85);
+        head.roll += 10 * ruffle * Math.sin(shake * 28 + 1.2) + 10 * Math.sin(waddle * 16) * waddle;
+        head.y -= 3 * Math.abs(Math.sin(waddle * 16)) * waddle - 3 * nod;
+        head.pitch -= 24 * nod;
+        const lids = left("blink", 170) ? Math.max(0.08, Math.abs(2 * left("blink", 170) - 1)) : 1;
+
+        const neck = neckCurve(head);
+        neck.thick *= 1 + ruffle * 0.16;
+        const ruff = ruffPath(neck, ruffle);
+        const crown = spot({ ...head, pitch: head.pitch * 0.4 }, 0, 80, HEAD - 1.5); // it leans less than the head, so it always shows
+        PASSES.forEach(([, grow], i) => {
+          parts.body[i].setAttribute("rx", n(21 + grow + ruffle * 2));
+          parts.body[i].setAttribute("ry", n(18 + grow + ruffle * 3));
+          parts.ruff[i].setAttribute("d", ruff);
+          parts.neck[i].setAttribute("d", neck.path);
+          parts.neck[i].setAttribute("stroke-width", n(neck.thick + grow * 2));
+          parts.head[i].setAttribute("cx", n(head.x));
+          parts.head[i].setAttribute("cy", n(head.y));
+          parts.head[i].setAttribute("r", HEAD + grow);
+          parts.tuft[i].setAttribute("transform", `translate(${n(head.x + crown.x)} ${n(head.y + crown.y)}) rotate(${n(head.roll + head.yaw * 0.2)}) scale(${n(1 + ruffle * 0.45)})`);
         });
-      });
-      pick(tabs[0]);
+        const collar = neck.at(0.14);
+        parts.bow[0].setAttribute("transform", `translate(${n(collar.x)} ${n(collar.y)}) rotate(${n((NECK.x - head.x) * -0.5)})`);
+
+        parts.face[0].setAttribute("transform", `translate(${n(head.x)} ${n(head.y)}) rotate(${n(head.roll)})`);
+        [-54, 54].forEach((side, i) => {
+          const eye = spot(head, side, 24, HEAD * 0.95);
+          parts.eye[i].setAttribute("transform", `translate(${n(eye.x)} ${n(eye.y)}) scale(${n(clamp((eye.z - 0.1) * 2.2, 0, 1))} ${n(lids)})`);
+        });
+        // Head on, a beak is wide and flat; from the side, long.
+        const root = spot(head, 0, -6, 9);
+        const wide = `translate(${n(root.x)} ${n(root.y)}) scale(${n(1 + 0.4 * cos(head.yaw) * cos(head.pitch))} .9) translate(${n(-root.x)} ${n(-root.y)})`;
+        parts.under[0].setAttribute("transform", wide);
+        parts.beak[0].setAttribute("transform", wide);
+        parts.under[0].setAttribute("d", beakPath(spot(head, 0, -16, 8.5), 3.8, spot(head, 0, -15 - head.beak * 26, TIP - 2.5), 1.9));
+        parts.beak[0].setAttribute("d", beakPath(root, 4.5, spot(head, 0, -7 + head.beak * 7, TIP), 2.2));
+      }
+
+      /** Three feathers come loose and drift down. */
+      function shed() {
+        for (const [i, side] of [-1, 0.35, 1].entries()) {
+          const feather = document.createElementNS(air.namespaceURI, "path");
+          feather.setAttribute("d", FEATHER);
+          air.append(feather);
+          const x = 60 + side * (26 + 10 * Math.random());
+          const turn = side * (60 + 80 * Math.random());
+          feather.animate(
+            [
+              { transform: "translate(60px, 62px) rotate(0deg) scale(0.4)", opacity: 1, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" },
+              { transform: `translate(${x}px, ${18 + 10 * Math.random()}px) rotate(${turn}deg) scale(1)`, opacity: 1, offset: 0.3, easing: "ease-in-out" },
+              { transform: `translate(${x + side * 4 - 8}px, 44px) rotate(${turn - 50}deg) scale(1)`, opacity: 1, offset: 0.65, easing: "ease-in-out" },
+              { transform: `translate(${x + side * 10}px, 72px) rotate(${turn + 20}deg) scale(1)`, opacity: 0 },
+            ],
+            { duration: 1500 + i * 180, fill: "forwards" }, // it stays faded until it's taken away
+          ).onfinish = () => feather.remove();
+        }
+      }
+
+      function leave() {
+        pointer = { ...pointer, far: Infinity };
+        if (mood !== "look" && mood !== "hold") return;
+        mood = "rest";
+        wake();
+      }
+
+      // Until the pointer is near, this only measures how far off it is. A finger has
+      // no pointer to hold.
+      document.addEventListener(
+        "pointermove",
+        (event) => {
+          if (event.pointerType === "touch") return;
+          if (calm() || !awake()) {
+            leave();
+            return;
+          }
+          const box = nest.getBoundingClientRect();
+          const px = (NEST.r * 2) / box.width;
+          const x = NEST.x + (event.clientX - box.left - box.width / 2) * px;
+          const y = NEST.y + (event.clientY - box.top - box.height / 2) * px;
+          const was = pointer.far;
+          pointer = { x, y, far: Math.hypot(x - NEST.x, y - NEST.y) };
+          if (pointer.far >= NEAR && mood === "rest") return;
+          if (mood === "hold" && pointer.far > REACH) {
+            mood = "look";
+            begin("loose", "blink");
+          } else if (mood !== "hold") {
+            mood = pointer.far < NEAR ? "look" : "rest";
+            if (pointer.far <= NEST.r && was > NEST.r) {
+              begin("ruffle", "blink");
+              shed();
+            }
+          }
+          wake();
+        },
+        { passive: true },
+      );
+      document.documentElement.addEventListener("pointerleave", leave);
+
+      draw();
+      return {
+        /** Runs the bar open (-1), or home again (1). */
+        run(to) {
+          way = to;
+          mood = to < 0 ? "read" : "rest";
+          along = 0;
+          up = false;
+          begin("run");
+          wake();
+        },
+        /** Reads along: `share` is how much of the line is filled, 0 to 1. */
+        read(share) {
+          along = clamp(share, 0, 1);
+          up = false;
+          speed.y += 34; // it dips with every key
+          wake();
+        },
+        /** Works on it, until told it's done. */
+        think(on) {
+          thinking = on;
+          wake();
+        },
+        /** Nods, and looks up at the answer that came. */
+        nod() {
+          if (mood !== "read") return;
+          up = true;
+          begin("nod", "blink");
+          wake();
+        },
+        /** Lets go of the page, and looks around again. */
+        rest() {
+          mood = "rest";
+          wake();
+        },
+        /** Opens its beak wide. There's no sound. */
+        honk() {
+          begin("honk");
+          wake();
+        },
+      };
+    }
+
+    return hatch;
     })();
+
+    // ---- Goose's two answers: what the app's engine gave for the made-up household.
+    (function () {
+      hatch($("#bird-1"), () => mode === "flat" || pin.classList.contains("is-back"));
+      const goose = hatch($("#bird-2"), () => !busy);
+      const talk = $("#goose-talk"), asks = $$("#asks button"), typed = $("#goose-box .typed"), send = $("#goose-box .send");
+      const icon = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+      const MEALS = [["Dec", "67.23"], ["Nov", "51.40"], ["Oct", "66.49"], ["Sep", "71.18"], ["Aug", "73.76"], ["Jul", "47.94"], ["Jun", "43.80"], ["May", "46.74"]];
+      const ask = `<p class="goose-say">Tag these 8 transactions “date night” (a new tag)?</p>`;
+      const buttons = `<button type="button" class="is-main" data-apply>Apply</button><button type="button" data-no>Not now</button>`;
+      const ANSWERS = [
+        $(".answer", talk).innerHTML,
+        `<p class="who">${icon("check")}How Goose read it</p>
+         <p class="chips"><span style="--n:0">All dates</span><span style="--n:1">Text: “Lantern Bistro”</span><span style="--n:2">Card payments and transfers left out</span></p>
+         ${ask}<ul class="rows">${MEALS.map(([when, much]) => `<li><span class="box">${icon("check")}</span><span class="d">${when} 23</span><span class="name">Lantern Bistro<small>Cedar Everyday Card ...5560</small></span><b>-$${much}</b></li>`).join("")}</ul>
+         <div class="goose-do">${buttons}</div>`,
+      ];
+      let turn = 0, busy = false;
+      asks.forEach((button, i) => button.addEventListener("click", async () => {
+        const words = button.textContent, run = ++turn, mine = () => run === turn;
+        busy = true;
+        asks.forEach((it) => it.setAttribute("aria-pressed", it === button));
+        button.parentNode.scrollBy({ left: button.getBoundingClientRect().left - button.parentNode.getBoundingClientRect().left - 16, behavior: calm() ? "auto" : "smooth" });
+        // It's typed for you, and the goose reads along.
+        goose.run(-1);
+        typed.classList.remove("is-empty");
+        send.classList.add("is-ready");
+        for (let n = 1; n <= words.length && !calm(); n += 2) {
+          typed.textContent = words.slice(0, n);
+          goose.read(n / words.length);
+          await wait(18);
+          if (!mine()) return;
+        }
+        typed.textContent = words;
+        await wait(260);
+        if (!mine()) return;
+        typed.textContent = "Ask about your money";
+        typed.classList.add("is-empty");
+        send.classList.remove("is-ready");
+        talk.innerHTML = `<p class="goose-q">${words}</p><p class="who"><span class="dots"><i></i><i></i><i></i></span></p>`;
+        talk.scrollTop = 0;
+        goose.think(true);
+        await wait(1100);
+        if (!mine()) return;
+        goose.think(false);
+        $(".who", talk).remove();
+        talk.insertAdjacentHTML("beforeend", `<div class="answer">${ANSWERS[i]}</div>`);
+        goose.nod();
+        await wait(1600);
+        if (!mine()) return;
+        busy = false;
+        goose.rest();
+      }));
+      talk.addEventListener("click", (event) => {
+        const button = event.target.closest("button"), row = $(".goose-do", talk);
+        if (!button || !row) return;
+        if (button.matches("[data-apply]")) row.innerHTML = `<p class="goose-say">Tagged 8 transactions “date night”.</p><button type="button" data-undo>Undo</button>`;
+        else row.innerHTML = button.matches("[data-undo]") ? `<p class="goose-say">Undone.</p>` : `<p class="goose-say">Nothing changed.</p>`;
+        ($("button", row) || talk).focus({ preventScroll: true });
+        goose.honk();
+      });
+    })();
+
+    // ---- The night's horizon: every day of the made-up household's last months, from
+    // the same sum that draws the ring.
+    (function () {
+      const DAYS = [1, 1, 0.927, 1, 0.545, 0, 0, 1, 0.752, 0.711, 0, 1, 0.321, 0, 1, 0.689, 1, 0, 0.598, 0.811, 0, 1, 0, 0.469, 0, 0, 0, 0, 1, 0, 0, 0.764, 1, 0, 1, 0.355, 0, 0, 1, 0, 0.342, 0, 0.734, 0.491, 0, 0.904, 0.615, 1, 0, 0.378, 0.695, 0, 1, 0.617, 0, 0, 0.501, 0, 0, 0.976, 0, 0, 0.768, 1, 0, 0.927, 0.344, 0, 0, 0.882, 0, 0.28, 0, 0.418, 0.547, 0, 0.913, 0.499, 0.801, 0, 0, 0.708, 0, 0.993, 0, 0.42, 0, 0, 0, 0, 0.81, 0, 0.721, 1, 0, 0.937, 0.469, 0, 0, 0.805, 0, 0.406, 0.434, 0.708, 0.224, 0, 0.724, 0.462, 0.869, 0, 0, 0.568, 0.464, 1, 0, 0.362, 0, 0, 0, 0, 0.723, 0, 0, 0.8, 1, 0, 0.835, 0.99, 0, 0.545, 0.973, 0.391, 0.646, 0, 0.877, 0.476, 0, 0.808, 0.676, 0.73, 0, 0, 0.641, 0, 0.948, 0, 0.391, 0, 0, 0, 0, 0.801, 0, 0.707, 1, 0, 0.688, 0.431, 0.5, 1, 0.89, 0, 0.557, 0.48, 0, 0.22, 0, 0.876, 0.495, 0.819, 0, 0, 0.556, 0.551, 0.836, 0, 0, 0.402, 0];
+      const middle = { x: 1200, y: 1300 }, R = 1180, STEP = 0.0162, first = -(DAYS.length - 1) / 2;
+      $("#horizon g").innerHTML = DAYS.map((height, i) => {
+        const a = (first + i) * STEP, near = R + 16, far = near + 1 + height * 74, t = i / (DAYS.length - 1);
+        const at = (r) => [(middle.x + r * Math.sin(a)).toFixed(1), (middle.y - r * Math.cos(a)).toFixed(1)];
+        const [x1, y1] = at(near), [x2, y2] = at(far), mix = (from, to) => Math.round(from + (to - from) * t);
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgb(${mix(79, 34)} ${mix(151, 186)} ${mix(230, 178)})" opacity="${(0.96 - 0.7 * Math.abs(t - 0.5) * 2).toFixed(2)}"/>`;
+      }).join("");
+    })();
+
+    // ---- The tour. Without this script, its link simply opens the video.
+    const film = $("#film"), reel = $("video", film);
+    function openFilm() {
+      if (film.open) return;
+      film.showModal();
+      root.style.overflow = "hidden";
+      const played = reel.play();
+      if (played) played.catch(() => {});
+    }
+    $("#tour").addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      openFilm();
+    });
+    $("button", film).addEventListener("click", () => film.close());
+    film.addEventListener("click", (event) => { if (event.target === film) film.close(); });
+    film.addEventListener("close", () => {
+      reel.pause();
+      root.style.overflow = "";
+      if (location.hash === "#tour") history.replaceState(null, "", location.pathname + location.search);
+    });
+
+    // ---- Links within the page. It's a long way past the stage, so the page dissolves
+    // to where you're going and doesn't scroll through it.
+    function jump(to) {
+      const go = () => {
+        if (to.tagName === "DETAILS") to.open = true;
+        if (to.id === "top") scrollTo(0, 0); else to.scrollIntoView();
+        settle();
+      };
+      if (document.startViewTransition && !calm()) document.startViewTransition(go); else go();
+      to.tabIndex = -1;
+      to.focus({ preventScroll: true });
+    }
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const to = document.getElementById(link.hash.slice(1));
+      if (!to) return;
+      event.preventDefault();
+      history.pushState(null, "", to.id === "top" ? location.pathname : link.hash);
+      jump(to);
+    });
+    // A phone can't open a Mac app, so there the button hands this page to your Mac.
+    // Elsewhere the file downloads by itself, and what people need next is the three steps.
+    const away = navigator.share && matchMedia("(hover: none) and (pointer: coarse)").matches;
+    $$("[data-get]").forEach((link) => link.addEventListener("click", (event) => {
+      if (away) {
+        event.preventDefault();
+        navigator.share({ title: "BlitZave for Mac", url: new URL("#download", location.href.split("#")[0]).href }).catch(() => {});
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      $(".starting").textContent = "Your download should be starting. Here’s how to open it.";
+      $("#open-it").classList.add("has-got");
+      setTimeout(() => jump($("#open-it")), 60);
+    }));
+    if (away) $$("[data-get] span").forEach((label) => { label.textContent = "Send it to your Mac"; });
+
+    // ---- A link to #tour plays it. A link to #feedback or #beta opens the form it names.
+    function openNamed() {
+      const it = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+      if (!it) return;
+      if (it.id === "tour") return openFilm();
+      if (it.tagName === "DETAILS") it.open = true;
+      it.scrollIntoView();
+      settle();
+    }
+    addEventListener("load", openNamed);
+    addEventListener("hashchange", openNamed);
 
     // ---- Forms: say "sent" only when Web3Forms says it was.
     document.querySelectorAll("form").forEach(function (form) {
@@ -618,7 +2149,7 @@
       function say(text, bad) { status.textContent = text; status.classList.toggle("is-bad", !!bad); }
       if (!FORM_KEY) {
         button.disabled = true;
-        say("This form isn't open yet. Until it is, find us on Discord or GitHub.");
+        say("This form isn’t open yet. Until it is, find us on Discord or GitHub.");
         return;
       }
       form.addEventListener("submit", function (event) {
@@ -632,7 +2163,7 @@
         fetch(form.action, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(answers) })
           .then(function (r) { return r.json().then(function (body) { if (!r.ok || !body.success) throw new Error(); }); })
           .then(function () { form.reset(); say("Sent. Thank you."); })
-          .catch(function () { say("That didn't send. Your answers are still here: check your connection and try again.", true); })
+          .catch(function () { say("That didn’t send. Your answers are still here: check your connection and try again.", true); })
           .then(function () { button.disabled = false; });
       });
     });
