@@ -125,6 +125,7 @@
     .top nav { display: flex; align-items: center; gap: clamp(14px, 2vw, 26px); font-size: 0.9375rem; }
     .top nav a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; opacity: 0.72; text-decoration: none; transition: opacity 160ms; }
     .top nav a:hover { opacity: 1; }
+    @media (max-width: 349.98px) { .top nav a[href="blog/"] { display: none; } } /* it's in the footer as well */
     .top nav .nav-get { min-height: 34px; padding: 0 14px; border-radius: 999px; opacity: 1; color: var(--accent-text); transition: background-color 260ms, color 260ms, scale 520ms var(--bouncy); }
     .top nav .nav-get:active { scale: 0.95; }
     .is-past .top nav .nav-get { background: var(--accent); color: #fff; }
@@ -272,7 +273,7 @@
     .trend .is-pace-12 { --key: var(--chart-1); }
     .trend .is-pace-60 { --key: var(--ink-3); }
     .trend-area .is-pace-6 { stroke-dasharray: 9 6; }
-    .trend-at { position: absolute; top: 0; bottom: 0; left: calc(var(--at, 1) * 100%); width: 1px; margin-left: -0.5px; background: var(--ink-3); opacity: 0.55; pointer-events: none; will-change: transform; }
+    .trend-at { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; margin-left: -0.5px; background: var(--ink-3); opacity: 0.55; pointer-events: none; will-change: transform; }
     .trend-area input:focus-visible ~ .trend-at { width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--accent); opacity: 1; }
     .trend-months { position: relative; height: 26px; margin: 6px 14px 0 58px; font-size: 12.5px; color: var(--ink-3); }
     .trend-months span { position: absolute; translate: -50% 0; }
@@ -313,9 +314,8 @@
     @media (max-width: 819.98px) and (max-height: 479px) { .pin { --d: 480px !important; --drop: 12px !important; --tall: 484px; } } /* a phone held sideways */
     .win { display: none; width: 1280px; height: 832px; transform-origin: 0 0; text-rendering: geometricPrecision; }
     [data-mode="full"] .stage { height: 710vh; height: 710svh; } /* 1 + END + 1, in the script */
-    [data-mode="phone"] .stage { height: 215vh; height: 215svh; }
-    :is([data-mode="full"], [data-mode="phone"]) .pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
-    :is([data-mode="full"], [data-mode="phone"]) .win { display: block; position: absolute; left: 0; top: 0; }
+    [data-mode="full"] .pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+    [data-mode="full"] .win { display: block; position: absolute; left: 0; top: 0; }
     @property --o { syntax: "<number>"; inherits: true; initial-value: 0; }
     .win::before, .win::after { content: ""; position: absolute; inset: 0; border-radius: 12px; opacity: var(--frame, 0); pointer-events: none; }
     .win::before, .lift { opacity: var(--rest, 0); will-change: transform; }
@@ -400,7 +400,7 @@
 
     /* The words in the ring. They're the page's, so they keep a page's sizes. */
     .hero-ring { --ring: var(--d); position: absolute; left: 50%; top: calc(var(--tall) / 2 + var(--drop, 0px)); translate: -50% -50%; }
-    :is([data-mode="full"], [data-mode="phone"]) .hero-ring { display: none; }
+    [data-mode="full"] .hero-ring { display: none; }
     .hero { position: relative; z-index: 5; display: grid; justify-items: center; align-content: center; width: min(var(--d) * 0.62, 100vw - 48px); min-height: var(--tall); margin: 0 auto; padding-top: calc(var(--drop, 0px) * 2); text-align: center; opacity: var(--hero, 1); transform-origin: 50% calc(50% + var(--drop, 0px)); pointer-events: none; }
     .hero > * { pointer-events: auto; }
     :is([data-mode="full"], [data-mode="phone"]) .hero { position: absolute; inset: 0 0 auto; min-height: 100vh; min-height: 100svh; }
@@ -453,13 +453,77 @@
     @media (max-width: 819.98px) { [data-mode="flat"] .lines { display: none; } }
     .plain { width: min(1080px, 100% - 40px); height: auto; margin: 0 auto 48px; border-radius: 12px; box-shadow: var(--window); }
 
-    /* On a phone the window would be too small to read, so it's never shown whole:
-       the ring and its sentence, then pieces of the app at their own size. */
-    [data-mode="phone"] .home .btn-soft, [data-mode="phone"] .win .bird, [data-mode="phone"] .title, [data-mode="phone"] .side, [data-mode="phone"] .synced { display: none; }
-    [data-mode="phone"] .glass, [data-mode="phone"] .main, [data-mode="phone"] .home { overflow: visible; background: none; }
+    /* ---------- The same film, cut for a thumb ----------
+       The window is too small to read on a phone, so the ring stops at its sentence, the
+       window is seen whole, and then the app's pages come up over it as cards, in the
+       sidebar's order, each at a size you can read. Every part is a layer that only moves,
+       grows or fades, so a phone never draws one again as you scroll (see "On a phone" in
+       the script). */
+    .scene { display: none; }
+    [data-mode="phone"] .scene { display: block; }
+    [data-mode="phone"] .stage { height: 838vh; height: calc(738svh + 100vh); } /* CUT, in the script, and the pin */
+    [data-mode="phone"] .pin { position: sticky; top: 0; height: 100vh; } /* as tall as the screen gets once the browser's bars step aside */
+    [data-mode="phone"] :is(.hero-ring, .said) { top: calc(var(--screen) / 2 + var(--drop)); }
+    [data-mode="phone"] :is(.hero-ring, .hero, .corner, .shot, .shot i, .said .disc, .said p) { will-change: transform, opacity; }
+    [data-mode="phone"] .hero-ring { z-index: 1; }
+    .shot { position: absolute; left: 0; top: 0; width: var(--whole); aspect-ratio: 1280 / 832; border-radius: calc(var(--whole) * 0.0094); background: var(--page); box-shadow: 0 0 0 0.5px rgba(24, 62, 112, 0.22); transform-origin: 0 0; opacity: 0; }
+    .shot i { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 12px 24px -10px rgba(20, 52, 96, 0.2), 0 34px 50px -22px rgba(20, 52, 96, 0.42); opacity: 0; }
+    .shot img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+    .said { --ring: var(--near); position: absolute; z-index: 2; left: 50%; translate: -50% -50%; pointer-events: none; }
+    .said::before { content: none; }
+    .said .disc { background: none; box-shadow: none; opacity: 0; }
+    .said p { position: absolute; left: 50%; top: calc(50% + 10.38em); translate: -50%; text-align: center; white-space: nowrap; font-size: 1.536em; line-height: 1.45; letter-spacing: -0.02em; color: var(--ink-2); opacity: 0; }
+    .is-live .said .disc-now { opacity: 0; scale: 0.95; }
+    .is-live .said .disc-day { opacity: 1; scale: 1; }
+
+    /* A card: its page's name as in the sidebar, then the page. The ones behind it show their top edge. */
+    .leaf { --o: 1; position: absolute; z-index: 3; left: calc(50% - var(--held) / 2); top: 0; width: var(--held); height: var(--held-tall); overflow: hidden; border-radius: 20px; background: var(--page); box-shadow: 0 0 0 0.5px rgba(24, 62, 112, 0.26), 0 -4px 20px -6px rgba(20, 52, 96, 0.16), 0 18px 36px -16px rgba(20, 52, 96, 0.34); transform: translateY(150vh); transform-origin: 50% 0; will-change: transform; }
+    .leaf-name { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px; background: var(--side); box-shadow: 0 1px 0 var(--edge); font-size: 15px; font-weight: 640; letter-spacing: -0.015em; color: var(--accent-text); }
+    .leaf-name .ic { fill: rgba(16, 114, 203, 0.18); }
+    .leaf > img { display: block; margin-top: 6px; width: 100%; height: auto; aspect-ratio: 390 / 516; }
+    .leaf-home { display: grid; gap: 14px; padding: 14px 14px 18px; will-change: transform; }
+    .leaf-home .strip { grid-template-columns: 1fr 1fr; }
+    .leaf-home .strip > div { display: flex; flex-direction: column; justify-content: space-between; padding: 14px 4px 16px 16px; }
+    .leaf-home .strip .k { font-size: 13px; }
+    .leaf-home .strip > div:nth-child(n + 3) { box-shadow: inset 0 1px 0 var(--line); }
+    .leaf-home .fig { font-size: 22px; }
+
+    [data-mode="phone"] .lines { inset: 0; top: 0; height: auto; pointer-events: none; }
+    [data-mode="phone"] .lines li { top: var(--line-3); place-items: start center; font-size: 15px; }
+    [data-mode="phone"] .lines b { display: block; font-size: 16px; }
+    [data-mode="phone"] .lines li > span { max-width: calc(var(--held) - 8px); }
+    [data-mode="phone"] .lines li:nth-child(1) { top: var(--line-1); }
+    [data-mode="phone"] .lines li:nth-child(2) { top: var(--line-2); }
+    .lines.is-under li { transition: none !important; } /* a card is passing over the words, so they change unseen */
+    .scene #lifted { position: absolute; inset: 44px 0 0; border-radius: 0; box-shadow: none; }
+    .scene .sheet { position: absolute; inset: 0 0 14px; display: flex; flex-direction: column; transition: opacity 280ms ease-out; }
+    .scene .sheet.is-tag, .is-split .scene .sheet { opacity: 0; }
+    .is-split .scene .sheet.is-tag { opacity: 1; }
+    .scene .trend { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .scene .trend-plot { flex: 1; height: auto; min-height: 0; }
+    .scene :is(.trend-note, .trend-paces button:disabled) { display: none; }
+    .scene .seg { align-self: start; }
+    .is-short .scene :is(.seg, .sum-row i) { display: none !important; }
+    .is-short .scene .sheet { inset: 0 0 8px; }
+    /* The tag's legend carries each month's figures, so nothing moves as they change. */
+    .scene .is-tag .trend:not(.is-total) .trend-read { min-height: 24px; }
+    .scene .is-tag .trend:not(.is-total) .trend-read span { display: none; }
+    .scene .sum-in { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px 12px; margin: 0; padding: 2px 20px 4px; list-style: none; }
+    .scene .sum-in li { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 0 8px; min-height: 0; padding: 0; font-size: 13.5px; color: var(--ink-2); }
+    .scene .sum-in b { grid-column: 2; margin: 0; min-width: 4.2em; text-align: left; font-size: 14px; font-weight: 640; color: var(--ink); }
+    @media (max-width: 374.98px) {
+      [data-mode="phone"] .lines li { font-size: 14px; }
+      [data-mode="phone"] .lines b { font-size: 15px; }
+      .scene .sum-in { column-gap: 4px; padding-inline: 14px; }
+      .scene .sum-in li { column-gap: 6px; font-size: 12.5px; }
+    }
+    .scene .trend.is-total ~ .sum-in, .pocket-chart .sheet.is-tag { display: none; }
+
+    /* Without the film, the same pages to swipe through. */
     .pocket { display: none; }
     @media (max-width: 819.98px) {
       .pocket { display: block; padding-top: 24px; }
+      [data-mode="phone"] .pocket { display: none; }
       .pocket h2 { padding: 0 var(--gutter); }
     }
     .pieces { display: flex; gap: 14px; margin-top: 24px; padding: 4px var(--gutter) 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter); scrollbar-width: none; }
@@ -468,11 +532,12 @@
     .pieces img { width: 100%; height: auto; -webkit-mask: linear-gradient(#000 86%, transparent); mask: linear-gradient(#000 86%, transparent); }
     .pieces p { margin-top: 14px; font-size: 1rem; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
     :is(.pieces, .pocket-chart > p) b { font-weight: 660; color: var(--ink); }
-    .pocket-chart { max-width: 640px; margin: 20px auto 0; padding: 0 var(--gutter); }
+    .pocket-chart { display: none; max-width: 640px; margin: 20px auto 0; padding: 0 var(--gutter); }
+    [data-mode="flat"] .pocket-chart { display: block; }
     .pocket-chart > p { margin-top: 18px; font-size: 1rem; line-height: 1.5; letter-spacing: 0; color: var(--ink-2); text-wrap: pretty; }
     .pocket-chart .card { padding-bottom: 12px; }
-    .pocket-chart .sum-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; height: auto; padding-top: 16px; }
-    .pocket-chart .sum-row i { grid-column: 1 / -1; }
+    #lifted .sum-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 20px; height: auto; padding-top: 16px; }
+    #lifted .sum-row i { grid-column: 1 / -1; }
 
     /* ---------- Below the stage ---------- */
     .section { padding-top: clamp(96px, 13vw, 184px); }
@@ -833,9 +898,22 @@
           </div>
         </div>
 
+        <!-- On a phone: the whole window, and the ring's words at their own size. The app's pages join them as cards. -->
+        <div class="scene ui" id="scene">
+          <div class="shot"><i></i><img src="assets/home/window-home.webp" width="1600" height="1040" loading="lazy" decoding="async" alt="The whole BlitZave window on a Mac, at Home: its pages down the side, and the month ring in the middle."></div>
+          <div class="ring said">
+            <div class="disc">
+              <div class="disc-now"><small>December, day 27</small><b>Almost there.</b></div>
+              <div class="disc-day" aria-hidden="true"><small data-day></small><b data-spent></b><small data-what></small></div>
+            </div>
+            <p>Emergency fund is $1,669.80 away.<br>At $400.00 a month, that's May 2027.</p>
+          </div>
+        </div>
+
         <div class="haze" aria-hidden="true"></div>
         <ol class="lines" id="lines">
           <li><span><b>One sentence first.</b> The one thing worth knowing today.</span></li>
+          <li><span><b>One window, on your Mac.</b> The rest is a tap away.</span></li>
           <li><span><b>The rest, one tap down.</b> What you have, what’s left to spend, your goals, and what’s coming up.</span></li>
           <li><span><b>Goals that tell you when.</b> At the pace you’re going, Japan gets here around June 2027.</span></li>
           <li><span><b>Every account, side by side.</b> Checking, savings and cards, from banks BlitZave can only read.</span></li>
@@ -853,17 +931,25 @@
     <section class="pocket" aria-labelledby="pocket-title">
       <h2 id="pocket-title">The rest, one&nbsp;tap&nbsp;down.</h2>
       <ul class="pieces" tabindex="0" aria-label="Pieces of the app">
-        <li><img src="assets/home/small-home.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Four figures for accounts, goals, cards and spending, and what's left in four budgets."><p><b>What’s left to spend.</b> The mark shows how far into the month you are. Nothing flashes.</p></li>
+        <li><img src="assets/home/small-home.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Four figures for accounts, goals, cards and spending, and what's left in four budgets."><p><b>What you have.</b> And what’s left to spend this month.</p></li>
+        <li><img data-card="1" src="assets/home/small-savings.webp" width="780" height="1032" loading="lazy" decoding="async" alt="One account shared by three goals. Japan trip says it gets there around June 2027."><p><b>Goals that tell you when.</b> At the pace you’re going, Japan gets here around June 2027.</p></li>
+        <li><img data-card="2" src="assets/home/small-accounts.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Two credit cards from fictional banks, and the latest purchases on one of them."><p><b>Every account, side by side.</b> From banks BlitZave can only read.</p></li>
+        <li><img data-card="3" src="assets/home/small-transactions.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Three days of purchases, each with its category."><p><b>File one, and the rest follow with a tap.</b> A transfer between your accounts counts once.</p></li>
+        <li><img data-card="4" src="assets/home/small-categories.webp" width="780" height="1032" loading="lazy" decoding="async" alt="This month's budgets, one under another, each with what's left and a mark for today."><p><b>Budgets without the alarm.</b> The mark shows how far into the month you are.</p></li>
         <li><img src="assets/home/small-tags.webp" width="780" height="1032" loading="lazy" decoding="async" alt="A tag named Everyday, month by month, split into groceries, dining out, shopping, transport and gifts."><p><b>See what it’s made of.</b> Tag what belongs together, and the chart splits it by category.</p></li>
-        <li><img src="assets/home/small-savings.webp" width="780" height="1032" loading="lazy" decoding="async" alt="One account shared by three goals. Japan trip says it gets there around June 2027."><p><b>Goals that tell you when.</b> At the pace you’re going, Japan gets here around June 2027.</p></li>
-        <li><img src="assets/home/small-accounts.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Two credit cards from fictional banks, and the latest purchases on one of them."><p><b>Every account, side by side.</b> From banks BlitZave can only read.</p></li>
-        <li><img src="assets/home/small-transactions.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Three days of purchases, each with its category."><p><b>File one, and the rest follow with a tap.</b> A transfer between your accounts counts once.</p></li>
-        <li><img src="assets/home/small-recurring.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Charges that come back. Streamly went from $15.49 to $17.99 in October."><p><b>Every charge that comes back.</b> If a price moved, a quiet line says so.</p></li>
+        <li><img data-card="6" src="assets/home/small-recurring.webp" width="780" height="1032" loading="lazy" decoding="async" alt="Charges that come back. Streamly went from $15.49 to $17.99 in October."><p><b>Every charge that comes back.</b> If a price moved, a quiet line says so.</p></li>
       </ul>
-      <div class="pocket-chart ui">
-        <div class="card">
-          <p class="sum-row">Groceries<span class="num">$4,273.59</span><i style="--v:32.4"></i></p>
-          <div class="trend" id="groceries-small"></div>
+      <div class="pocket-chart ui" id="pocket-chart">
+        <div class="card" id="lifted">
+          <div class="sheet">
+            <p class="sum-row">Groceries<span class="num">$4,273.59</span><i style="--v:32.4"></i></p>
+            <div class="trend" id="groceries-small"></div>
+          </div>
+          <div class="sheet is-tag">
+            <p class="sum-row">Everyday<span class="num">$9,108.75</span></p>
+            <div class="trend" id="everyday-small"></div>
+            <ul class="sum-in"><li><i class="key is-1"></i>Groceries<b class="num" data-part></b></li><li><i class="key is-2"></i>Dining out<b class="num" data-part></b></li><li><i class="key is-3"></i>Shopping<b class="num" data-part></b></li><li><i class="key is-4"></i>Transport<b class="num" data-part></b></li><li><i class="key is-5"></i>Gifts<b class="num" data-part></b></li></ul>
+          </div>
         </div>
         <p><b>Is it working?</b> Any category, month by month, beside its budget and your usual pace. Slide along it.</p>
       </div>
@@ -1132,7 +1218,7 @@
     // ---- The charts in Categories, as src/blitzave/web/js/components/trend-chart.js draws
     // them: a curve that never rises or dips past a month, so it can't suggest a figure that
     // isn't there. The engine gave every height, 0 to 1 of the chart.
-    const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], LAST = 7, TALL = 176;
+    const MONTHS = ["May", "June", "July", "August", "September", "October", "November", "December"], LAST = 7;
     const GROCERIES = {
       name: "Groceries", scale: ["$0", "$400", "$800"], budget: ["$550.00", 0.6875],
       months: [["$477.18", 0.5965], ["$524.27", 0.6553], ["$561.39", 0.7017], ["$543.58", 0.6795], ["$576.72", 0.7209], ["$527.34", 0.6592], ["$642.02", 0.8025], ["$421.09", 0.5264]],
@@ -1163,7 +1249,7 @@
     /** Draws a chart into `box`. Scrolling, a pointer or the arrow keys read a month from it. */
     function chart(box, { name, scale, budget, months, paces, parts }) {
       const on = new Set(["3"]), id = box.id, WORDS = { 3: "3 months", 6: "6 months", 12: "1 year", 60: "5 years" };
-      let split = Boolean(parts), wide = 824, run = LAST, held = null, told;
+      let split = Boolean(parts), wide = 824, tall = 176, run = LAST, held = null, told;
       box.innerHTML = `
         ${parts ? `<div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true">By category</button><button type="button" aria-pressed="false">Total</button></div>` : ""}
         <p class="trend-read num"></p>
@@ -1183,7 +1269,7 @@
         </div>`;
       const area = $(".trend-area", box), slider = $("input", box), picture = $("svg", area), veil = $(".veil", area), mark = $(".trend-at", area);
 
-      const spot = (i, height) => `${(i / LAST * wide).toFixed(1)} ${((1 - height) * TALL).toFixed(1)}`;
+      const spot = (i, height) => `${(i / LAST * wide).toFixed(1)} ${((1 - height) * tall).toFixed(1)}`;
       const along = ({ values, slopes }, from, to) => {
         const way = to < from ? -1 : 1;
         let d = "";
@@ -1195,7 +1281,7 @@
       };
       const trace = (line, from = 0, to = LAST) => `M${spot(from, line.values[from])}${along(line, from, to)}`;
       const level = (height) => `M${spot(0, height)}L${spot(LAST, height)}`;
-      const fade = (key, from, to) => `<linearGradient id="${id}-${key}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${TALL}"><stop offset="0" stop-opacity="${from}"/><stop offset="1" stop-opacity="${to}"/></linearGradient>`;
+      const fade = (key, from, to) => `<linearGradient id="${id}-${key}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${tall}"><stop offset="0" stop-opacity="${from}"/><stop offset="1" stop-opacity="${to}"/></linearGradient>`;
 
       function total() {
         const spent = curve(months.map((month) => month[1]));
@@ -1231,26 +1317,31 @@
         : [...on].filter((pace) => paces[pace][i]).map((pace) => `${pace}-month average ${paces[pace][i][0]}`).join(", ")];
       function show() {
         const at = held ?? run, i = Math.round(at);
-        mark.style.setProperty("--at", (at / LAST).toFixed(4));
+        mark.style.transform = `translateX(${(at / LAST * wide).toFixed(2)}px)`;
         veil.style.setProperty("--upto", (run / LAST).toFixed(4));
         box.classList.toggle("is-whole", run === LAST);
         if (told === i) return;
         told = i;
         const [what, more] = words(i);
-        $(".trend-read", box).innerHTML = `<b>${what}</b>${more}`;
+        $(".trend-read", box).innerHTML = `<b>${what}</b><span>${more}</span>`;
+        if (parts) $$("[data-part]", box.parentNode).forEach((it, part) => { it.textContent = Object.values(parts)[part][i][0]; });
         slider.value = i;
         slider.setAttribute("aria-valuetext", more ? `${what}. ${more}` : what);
       }
       const hold = (i) => { held = i; show(); };
+      const point = ({ clientX }) => {
+        const { left, width } = area.getBoundingClientRect();
+        hold(Math.round(clamp((clientX - left) / width) * LAST));
+      };
 
       let x, y;
       area.addEventListener("pointermove", (event) => {
         if (event.clientX === x && event.clientY === y) return; // the page moved, not the pointer
         [x, y] = [event.clientX, event.clientY];
-        const { left, width } = area.getBoundingClientRect();
-        hold(Math.round(clamp((x - left) / width) * LAST));
+        point(event);
       });
-      area.addEventListener("pointerleave", () => hold(null));
+      area.addEventListener("click", point); // a tap
+      area.addEventListener("pointerleave", ({ pointerType }) => { if (pointerType !== "touch") hold(null); }); // a finger was in the way: its month stays
       slider.addEventListener("input", () => hold(Number(slider.value)));
       slider.addEventListener("blur", () => hold(null));
       box.addEventListener("click", ({ target }) => {
@@ -1267,8 +1358,8 @@
         draw();
       });
       new ResizeObserver(() => {
-        if (!area.clientWidth || area.clientWidth === wide) return;
-        wide = area.clientWidth;
+        if (!area.clientWidth || (area.clientWidth === wide && area.clientHeight === tall)) return;
+        [wide, tall] = [area.clientWidth, area.clientHeight];
         draw();
       }).observe(area);
       draw();
@@ -1280,7 +1371,7 @@
           show();
         } };
     }
-    const groceries = chart($("#groceries"), GROCERIES), everyday = chart($("#everyday"), EVERYDAY), pocket = chart($("#groceries-small"), GROCERIES);
+    const groceries = chart($("#groceries"), GROCERIES), everyday = chart($("#everyday"), EVERYDAY);
 
     // ---- The stage. The hero is the app's Home, scaled up until the window is out of
     // sight. Scrolling scales it back down, opens Home's details, then turns the pages,
@@ -1294,7 +1385,7 @@
     // Where each page begins: Home, Savings, Accounts, Transactions, Budgets, Totals, Tags, Recurring.
     const TURNS = [0, FIRST, FIRST + PAGE, FIRST + PAGE * 2, FIRST + PAGE * 3, CLOSER, TAGS, END - PAGE];
     const PLACES = [0, 1, 2, 3, 4, 4, 4, 5]; // and its place in the sidebar
-    let mode, back = BACK, screen = 1, cam, page = 0, line = -1, open = false;
+    let mode, screen = 1, cam, page = 0, line = -1, open = false;
 
     /** Goes from one place to another, keeping one spot still the whole way. */
     function zoom(from, to) {
@@ -1308,7 +1399,7 @@
     function measure() {
       mode = calm() || innerHeight < (wide.matches ? 560 : innerWidth) ? "flat" : wide.matches ? "full" : "phone";
       root.dataset.mode = mode;
-      const W = pin.clientWidth, H = mode === "flat" ? innerHeight : pin.clientHeight;
+      const W = pin.clientWidth, H = mode === "flat" ? innerHeight : mode === "full" ? pin.clientHeight : (stage.offsetHeight - pin.offsetHeight) / CUT;
       screen = H;
       // A phone crops the ring by its sides, and keeps it clear of the bar. Its marks reach
       // 0.459 of the way up and 0.479 of the way down, because of the days they're for.
@@ -1316,23 +1407,14 @@
       const drop = wide.matches ? 0 : Math.max(0, 58 + d * 0.459 + Math.max(0, H - 92 - d * 0.938) / 2 - H / 2);
       pin.style.setProperty("--d", d + "px");
       pin.style.setProperty("--drop", drop + "px");
-      const near = d / RING;
-      let far, end, floor;
-      if (mode === "phone") {
-        far = Math.min(W - 72, 420) / RING;
-        end = { x: W / 2 - HUB.x * far, y: H * 0.42 - HUB.y * far };
-        floor = end.y + 640 * far;
-      } else {
-        far = mode === "flat" ? Math.min(1.12, (W - 48) / 1280) : Math.min(1.12, (H - 164) / 832, (W - 48) / 1280);
-        end = { x: (W - 1280 * far) / 2, y: Math.max(68, (H - 832 * far - 96) / 2) };
-        floor = end.y + 832 * far;
-      }
+      const near = d / RING, mid = H / 2 + drop;
+      if (mode === "phone") return frames(W, H, near, mid);
+      const far = mode === "flat" ? Math.min(1.12, (W - 48) / 1280) : Math.min(1.12, (H - 164) / 832, (W - 48) / 1280);
+      const end = { x: (W - 1280 * far) / 2, y: Math.max(68, (H - 832 * far - 96) / 2) }, floor = end.y + 832 * far;
       pin.style.setProperty("--floor", floor + "px");
       pin.style.setProperty("--room", Math.min(H - floor, 116) + "px");
       pin.style.setProperty("--far", far);
-      // In a tall, narrow window the sentence ends well above the bottom. What follows moves up to it.
-      stage.style.marginBottom = mode === "phone" ? -Math.max(0, H - floor - 116 - 72) + "px" : "";
-      const mid = H / 2 + drop, start = { x: W / 2 - HUB.x * near, y: mid - HUB.y * near, scale: near };
+      const start = { x: W / 2 - HUB.x * near, y: mid - HUB.y * near, scale: near };
       end.scale = far;
       // Close to a chart, from the row it's in to what's under it. A tag's list is longer: `list` is how much.
       const by = Math.min((W - 64) / 936, (floor - 184) / 480, Math.max(1.25, far * 1.28));
@@ -1340,7 +1422,6 @@
       const close = { x: W / 2 - HUB.x * by, y: Math.max(100 - 132 * by, floor + 6 - 832 * by), scale: by };
       pin.style.setProperty("--ceiling", Math.max(60, close.y + 32 * by + 2) + "px"); // the app's page is cut there, under its title bar
       cam = { W, mid, near, far, end, out: zoom(start, end), into: zoom(end, close), list: Math.max(0, close.y + 740 * by - floor + 84) };
-      back = mode === "phone" ? 0.85 : BACK;
     }
 
     /** One page gives way to the next, on the page or on a copy of it. */
@@ -1369,6 +1450,9 @@
       });
     }
 
+    /** Pictures wait for the layout that shows them. */
+    const load = (within) => $$("[data-src]", within).forEach((it) => { it.src = it.dataset.src; delete it.dataset.src; });
+
     function opened(next) {
       if (next === open) return;
       open = next;
@@ -1376,6 +1460,8 @@
       $$("#details b").forEach((label, i) => label.setAttribute("aria-hidden", open === !i));
     }
 
+    /** The line under each page: Home has one for its sentence, and one for its details. */
+    const lineFor = () => page ? page + 2 : open ? 2 : 0;
     const ramp = (value, from, to) => clamp((value - from) / (to - from));
     const ease = (t) => t * t * (3 - 2 * t);
 
@@ -1383,7 +1469,7 @@
 
     /** Puts the window, the words in its ring and its fades where they are `y` screens down: on the page, or on a copy of it. */
     function place(y, on) {
-      const p = clamp(y / back), after = y - back;
+      const p = clamp(y / BACK), after = y - BACK;
       const close = mode === "full" ? ramp(after, CLOSER, CLOSER + NEAR) - ramp(after, AWAY, AWAY + NEAR) : 0;
       const { x: x0, y: top, scale } = p < 1 ? cam.out(ease(p)) : cam.into(ease(close));
       const y0 = top - cam.list * ease(ramp(after, TAGS + 0.12, AWAY - 0.02)) * ease(close);
@@ -1392,11 +1478,11 @@
       on.hero.style.transform = `translate(${(x0 + HUB.x * scale - cam.W / 2).toFixed(2)}px, ${(y0 + HUB.y * scale - cam.mid).toFixed(2)}px) scale(${(scale / cam.near).toFixed(5)})`;
       set("--hero", 1 - ramp(p, 0.04, 0.3), on.pin);
       set("--told", ramp(p, 0.3, 0.55), on.pin);
-      set("--said", mode === "phone" ? ramp(p, 0.56, 0.8) : ramp(p, 0.36, 0.62), on.pin);
-      set("--frame", mode === "phone" ? 0 : ramp(p, 0.02, 0.22) * (1 - ramp(close, 0.1, 0.5)), on.pin);
-      set("--rest", mode === "phone" ? 0 : ramp(p, 0.55, 1) * (1 - ramp(close, 0, 0.35)), on.pin);
+      set("--said", ramp(p, 0.36, 0.62), on.pin);
+      set("--frame", ramp(p, 0.02, 0.22) * (1 - ramp(close, 0.1, 0.5)), on.pin);
+      set("--rest", ramp(p, 0.55, 1) * (1 - ramp(close, 0, 0.35)), on.pin);
       set("--close", ramp(close, 0, 0.3), on.pin); // before the card reaches the line below
-      if (mode !== "phone") set("--o", ease(ramp(after, HOLD, HOLD + OPEN)), on.pin);
+      set("--o", ease(ramp(after, HOLD, HOLD + OPEN)), on.pin);
       return { p, after, close };
     }
     /** Which page is up `after` screens past the first stop. */
@@ -1404,33 +1490,152 @@
 
     const stand = { pin, win, hero };
     function draw(y) {
+      if (mode === "phone") return play(y);
       const { p, after, close } = place(y, stand);
       pin.classList.toggle("is-back", p > 0.92);
       pin.classList.toggle("is-hero", p < 0.3);
       win.inert = p < 0.92;
       side.inert = close > 0.3;
       // The window passes behind the bar on its way, so the bar steps aside until it has.
-      const shown = mode === "phone" ? 1 : Math.max(1 - ramp(p, 0.16, 0.34), ramp(p, 0.88, 1)) * Math.max(1 - ramp(close, 0.02, 0.2), ramp(close, 0.8, 1));
+      const shown = Math.max(1 - ramp(p, 0.16, 0.34), ramp(p, 0.88, 1)) * Math.max(1 - ramp(close, 0.02, 0.2), ramp(close, 0.8, 1));
       bar.style.setProperty("--shown", shown.toFixed(3));
       bar.inert = shown < 0.3;
-      if (mode === "phone") return say(p > 0.8 ? 0 : -1);
-
       opened(after > HOLD + OPEN * 0.5);
       groceries.run(ramp(after, CLOSER + NEAR * 0.5, TAGS - 0.08));
       everyday.run(ramp(after, TAGS + 0.03, AWAY - 0.05));
       const next = turn(after);
       turnTo(next);
-      say(p < 0.8 ? -1 : next ? next + 1 : open ? 1 : 0);
+      say(p < 0.8 ? -1 : lineFor());
     }
     /** Where to stop for page `i`, in screens. Home is 0; its details are "open". A chart is drawn by then. */
-    const starts = (i) => back + (i === 0 ? HOLD * 0.5 : i === "open" ? HOLD + OPEN + PAGE * 0.3 : i === 5 ? TAGS - 0.06 : i === 6 ? AWAY - 0.04 : TURNS[i] + PAGE * 0.12);
+    const starts = (i) => BACK + (i === 0 ? HOLD * 0.5 : i === "open" ? HOLD + OPEN + PAGE * 0.3 : i === 5 ? TAGS - 0.06 : i === 6 ? AWAY - 0.04 : TURNS[i] + PAGE * 0.12);
 
-    const now = () => scrollY / screen;
+    // ---- On a phone, the same film cut for a thumb. The ring stops at its sentence, the whole
+    // window comes into view, and then the app's pages come up over it, each card on the last.
+    // Every part is a layer that only moves, grows or fades. In screens, as above.
+    const SAID = 0.6, WHOLE = [0.8, 1.25], COMING = 0.5, NEXT = 0.62; // a card takes COMING to arrive, and the next starts NEXT later
+    const DETAILS = WHOLE[1] + 0.17, DOWN = [DETAILS + COMING + 0.04, DETAILS + COMING + 0.6]; // Home is longer than its card, so it goes by inside
+    const SAVINGS = DOWN[1] + 0.06, CHARTS = SAVINGS + NEXT * 4, INK = [CHARTS + 0.36, CHARTS + 0.96];
+    const TAG = INK[1] + 0.1, SPLIT = [TAG + 0.04, TAG + 0.5], LATEST = SPLIT[1] + 0.1, CUT = LATEST + COMING + 0.16;
+    const COMES = [DETAILS, SAVINGS, SAVINGS + NEXT, SAVINGS + NEXT * 2, SAVINGS + NEXT * 3, CHARTS, LATEST]; // when each card starts to
+    const DECK = [0, 1, 2, 3, 4, 4, 5], CHART = 5, EDGE = 9; // their places in the sidebar, which one has the charts, and how much shows behind the next
+    const scene = $("#scene"), shot = $(".shot"), fall = $("i", shot), said = $(".said"), lifted = $("#lifted"), sheets = $$(".sheet", lifted);
+    const words = $(".disc", said), sentence = $("p", said), around = $$(".corner, .down", pin);
+    const inked = chart($("#groceries-small"), GROCERIES), parted = chart($("#everyday-small"), EVERYDAY);
+    const leaves = [], inner = document.createElement("div"), caption = $("#lines");
+    let beat;
+
+    /** Makes the cards: Home as the window draws it, and the pictures listed below the stage. The charts come with `recast`. */
+    function deal() {
+      DECK.forEach((at) => {
+        const leaf = document.createElement("div");
+        leaf.className = "leaf";
+        leaf.innerHTML = `<p class="leaf-name">${places[at].innerHTML}</p>`;
+        leaves.push(leaf);
+      });
+      inner.className = "leaf-home";
+      inner.append(...[$(".strip", win), ...$$(".panel", win)].map((it) => it.cloneNode(true)));
+      leaves[0].append(inner);
+      $$("[data-card]").forEach((picture) => {
+        const it = new Image();
+        it.alt = picture.alt;
+        it.dataset.src = picture.src;
+        leaves[picture.dataset.card].append(it);
+      });
+      scene.append(...leaves);
+    }
+
+    /** Where the window is at each stop. Under each picture goes its line, and the two sit in the middle. */
+    function frames(W, H, near, mid) {
+      const line = 104, top = (tall) => 58 + (H - 58 - line - tall) * 0.48; // 58 is the bar, and the line comes with the air above it
+      const at = (scale, y) => ({ scale, x: W / 2 - HUB.x * scale, y: y - HUB.y * scale });
+      // The ring with its sentence is 1.205 rings tall, and its middle is 0.459 of a ring down.
+      const d = Math.min(W - 72, 420, (H - 94 - line) / 1.205), told = at(d / RING, top(d * 1.205) + d * 0.459);
+      const far = Math.min((W - 32) / 1280, (H - 140 - line) / 832), whole = { scale: far, x: (W - 1280 * far) / 2, y: top(832 * far) };
+      const held = Math.min(W - 32, 440), tall = Math.min(H - 82 - line, 50 + held * 516 / 390), rest = Math.max(82, top(tall)); // two edges fit above it, under the bar
+      cam = { W, mid, near, told: told.scale, whole, held, view: tall - 44, rest, rise: pin.offsetHeight + 24 - rest, out: zoom(at(near, mid), told), away: zoom(told, whole) };
+      const sizes = { near: d, whole: 1280 * far, held, "held-tall": tall, "line-1": top(d * 1.205) + d * 1.205 + 30, "line-2": whole.y + 832 * far + 30, "line-3": rest + tall + 24 };
+      for (const [name, value] of Object.entries(sizes)) pin.style.setProperty("--" + name, value.toFixed(1) + "px");
+      pin.classList.toggle("is-short", H < 600);
+      // In a tall, narrow window the last line ends well above the bottom. What follows moves up to it.
+      stage.style.marginBottom = -Math.max(0, H - rest - tall - 116 - 72) + "px";
+    }
+
+    /** A card goes with your thumb, and lands softly. */
+    const land = (t) => t < 0.75 ? t * 8 / 7 : 1 - (1 - t) ** 2 * 16 / 7;
+    function play(y) {
+      const out = ramp(y, 0, SAID), away = ramp(y, ...WHOLE);
+      const { x, y: top, scale } = away ? cam.away(ease(away)) : cam.out(ease(out));
+      const put = (it, x, y, scale) => { it.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${scale.toFixed(4)})`; };
+      const show = (it, much) => { it.style.opacity = much.toFixed(3); };
+      const right = x + HUB.x * scale - cam.W / 2, down = top + HUB.y * scale - cam.mid;
+      put(front.ring, right, down, scale / cam.near);
+      put(hero, right, down, scale / cam.near);
+      put(said, right, down, scale / cam.told);
+      [hero, ...around].forEach((it) => show(it, 1 - ramp(out, 0.04, 0.3)));
+      show(words, ramp(out, 0.3, 0.55) - ramp(away, 0.5, 0.85));
+      show(sentence, ramp(out, 0.56, 0.8) - ramp(away, 0.4, 0.75));
+      show(front.ring, 1 - ramp(away, 0.6, 0.92)); // the window has its own ring, in the same place
+      show(fall, ramp(away, 0.7, 1));
+
+      // Each card that lands sets the ones under it back a little. Two stay in sight, and the window is the first of them.
+      const came = COMES.map((from) => land(ramp(y, from, from + COMING)));
+      const behind = (over) => { const back = Math.min(over, 2); return { scale: 1 - back * 0.05, y: cam.rest - back * EDGE }; };
+      let over = 0;
+      for (let i = came.length - 1; i >= 0; i--) {
+        const at = behind(over);
+        put(leaves[i], 0, at.y + (1 - came[i]) * cam.rise, at.scale);
+        show(leaves[i], 1 - ramp(over, 2, 3));
+        over += came[i];
+      }
+      const gone = ramp(y, ...DOWN);
+      inner.style.transform = `translateY(calc(${(-100 * gone).toFixed(3)}% + ${(cam.view * gone).toFixed(2)}px))`;
+      show(shot, ramp(away, 0.26, 0.5) - ramp(over, 2, 3)); // not before its title is clear of the bar
+      if (over) {
+        const at = behind(over), t = Math.min(over, 1), { whole } = cam, size = whole.scale + (cam.held * at.scale / 1280 - whole.scale) * t;
+        put(shot, cam.W / 2 - 640 * size, whole.y + (at.y - whole.y) * t, size / whole.scale);
+      } else put(shot, x, top, scale / cam.whole.scale);
+
+      inked.run(ramp(y, ...INK));
+      parted.run(ramp(y, ...SPLIT));
+      const passed = came.map((it) => it > 0.5); // over the line, which changes underneath
+      const next = [out >= 0.3, out > 0.8, away > 0.04, away > 0.85, ...passed.slice(0, 6), y >= TAG, passed[6]].lastIndexOf(true);
+      if (next !== beat) cut(next);
+    }
+    /** What changes at once: the line, which chart is up, and what you can press. The cards begin at 4, and the charts are 9 and 10. */
+    function cut(next) {
+      if (beat === 1) letGo(); // the ring moves on, and takes the day you were reading with it
+      caption.classList.toggle("is-under", Math.max(beat, next) > 3 && beat + next !== 19);
+      beat = next;
+      if (beat > -1) load(scene);
+      pin.classList.toggle("is-hero", beat < 0);
+      pin.classList.toggle("is-split", beat > 9);
+      lifted.inert = beat < 9 || beat > 10;
+      sheets.forEach((sheet, i) => { sheet.inert = i !== Number(beat > 9); });
+      say(beat > 2 ? beat - 2 : beat === 2 ? 0.5 : beat - 1); // a half is between two lines, with neither up
+    }
+    /** Hands the card over as the layout changes: to the film, or back to the page below it. */
+    function recast() {
+      const phone = mode === "phone";
+      if (phone && !leaves.length) deal();
+      const home = phone ? leaves[CHART] : $("#pocket-chart");
+      if (lifted.parentNode !== home) home.insertBefore(lifted, phone ? null : home.firstChild);
+      beat = undefined;
+      bar.style.removeProperty("--shown");
+      bar.inert = false;
+      if (phone) return;
+      stage.style.marginBottom = "";
+      [front.ring, hero, ...around].forEach((it) => { it.style.transform = it.style.opacity = ""; });
+      [lifted, ...sheets].forEach((it) => { it.inert = false; });
+      [inked, parted].forEach((it) => it.run(1));
+    }
+
+    const now = () => scrollY / screen, thumb = matchMedia("(pointer: coarse)");
     let drawn = 0, frame = 0, last = 0;
     function step(time) {
-      // It follows the scroll closely, and smooths the steps of a mouse wheel.
+      // It follows a mouse closely, and smooths the steps of its wheel. A thumb it follows exactly.
       const goal = now(), far = goal - drawn;
-      drawn = Math.abs(far) < 0.0004 ? goal : drawn + far * (1 - Math.exp(-clamp(time - last, 0, 64) / 75));
+      drawn = thumb.matches || Math.abs(far) < 0.0004 ? goal : drawn + far * (1 - Math.exp(-clamp(time - last, 0, 64) / 75));
       last = time;
       draw(drawn);
       frame = drawn === goal ? 0 : requestAnimationFrame(step);
@@ -1460,6 +1665,7 @@
 
     function layOut() {
       measure();
+      recast();
       if (mode === "flat") {
         // No pinning and no zoom: the window stands under the hero, and its buttons work.
         win.style.transform = `scale(${cam.far})`;
@@ -1471,9 +1677,9 @@
         pin.classList.add("is-hero");
         win.inert = bar.inert = false;
         bar.style.removeProperty("--shown");
-        say(page ? page + 1 : open ? 1 : 0);
+        say(lineFor());
       }
-      if (mode !== "phone") $$("[data-src]", win).forEach((it) => { it.src = it.dataset.src; delete it.dataset.src; });
+      if (mode !== "phone") load(win);
       settle();
     }
     [still, wide].forEach((query) => query.addEventListener("change", layOut)); // Safari tells of a new width after "resize"
@@ -1502,11 +1708,11 @@
 
     $("#down").addEventListener("click", () => {
       if (mode === "flat") return win.scrollIntoView();
-      glide((back + (mode === "phone" ? 0 : HOLD * 0.4)) * screen, 1500);
+      glide((mode === "phone" ? SAID + 0.1 : BACK + HOLD * 0.4) * screen, 1500);
     });
     /** Turns to a page at once, or goes there. */
     function visit(i, ms = 0) {
-      if (mode === "flat") { turnTo(i); say(i ? i + 1 : open ? 1 : 0); return; }
+      if (mode === "flat") { turnTo(i); say(lineFor()); return; }
       if (ms) return glide(starts(i) * screen, ms);
       scrollTo(0, starts(i) * screen);
       settle();
@@ -1514,7 +1720,7 @@
     places.forEach((place, i) => place.addEventListener("click", () => visit(PLACES.indexOf(i))));
     $$("[data-turn]").forEach((tab) => tab.addEventListener("click", () => visit(Number(tab.dataset.turn), 1800)));
     $("#details").addEventListener("click", () => {
-      if (mode === "flat") { opened(!open); set("--o", open ? 1 : 0); say(open ? 1 : 0); return; }
+      if (mode === "flat") { opened(!open); set("--o", open ? 1 : 0); say(lineFor()); return; }
       glide(starts(open ? 0 : "open") * screen, 900);
     });
 
@@ -1530,9 +1736,9 @@
       shown = it;
       const [height, spent] = DECEMBER[it], name = "December " + (it + 1), what = height ? "went out" : "Nothing went out";
       pin.classList.add("is-live");
-      $("[data-day]").textContent = name;
-      $("[data-spent]").textContent = spent;
-      $("[data-what]").textContent = what;
+      $$("[data-day]", pin).forEach((it) => { it.textContent = name; });
+      $$("[data-spent]", pin).forEach((it) => { it.textContent = spent; });
+      $$("[data-what]", pin).forEach((it) => { it.textContent = what; });
       corner.innerHTML = `<b>${name}</b><span>${height ? spent + " " + what : what}</span>`;
       day.value = it + 1;
       day.setAttribute("aria-valuetext", `${name}: ${spent}`);
@@ -1548,31 +1754,16 @@
       }, ms);
     }
     pin.addEventListener("pointermove", (event) => {
-      if (page || open || (mode === "phone" && event.pointerType !== "mouse")) return letGo();
-      const inside = win.contains(event.target), ring = mode === "flat" && !inside ? front : month, { at, far } = ring.find(event);
+      if (page || open || (mode === "phone" && (event.pointerType !== "mouse" || beat > 1))) return letGo();
+      const inside = win.contains(event.target), ring = mode === "full" || inside ? month : front, { at, far } = ring.find(event);
       if (mode === "flat") pin.classList.toggle("is-back", inside); // told in the ring you're reading
       if (far > 0.72 && far < 1.12 && !event.target.closest("a, button")) read(at); else letGo();
     });
     pin.addEventListener("pointerleave", () => letGo());
-    month.ring.addEventListener("click", (event) => { if (mode === "phone") { read(month.find(event).at); letGo(2400); } });
+    front.ring.addEventListener("click", (event) => { if (mode === "phone") { read(front.find(event).at); letGo(2400); } });
     day.addEventListener("input", () => read(day.value - 1));
     day.addEventListener("focus", () => read(day.value - 1));
     day.addEventListener("blur", () => letGo());
-
-    // On a phone the chart inks itself in, once, when you reach it.
-    if (!calm()) {
-      const eye = new IntersectionObserver(([it]) => {
-        if (!it.isIntersecting) return pocket.run(0);
-        eye.disconnect();
-        const began = performance.now();
-        (function ink(time) {
-          const t = clamp((time - began) / 1600);
-          pocket.run(ease(t));
-          if (t < 1) requestAnimationFrame(ink);
-        })(began);
-      }, { threshold: 0.6 });
-      eye.observe($("#groceries-small .trend-plot"));
-    }
 
     // Once, as the page opens, the month fills in around the ring.
     if (scrollY < innerHeight / 2 && !calm()) {
@@ -1584,6 +1775,7 @@
     // enough to see. So while you read the words in the ring, a copy of the window goes
     // through its moves, far too faint to see, and the first scroll is as smooth as the next.
     async function rehearse() {
+      if (mode === "phone") return load(scene); // a phone has no scaling to get ready for, only pictures
       if (mode !== "full" || scrollY > 8) return;
       const copy = document.createElement("div");
       copy.append(win.cloneNode(true), hero.cloneNode(true), $(".haze", pin).cloneNode(true));
@@ -1608,7 +1800,7 @@
           const next = turn(stop + step);
           if (next !== up) swap(pages, up, next);
           up = next;
-          place(back + stop + step, as);
+          place(BACK + stop + step, as);
           veils.forEach((it) => it.style.setProperty("--upto", 0.5 + step));
           if (!copy.isConnected) pin.append(copy); // on top, because what is covered isn't drawn
           await drawn();
@@ -1999,7 +2191,7 @@
 
     // ---- Goose's two answers: what the app's engine gave for the made-up household.
     (function () {
-      hatch($("#bird-1"), () => mode === "flat" || pin.classList.contains("is-back"));
+      hatch($("#bird-1"), () => mode === "flat" || (mode === "full" && pin.classList.contains("is-back")));
       const goose = hatch($("#bird-2"), () => !busy);
       const talk = $("#goose-talk"), asks = $$("#asks button"), typed = $("#goose-box .typed"), send = $("#goose-box .send");
       const icon = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`;
